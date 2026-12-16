@@ -43,7 +43,7 @@ export default async function ProfilePage() {
   ]);
 
   const p = profile;
-  const isGuest = user.user_metadata?.is_guest === true;
+  const isGuest = user.is_anonymous === true || user.user_metadata?.is_guest === true;
 
   return (
     <>

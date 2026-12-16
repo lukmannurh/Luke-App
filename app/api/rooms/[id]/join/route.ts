@@ -61,7 +61,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     );
 
     // Immediate participant count broadcast
-    broadcastCount(supabase, roomId);
+    await broadcastCount(supabase, roomId);
 
     logger.info("[POST /api/rooms/[id]/join] User joined", {
       roomId,

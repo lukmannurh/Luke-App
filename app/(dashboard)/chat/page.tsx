@@ -206,7 +206,15 @@ export default function GlobalChatPage() {
     }
 
     setMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, reactions: newReactions } : m)));
-    const { error } = await supabase.from("global_chat").update({ reactions: newReactions }).eq('id', msgId);
+    // Atomic RPC merge: whole-JSONB read-modify-write loses concurrent reactions.
+    const removing = (currentReactions || {})[currentUserId] === emoji;
+    const { data, error } = await supabase.rpc("set_chat_reaction", {
+      p_message_id: msgId,
+      p_emoji: removing ? null : emoji,
+    });
+    if (!error && data) {
+      setMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, reactions: data as Record<string, string> } : m)));
+    }
     if (error) {
       toast.error("Reaction failed. It may need the latest database migration.");
       setMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, reactions: currentReactions } : m)));

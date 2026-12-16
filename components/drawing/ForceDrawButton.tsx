@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Play, TriangleAlert } from "lucide-react";
+import { toast } from "sonner";
 
 interface ForceDrawButtonProps {
   room: {
@@ -41,12 +42,15 @@ export function ForceDrawButton({ room, currentUserId }: ForceDrawButtonProps) {
       const data = await res.json();
 
       if (!res.ok) {
-        setError(data.error?.message ?? "Force draw failed. Please try again.");
+        const msg = data.error?.message ?? "Force draw failed. Please try again.";
+        setError(msg);
+        toast.error(msg);
       } else {
         setSuccess(true);
       }
     } catch {
       setError("Network error. Please try again.");
+      toast.error("Network error. Please try again.");
     } finally {
       setIsLoading(false);
     }

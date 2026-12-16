@@ -35,7 +35,7 @@ export default async function AdminPage() {
 
   if (authUsers?.users) {
     totalUsers = authUsers.users.length;
-    guestUsers = authUsers.users.filter((u) => u.user_metadata?.is_guest === true).length;
+    guestUsers = authUsers.users.filter((u) => u.is_anonymous === true || u.user_metadata?.is_guest === true).length;
     verifiedUsers = totalUsers - guestUsers;
   }
   

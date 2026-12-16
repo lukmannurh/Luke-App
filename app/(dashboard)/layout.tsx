@@ -24,7 +24,7 @@ export default async function DashboardLayout({
   let username = null;
 
   if (session?.user) {
-    isGuest = session.user.user_metadata?.is_guest === true;
+    isGuest = session.user.is_anonymous === true || session.user.user_metadata?.is_guest === true;
     const { data } = await supabase.from('users').select('role, username').eq('id', session.user.id).single();
     const profile = data as { role: string, username: string } | null;
     isAdmin = profile?.role === 'admin';

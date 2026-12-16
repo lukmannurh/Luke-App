@@ -90,6 +90,16 @@ export async function joinRoom(
     );
   }
 
+  // Step 3b: Claimed username required (clean 403, not an RLS 500).
+  const { data: profile } = await supabase
+    .from("users")
+    .select("username")
+    .eq("id", userId)
+    .maybeSingle();
+  if (!profile?.username || /guest|anonymous/i.test(profile.username)) {
+    throw forbiddenError("Claim a username before joining a giveaway.");
+  }
+
   // Step 4: Insert — let UNIQUE constraints atomically reject duplicates
   const { data: participant, error: insertError } = await supabase
     .from("participants")
