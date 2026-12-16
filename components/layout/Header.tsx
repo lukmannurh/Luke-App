@@ -38,7 +38,7 @@ export async function Header() {
       <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 py-3">
         {/* Logo */}
         <Link href="/rooms" className="flex items-center gap-2" id="header-logo" aria-label="Luke App home">
-          <Image src="/Luke.png" alt="Luke App" width={40} height={40} className="rounded-xl object-cover flex-shrink-0" />
+          <Image src="/icon.svg" alt="Luke App" width={40} height={40} className="flex-shrink-0" />
           <span className="font-display text-lg leading-none tracking-tight whitespace-nowrap">Luke App</span>
         </Link>
 

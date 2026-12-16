@@ -37,13 +37,13 @@ export const metadata: Metadata = {
     description:
       "Pick a number, wait for the draw. New users start with 500 credits.",
     type: "website",
-    images: [{ url: "/Luke.png", width: 600, height: 600, alt: "Luke App" }],
+    images: [{ url: "/og.png", width: 512, height: 512, alt: "Luke App" }],
   },
   twitter: {
     card: "summary",
     title: "Luke App: community giveaway rooms",
     description: "Pick a number, wait for the draw. New users start with 500 credits.",
-    images: ["/Luke.png"],
+    images: ["/og.png"],
   },
 };
 
