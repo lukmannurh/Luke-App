@@ -1,5 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect x="32" y="32" width="448" height="448" rx="40" fill="#FDE047" stroke="#0A0A0A" stroke-width="32" />
-  <path d="M480 96v344c0 22-18 40-40 40H96c22 0 40-18 40-40V96c0-22-18-40-40-40h344c22 0 40 18 40 40z" fill="#0A0A0A" opacity="0.1"/>
-  <text x="256" y="376" font-family="system-ui, sans-serif" font-weight="900" font-size="320" text-anchor="middle" fill="#2563EB" stroke="#0A0A0A" stroke-width="20">G</text>
+  <title>Luke App</title>
+  <!-- Hard offset shadow -->
+  <rect x="92" y="92" width="372" height="372" rx="56" fill="#0A0A0A"/>
+  <!-- Ticket body -->
+  <rect x="56" y="56" width="372" height="372" rx="56" fill="#FDE047" stroke="#0A0A0A" stroke-width="28"/>
+  <!-- Perforation line -->
+  <line x1="356" y1="104" x2="356" y2="380" stroke="#0A0A0A" stroke-width="14" stroke-linecap="round" stroke-dasharray="2 34"/>
+  <!-- Letter L -->
+  <path d="M148 140h76v180h104v72H148z" fill="#0A0A0A"/>
+  <!-- Draw ball -->
+  <circle cx="392" cy="392" r="62" fill="#FFFFFF" stroke="#0A0A0A" stroke-width="24"/>
+  <path d="M368 356h48l-34 72h-30l32-46h-16z" fill="#0A0A0A"/>
 </svg>
