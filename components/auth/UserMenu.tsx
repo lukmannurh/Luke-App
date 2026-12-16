@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { useState } from "react";
 import Image from "next/image";
-import { ChevronDown, Download, History, Home, LoaderCircle, LogOut, UserRound } from "lucide-react";
+import { ChevronDown, History, Home, LoaderCircle, LogOut, UserRound } from "lucide-react";
 import { useTranslation } from "@/components/i18n/LanguageContext";
 import {
   DropdownMenu,
@@ -127,20 +127,6 @@ export function UserMenu({ user }: UserMenuProps) {
             {t("drawingHistory")}
           </Link>
         </DropdownMenuItem>
-
-        <div className="px-2 py-1.5">
-          <a
-            href="/release/app.apk"
-            download="LukeApp.apk"
-            target="_blank"
-            rel="noopener noreferrer"
-            id="usermenu-download-apk"
-            className="flex items-center gap-2 cursor-pointer font-medium hover:bg-zinc-100 rounded-sm px-2 py-1.5 text-sm transition-colors"
-          >
-            <Download className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-            {t("downloadApk")}
-          </a>
-        </div>
 
         <DropdownMenuSeparator className="border-t-2 border-[var(--color-border)]" />
 

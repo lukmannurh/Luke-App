@@ -78,7 +78,8 @@ const nextConfig: NextConfig = {
         headers: [
           { key: 'Content-Type', value: 'application/manifest+json; charset=utf-8' },
           { key: 'Access-Control-Allow-Origin', value: '*' },
-          { key: 'Service-Worker-Allowed', value: '/' }
+          { key: 'Service-Worker-Allowed', value: '/' },
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }
         ]
       },
       {
@@ -86,7 +87,8 @@ const nextConfig: NextConfig = {
         headers: [
           { key: 'Content-Type', value: 'application/javascript; charset=utf-8' },
           { key: 'Access-Control-Allow-Origin', value: '*' },
-          { key: 'Service-Worker-Allowed', value: '/' }
+          { key: 'Service-Worker-Allowed', value: '/' },
+          { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }
         ]
       }
     ];
