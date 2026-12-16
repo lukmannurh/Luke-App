@@ -1,5 +1,6 @@
 "use client";
 
+import { Moon, Sun } from "lucide-react";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { useTheme } from "next-themes";
 
@@ -14,7 +15,7 @@ export function ThemeToggle() {
         style={{ boxShadow: "2px 2px 0px var(--color-border)" }}
         aria-label="Toggle theme"
       >
-        <span className="opacity-0">☀️</span>
+        <span className="opacity-0 h-5 w-5" aria-hidden="true" />
       </button>
     );
   }
@@ -29,9 +30,11 @@ export function ThemeToggle() {
       }}
       aria-label="Toggle theme"
     >
-      <span className="text-lg" aria-hidden="true">
-        {theme === "dark" ? "🌙" : "☀️"}
-      </span>
+      {theme === "dark" ? (
+        <Moon className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+      ) : (
+        <Sun className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+      )}
     </button>
   );
 }

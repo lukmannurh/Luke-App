@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Dices, Trophy, Users } from "lucide-react";
 
 interface WinnerReveal {
   sequence: number;
@@ -166,9 +167,11 @@ export function DrawingAnimation({
   if (phase === "done") {
     return (
       <div className="neo-card p-10 text-center text-zinc-900 dark:text-zinc-900" style={{ background: "#eff6ff", boxShadow: "var(--shadow-neo-primary)" }}>
-        <div className="text-6xl mb-4" aria-hidden="true">🏆</div>
+        <span className="brutal mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-coin text-coin-foreground">
+          <Trophy className="h-8 w-8" strokeWidth={2.5} aria-hidden="true" />
+        </span>
         <h2 className="text-3xl font-black mb-6" style={{ fontFamily: "var(--font-display)" }}>
-          {winners.length > 1 ? "WINNERS REVEALED!" : "WINNER REVEALED!"}
+          {winners.length > 1 ? "Winners" : "Winner"}
         </h2>
         {winners.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -182,11 +185,11 @@ export function DrawingAnimation({
           </div>
         ) : participantCount > 0 ? (
           <div className="flex flex-col items-center justify-center p-6 bg-white border-[3px] border-[var(--color-border)] shadow-[4px_4px_0px_var(--color-border)]">
-            <span className="font-bold text-xl text-[var(--color-muted-foreground)] uppercase animate-pulse">Waiting for network...</span>
+            <span className="font-bold text-xl text-[var(--color-muted-foreground)] animate-pulse">Waiting for results…</span>
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center p-6 bg-white border-[3px] border-[var(--color-border)] shadow-[4px_4px_0px_var(--color-border)]">
-            <span className="font-bold text-xl text-[var(--color-muted-foreground)] uppercase">No participants</span>
+            <span className="font-bold text-xl text-[var(--color-muted-foreground)]">No participants</span>
           </div>
         )}
       </div>
@@ -196,8 +199,9 @@ export function DrawingAnimation({
 
   return (
     <div className="neo-card p-6 sm:p-10 text-center">
-      <div className="neo-badge neo-badge-drawing inline-flex mb-6">
-        🎰 Drawing... {totalWinners <= 5 ? `Revealing Winner ${currentWinnerIndex + 1} of ${totalWinners}` : "Rapid Spin!"}
+      <div className="neo-badge neo-badge-drawing inline-flex items-center gap-2 mb-6">
+        <Dices className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+        {totalWinners <= 5 ? `Drawing · Winner ${currentWinnerIndex + 1} of ${totalWinners}` : "Drawing · Rapid draw"}
       </div>
 
       <div className="flex justify-center gap-3 sm:gap-6 my-8" aria-live="polite">
@@ -210,11 +214,19 @@ export function DrawingAnimation({
         className="text-2xl font-black mb-4 animate-pulse"
         style={{ fontFamily: "var(--font-display)", color: "var(--color-warning)" }}
       >
-        {phase === "paused" ? "🎉 LOCKED! 🎉" : "🥁 Drumroll..."}
+        {phase === "paused" ? "Number locked" : "Drawing…"}
       </p>
 
-      <p className="text-sm mt-6 font-bold" style={{ color: "var(--color-muted-foreground)" }}>
-        👥 {participantCount} participants · 🏆 {totalWinners} winner{totalWinners !== 1 ? "s" : ""}
+      <p className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm font-bold" style={{ color: "var(--color-muted-foreground)" }}>
+        <span className="inline-flex items-center gap-1.5">
+          <Users className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+          {participantCount} participants
+        </span>
+        <span aria-hidden="true">·</span>
+        <span className="inline-flex items-center gap-1.5">
+          <Trophy className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+          {totalWinners} winner{totalWinners !== 1 ? "s" : ""}
+        </span>
       </p>
     </div>
   );

@@ -1,6 +1,5 @@
 export const dictionaries = {
   en: {
-    // Navigation & General
     home: "Home",
     admin: "Admin",
     chat: "Chat",
@@ -13,52 +12,46 @@ export const dictionaries = {
     drawingHistory: "Drawing History",
     myProfile: "My Profile",
     credits: "Credits",
-    
-    // Landing Page
-    heroTitle1: "Fair Draws.",
-    heroTitle2: "Zero",
-    heroTitle3: "Friction.",
-    heroDesc: "Giveaway App is a mobile-first community giveaway platform. Run transparent coin draws with smart credits, zero-wait automatic draws, and frictionless guest entry.",
+
+    heroTitle1: "Pick a number.",
+    heroTitle2: "Wait for",
+    heroTitle3: "the draw.",
+    heroDesc: "Luke App is a community giveaway room. Creating a room is free, the draw runs on its own at the deadline, and new users start with 500 credits.",
     ctaDownload: "Download APK",
     footerText: "Created by lil owi",
-    
-    // Features (Bento)
+
     bentoBuiltFor: "Built for",
-    bentoThumb: "your thumb.",
-    feat1Title: "Smart Credits",
-    feat1Desc: "A seamless virtual coin system. Top up once, join any room instantly.",
-    feat2Title: "Zero-Wait Draws",
-    feat2Desc: "Automatic, on-time draws powered by a Lazy Evaluation System. No host needed.",
-    feat3Title: "Frictionless Entry",
-    feat3Desc: "Hop into any room as a Guest in under one second. No signup walls.",
-    
-    // Guest Onboarding
-    guestWelcome: "Welcome, Guest! 👋",
-    guestDesc: "Before you can join giveaways or chat with the community, you need to set a custom username.",
-    guestUsernameLabel: "Guest Username",
-    guestUsernamePlaceholder: "e.g. LukeSkywalker",
-    guestSaveBtn: "Save Username",
+    bentoThumb: "one thumb.",
+    feat1Title: "500 credits to start",
+    feat1Desc: "Every new account, guest or signed in, starts with 500 credits. Credits cannot be transferred.",
+    feat2Title: "Draws run themselves",
+    feat2Desc: "When the deadline hits, winners are picked automatically. The host cannot join their own room.",
+    feat3Title: "Guest entry",
+    feat3Desc: "Play as a guest, pick a username, and you are in. No email needed.",
+
+    guestWelcome: "Pick your username",
+    guestDesc: "One username for chat and giveaways. You start with 500 credits.",
+    guestUsernameLabel: "Username",
+    guestUsernamePlaceholder: "e.g. lukeskywalker",
+    guestSaveBtn: "Save username",
     guestSavingBtn: "Saving...",
-    
-    // Chat Actions
+
     chatTitle: "Global Chat",
-    chatSubtitle: "Chat history is automatically cleared after 7 days to save space.",
+    chatSubtitle: "Messages older than 7 days are deleted.",
     chatLoading: "Loading messages...",
-    chatEmpty: "No messages yet. Say hi!",
+    chatEmpty: "No messages yet. Start the chat.",
     chatReplyingTo: "Replying to",
-    chatPlaceholder: "Type a message...",
+    chatPlaceholder: "Write a message...",
     chatSignInPrompt: "Sign in to chat",
-    chatReply: "💬 Reply",
-    chatCopy: "📋 Copy Text",
-    chatCopied: "Text copied to clipboard!",
-    
-    // Profile Settings
+    chatReply: "Reply",
+    chatCopy: "Copy text",
+    chatCopied: "Text copied",
+
     languageSettings: "Language / Bahasa",
     english: "English",
     indonesia: "Bahasa Indonesia",
   },
   id: {
-    // Navigation & General
     home: "Beranda",
     admin: "Admin",
     chat: "Obrolan",
@@ -71,46 +64,41 @@ export const dictionaries = {
     drawingHistory: "Riwayat Undian",
     myProfile: "Profil Saya",
     credits: "Kredit",
-    
-    // Landing Page
-    heroTitle1: "Undian Adil.",
-    heroTitle2: "Tanpa",
-    heroTitle3: "Ribet.",
-    heroDesc: "Luke App adalah platform undian komunitas mobile-first. Jalankan undian koin transparan dengan sistem kredit, tanpa menunggu, dan akses masuk tamu yang mudah.",
+
+    heroTitle1: "Pilih nomor.",
+    heroTitle2: "Tunggu",
+    heroTitle3: "undiannya.",
+    heroDesc: "Luke App adalah room giveaway komunitas. Buat room gratis, undian jalan sendiri saat deadline, pengguna baru mulai dengan 500 kredit.",
     ctaDownload: "Unduh APK",
     footerText: "Dibuat oleh lil owi",
-    
-    // Features (Bento)
-    bentoBuiltFor: "Diciptakan untuk",
-    bentoThumb: "jempol Anda.",
-    feat1Title: "Kredit Pintar",
-    feat1Desc: "Sistem koin virtual tanpa repot. Isi sekali, gabung ruangan apa pun secara instan.",
-    feat2Title: "Undian Tanpa Menunggu",
-    feat2Desc: "Undian otomatis tepat waktu menggunakan Lazy Evaluation System. Tanpa perlu host.",
-    feat3Title: "Masuk Tanpa Hambatan",
-    feat3Desc: "Masuk ke ruangan mana saja sebagai Tamu di bawah satu detik. Tanpa pendaftaran.",
-    
-    // Guest Onboarding
-    guestWelcome: "Selamat datang, Tamu! 👋",
-    guestDesc: "Sebelum Anda dapat bergabung dengan undian atau mengobrol dengan komunitas, Anda harus mengatur username khusus.",
-    guestUsernameLabel: "Username Tamu",
-    guestUsernamePlaceholder: "Contoh: LukeSkywalker",
-    guestSaveBtn: "Simpan Username",
+
+    bentoBuiltFor: "Dibuat untuk",
+    bentoThumb: "satu jempol.",
+    feat1Title: "Mulai dengan 500 kredit",
+    feat1Desc: "Akun baru, tamu atau login, langsung dapat 500 kredit. Kredit tidak bisa ditransfer.",
+    feat2Title: "Undian jalan sendiri",
+    feat2Desc: "Saat deadline tiba, pemenang dipilih otomatis. Host tidak bisa ikut room sendiri.",
+    feat3Title: "Masuk sebagai tamu",
+    feat3Desc: "Main sebagai tamu, pilih username, langsung ikut. Tanpa email.",
+
+    guestWelcome: "Pilih username kamu",
+    guestDesc: "Satu username untuk obrolan dan giveaway. Kamu mulai dengan 500 kredit.",
+    guestUsernameLabel: "Username",
+    guestUsernamePlaceholder: "Contoh: lukeskywalker",
+    guestSaveBtn: "Simpan username",
     guestSavingBtn: "Menyimpan...",
-    
-    // Chat Actions
+
     chatTitle: "Obrolan Global",
-    chatSubtitle: "Riwayat obrolan otomatis dihapus setelah 7 hari untuk menghemat ruang.",
+    chatSubtitle: "Pesan lebih dari 7 hari dihapus otomatis.",
     chatLoading: "Memuat pesan...",
-    chatEmpty: "Belum ada pesan. Sapa sekarang!",
+    chatEmpty: "Belum ada pesan. Mulai obrolannya.",
     chatReplyingTo: "Membalas",
-    chatPlaceholder: "Ketik pesan...",
+    chatPlaceholder: "Tulis pesan...",
     chatSignInPrompt: "Masuk untuk mengobrol",
-    chatReply: "💬 Balas",
-    chatCopy: "📋 Salin Teks",
-    chatCopied: "Teks disalin ke papan klip!",
-    
-    // Profile Settings
+    chatReply: "Balas",
+    chatCopy: "Salin teks",
+    chatCopied: "Teks tersalin",
+
     languageSettings: "Language / Bahasa",
     english: "English",
     indonesia: "Bahasa Indonesia",

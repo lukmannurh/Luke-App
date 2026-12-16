@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { z } from "zod";
+import { CircleCheck, Clock, Coins, Gift } from "lucide-react";
 
 /**
  * Duration options for the deadline dropdown.
@@ -129,7 +130,7 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
         }
       } else {
         setSuccess(true);
-        toast.success("🎁 Room created! Redirecting…");
+        toast.success("Room created. Opening it now.");
         router.push(`/rooms/${json.id}`);
       }
     } catch {
@@ -147,11 +148,11 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
         className="neo-card p-8 text-center"
         style={{ background: "#f0fdf4", boxShadow: "var(--shadow-neo-success)" }}
       >
-        <div className="text-5xl mb-3" aria-hidden="true">🎉</div>
+        <CircleCheck className="mx-auto mb-3 h-12 w-12" strokeWidth={2.5} aria-hidden="true" style={{ color: "#16a34a" }} />
         <h2 className="text-xl font-black" style={{ fontFamily: "var(--font-display)" }}>
-          Room created!
+          Room created
         </h2>
-        <p style={{ color: "var(--color-muted-foreground)" }}>Redirecting…</p>
+        <p style={{ color: "var(--color-muted-foreground)" }}>Opening your room…</p>
       </div>
     );
   }
@@ -179,13 +180,13 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
       {/* Title */}
       <div className="space-y-1">
         <label htmlFor="title" className="block font-bold text-sm">
-          Room Title <span aria-hidden="true">*</span>
+          Room title <span aria-hidden="true">*</span>
         </label>
         <input
           id="title"
           name="title"
           type="text"
-          placeholder="e.g. Summer Giveaway 2025"
+          placeholder="e.g. Weekend credit giveaway"
           className={`neo-input ${errors.title ? "neo-input-error" : ""}`}
           aria-describedby={errors.title ? "title-error" : undefined}
           aria-invalid={!!errors.title}
@@ -224,7 +225,7 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
       {/* Number range */}
       <fieldset className="space-y-2">
         <legend className="font-bold text-sm block mb-1">
-          Number Range <span aria-hidden="true">*</span>
+          Number range <span aria-hidden="true">*</span>
         </legend>
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1">
@@ -290,9 +291,12 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
             </option>
           ))}
         </select>
-        <p id="duration-hint" className="text-xs" style={{ color: "var(--color-muted-foreground)" }}>
-          ⏰ The room will close and drawing will begin after this duration.
-          You can also trigger the draw manually at any time.
+        <p id="duration-hint" className="flex items-start gap-1.5 text-xs" style={{ color: "var(--color-muted-foreground)" }}>
+          <Clock className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+          <span>
+            The room closes and the draw starts after this duration.
+            You can also start the draw manually at any time.
+          </span>
         </p>
         {errors.duration && (
           <p className="text-sm font-medium" style={{ color: "var(--color-destructive)" }}>
@@ -304,7 +308,7 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
       {/* Total winners */}
       <div className="space-y-1">
         <label htmlFor="totalWinners" className="block font-bold text-sm">
-          Number of Winners <span aria-hidden="true">*</span>
+          Number of winners <span aria-hidden="true">*</span>
         </label>
         <input
           id="totalWinners"
@@ -329,7 +333,7 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
       {/* Prize pool (optional) */}
       <div className="space-y-1">
         <label htmlFor="prizePool" className="block font-bold text-sm">
-          Prize Pool (optional)
+          Prize pool (optional)
         </label>
         <input
           id="prizePool"
@@ -342,9 +346,12 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
           aria-describedby="prize-hint"
           aria-invalid={!!errors.prizePool}
         />
-        <p id="prize-hint" className="text-xs" style={{ color: "var(--color-muted-foreground)" }}>
-          🪙 Funded from your {credits} credits and split between winners.
-          Leave 0 for a free room with no credit prize. Refunded if nobody joins.
+        <p id="prize-hint" className="flex items-start gap-1.5 text-xs" style={{ color: "var(--color-muted-foreground)" }}>
+          <Coins className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+          <span>
+            Funded from your {credits} credits and split between winners.
+            Leave 0 for a free room with no credit prize. Refunded if nobody joins.
+          </span>
         </p>
         {errors.prizePool && (
           <p className="text-sm font-medium" style={{ color: "var(--color-destructive)" }}>
@@ -370,7 +377,10 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
             Creating…
           </>
         ) : (
-          "🎁 Create Room"
+          <>
+            <Gift className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+            Create room
+          </>
         )}
       </button>
     </form>

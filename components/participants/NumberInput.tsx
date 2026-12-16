@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef } from "react";
+import { Check, TriangleAlert, X } from "lucide-react";
 
 interface NumberInputProps {
   roomId: string;
@@ -90,8 +91,9 @@ export function NumberInput({
 
       {/* Current selection badge */}
       {selectedNumber && (
-        <div className="neo-badge neo-badge-primary inline-flex">
-          ✅ Your pick: {selectedNumber}
+        <div className="neo-badge neo-badge-primary inline-flex items-center gap-1.5">
+          <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+          Your pick: {selectedNumber}
         </div>
       )}
 
@@ -148,18 +150,21 @@ export function NumberInput({
           </p>
         )}
         {!isChecking && checkResult === "available" && (
-          <p className="text-sm font-bold" style={{ color: "var(--color-success)" }}>
-            ✅ {parsedValue} is available! Click Pick to confirm.
+          <p className="flex items-center gap-1.5 text-sm font-bold" style={{ color: "var(--color-success)" }}>
+            <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+            {parsedValue} is available. Tap Pick to lock it in.
           </p>
         )}
         {!isChecking && checkResult === "taken" && (
-          <p className="text-sm font-bold" style={{ color: "var(--color-destructive)" }}>
-            ❌ {parsedValue} is already taken. Choose another.
+          <p className="flex items-center gap-1.5 text-sm font-bold" style={{ color: "var(--color-destructive)" }}>
+            <X className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+            {parsedValue} is taken. Choose another number.
           </p>
         )}
         {!isChecking && checkResult === "error" && (
-          <p className="text-sm font-bold" style={{ color: "var(--color-warning)" }}>
-            ⚠️ Could not check availability. Try another number or submit anyway.
+          <p className="flex items-center gap-1.5 text-sm font-bold" style={{ color: "var(--color-warning)" }}>
+            <TriangleAlert className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+            Could not check availability. Wait a moment, then try again.
           </p>
         )}
         {!inRange && value.length > 0 && (

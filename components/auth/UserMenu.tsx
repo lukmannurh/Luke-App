@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { useState } from "react";
 import Image from "next/image";
-import { Download } from "lucide-react";
+import { ChevronDown, Download, History, Home, LoaderCircle, LogOut, UserRound } from "lucide-react";
 import { useTranslation } from "@/components/i18n/LanguageContext";
 import {
   DropdownMenu,
@@ -74,23 +74,7 @@ export function UserMenu({ user }: UserMenuProps) {
             {user.username}
           </span>
 
-          {/* Chevron */}
-          <svg
-            aria-hidden="true"
-            width="12"
-            height="12"
-            viewBox="0 0 12 12"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <path
-              d="M2 4L6 8L10 4"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
+          <ChevronDown className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
         </button>
       </DropdownMenuTrigger>
 
@@ -117,7 +101,7 @@ export function UserMenu({ user }: UserMenuProps) {
             id="usermenu-home"
             className="flex items-center gap-2 cursor-pointer font-medium"
           >
-            <span aria-hidden="true">🏠</span>
+            <Home className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
             {t("home")}
           </Link>
         </DropdownMenuItem>
@@ -128,7 +112,7 @@ export function UserMenu({ user }: UserMenuProps) {
             id="usermenu-profile"
             className="flex items-center gap-2 cursor-pointer font-medium"
           >
-            <span aria-hidden="true">👤</span>
+            <UserRound className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
             {t("myProfile")}
           </Link>
         </DropdownMenuItem>
@@ -139,7 +123,7 @@ export function UserMenu({ user }: UserMenuProps) {
             id="usermenu-history"
             className="flex items-center gap-2 cursor-pointer font-medium"
           >
-            <span aria-hidden="true">📜</span>
+            <History className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
             {t("drawingHistory")}
           </Link>
         </DropdownMenuItem>
@@ -153,7 +137,7 @@ export function UserMenu({ user }: UserMenuProps) {
             id="usermenu-download-apk"
             className="flex items-center gap-2 cursor-pointer font-medium hover:bg-zinc-100 rounded-sm px-2 py-1.5 text-sm transition-colors"
           >
-            <Download className="h-4 w-4" />
+            <Download className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
             {t("downloadApk")}
           </a>
         </div>
@@ -170,8 +154,12 @@ export function UserMenu({ user }: UserMenuProps) {
           className="flex items-center gap-2 cursor-pointer font-medium"
           style={{ color: "var(--color-destructive)" }}
         >
-          <span aria-hidden="true">{isSigningOut ? "⏳" : "🚪"}</span>
-          {isSigningOut ? "..." : t("signOut")}
+          {isSigningOut ? (
+            <LoaderCircle className="h-4 w-4 shrink-0 animate-spin" strokeWidth={2.5} aria-hidden="true" />
+          ) : (
+            <LogOut className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+          )}
+          {isSigningOut ? "Signing out…" : t("signOut")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

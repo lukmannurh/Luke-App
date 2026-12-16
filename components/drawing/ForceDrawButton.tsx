@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Check, Play, TriangleAlert } from "lucide-react";
 
 interface ForceDrawButtonProps {
   room: {
@@ -57,8 +58,9 @@ export function ForceDrawButton({ room, currentUserId }: ForceDrawButtonProps) {
         className="neo-card p-4 text-center text-zinc-900 dark:text-zinc-900"
         style={{ background: "#f0fdf4", boxShadow: "var(--shadow-neo-success)" }}
       >
-        <p className="font-bold" style={{ color: "var(--color-success)" }}>
-          ✅ Drawing started! Refreshing…
+        <p className="flex items-center justify-center gap-2 font-bold" style={{ color: "var(--color-success)" }}>
+          <Check className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+          Draw started. Refreshing…
         </p>
       </div>
     );
@@ -74,11 +76,12 @@ export function ForceDrawButton({ room, currentUserId }: ForceDrawButtonProps) {
       }}
     >
       <p className="font-bold text-sm mb-3" style={{ fontFamily: "var(--font-display)" }}>
-        🎰 Ready to draw? You can start the drawing at any time.
+        Ready to draw. You can start the draw at any time.
       </p>
 
       {error && (
-        <p className="text-sm font-medium mb-2" style={{ color: "var(--color-destructive)" }}>
+        <p className="flex items-center gap-2 text-sm font-medium mb-2" style={{ color: "var(--color-destructive)" }} role="alert">
+          <TriangleAlert className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
           {error}
         </p>
       )}
@@ -89,7 +92,7 @@ export function ForceDrawButton({ room, currentUserId }: ForceDrawButtonProps) {
         onClick={handleForceDraw}
         disabled={isLoading}
         className="neo-btn neo-btn-warning neo-btn-full"
-        aria-label="Manually trigger the drawing now"
+        aria-label="Start the draw now"
       >
         {isLoading ? (
           <>
@@ -97,10 +100,13 @@ export function ForceDrawButton({ room, currentUserId }: ForceDrawButtonProps) {
               className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"
               aria-hidden="true"
             />
-            Starting drawing…
+            Starting draw…
           </>
         ) : (
-          "🎰 Draw Now"
+          <>
+            <Play className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+            Draw now
+          </>
         )}
       </button>
     </div>

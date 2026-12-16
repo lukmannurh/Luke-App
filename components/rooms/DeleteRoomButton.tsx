@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { Trash2 } from "lucide-react";
 
 interface DeleteRoomButtonProps {
   roomId: string;
@@ -63,8 +64,8 @@ export function DeleteRoomButton({ roomId, roomTitle, isFinished }: DeleteRoomBu
         </p>
         <p className="text-sm" style={{ color: "var(--color-muted-foreground)" }}>
           {isFinished
-            ? "Are you sure you want to delete this drawing history? This cannot be undone."
-            : "This will permanently remove the room and all participant records. This cannot be undone."}
+            ? "This deletes the draw history. It cannot be undone."
+            : "This removes the room and all participant records. It cannot be undone."}
         </p>
 
         {error && (
@@ -94,7 +95,7 @@ export function DeleteRoomButton({ roomId, roomTitle, isFinished }: DeleteRoomBu
                 Deleting…
               </>
             ) : (
-              "Yes, Delete"
+              "Yes, delete"
             )}
           </button>
           <button
@@ -123,10 +124,11 @@ export function DeleteRoomButton({ roomId, roomTitle, isFinished }: DeleteRoomBu
         e.stopPropagation();
         setConfirming(true);
       }}
-      className="brutal-press bg-destructive text-destructive-foreground border-2 border-border font-bold rounded-lg text-xs px-2 py-1 hover:translate-y-[2px] hover:shadow-none transition-all shadow-[2px_2px_0px_var(--color-border)]"
+      className="brutal-press inline-flex min-h-[44px] items-center gap-1.5 bg-destructive text-destructive-foreground border-2 border-border font-bold rounded-lg text-xs px-3 py-2 hover:translate-y-[2px] hover:shadow-none transition-all shadow-[2px_2px_0px_var(--color-border)]"
       aria-label={`Delete room "${roomTitle}"`}
     >
-      🗑️ Delete Room
+      <Trash2 className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+      Delete room
     </button>
   );
 }

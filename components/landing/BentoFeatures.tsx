@@ -4,7 +4,6 @@ import { cookies } from "next/headers";
 import { dictionaries, Language } from "@/lib/i18n/dictionaries";
 
 type Feature = {
-  emoji: string;
   icon: LucideIcon;
   titleKey: "feat1Title" | "feat2Title" | "feat3Title";
   descKey: "feat1Desc" | "feat2Desc" | "feat3Desc";
@@ -14,7 +13,6 @@ type Feature = {
 
 const features: Feature[] = [
   {
-    emoji: "🪙",
     icon: Coins,
     titleKey: "feat1Title",
     descKey: "feat1Desc",
@@ -22,7 +20,6 @@ const features: Feature[] = [
     fg: "text-coin-foreground",
   },
   {
-    emoji: "🤖",
     icon: Timer,
     titleKey: "feat2Title",
     descKey: "feat2Desc",
@@ -30,7 +27,6 @@ const features: Feature[] = [
     fg: "text-sky-foreground",
   },
   {
-    emoji: "⚡",
     icon: Zap,
     titleKey: "feat3Title",
     descKey: "feat3Desc",
@@ -60,14 +56,11 @@ export async function BentoFeatures() {
             style={{ animationDelay: `${i * 80}ms` }}
             className={`brutal-press animate-rise flex min-h-[48px] items-start gap-4 rounded-2xl ${f.bg} ${f.fg} p-4`}
           >
-            <span className="flex h-14 w-14 flex-none items-center justify-center rounded-xl border-[3px] border-border bg-card text-3xl">
-              {f.emoji}
+            <span className="flex h-14 w-14 flex-none items-center justify-center rounded-xl border-[3px] border-border bg-card text-card-foreground">
+              <f.icon className="h-7 w-7" strokeWidth={2.5} aria-hidden="true" />
             </span>
             <div>
-              <div className="flex items-center gap-2">
-                <f.icon className="h-5 w-5" strokeWidth={2.5} />
-                <h3 className="font-display text-xl leading-none">{t(f.titleKey)}</h3>
-              </div>
+              <h3 className="font-display text-xl leading-none">{t(f.titleKey)}</h3>
               <p className="mt-2 text-sm font-medium leading-snug">{t(f.descKey)}</p>
             </div>
           </article>

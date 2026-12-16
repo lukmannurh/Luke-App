@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Inbox } from "lucide-react";
 import { RoomCard } from "@/components/rooms/RoomCard";
 import type { RoomListItem } from "@/lib/types";
 
@@ -24,7 +25,7 @@ export function RoomList({ rooms }: { rooms: RoomListItem[] }) {
             key={f.key}
             type="button"
             onClick={() => setFilter(f.key)}
-            className={`brutal-press-sm flex-shrink-0 rounded-xl px-4 py-2 font-display text-sm ${
+            className={`brutal-press-sm min-h-[44px] flex-shrink-0 rounded-xl px-4 py-2 font-display text-sm ${
               filter === f.key
                 ? "bg-primary text-primary-foreground"
                 : "bg-card text-card-foreground"
@@ -38,11 +39,11 @@ export function RoomList({ rooms }: { rooms: RoomListItem[] }) {
       {/* Room cards */}
       <div className="mt-4 flex flex-col gap-4">
         {filtered.length === 0 ? (
-          <div className="brutal flex flex-col items-center justify-center text-center rounded-2xl bg-card p-10 text-card-foreground">
-            <div className="text-4xl">💭</div>
+          <div className="brutal flex flex-col items-center justify-center rounded-2xl bg-card p-10 text-center text-card-foreground">
+            <Inbox className="h-10 w-10 text-muted-foreground" strokeWidth={2.5} aria-hidden="true" />
             <p className="mt-3 font-display text-lg">No rooms here yet</p>
             <p className="mt-1 text-sm font-medium text-muted-foreground">
-              Try another filter or create your own.
+              Try another filter, or create a room.
             </p>
           </div>
         ) : (

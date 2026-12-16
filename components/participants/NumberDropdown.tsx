@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useMemo, useRef, useEffect } from "react";
+import { Check, ChevronDown, ChevronUp } from "lucide-react";
 
 interface NumberDropdownProps {
   roomId: string;
@@ -71,15 +72,26 @@ export function NumberDropdown({
         id="number-dropdown-trigger"
         type="button"
         onClick={() => setIsOpen((o) => !o)}
-        className="neo-input text-left flex items-center justify-between"
+        className="neo-input min-h-[44px] text-left flex items-center justify-between gap-2"
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        aria-label="Select your lucky number"
+        aria-label="Select your number"
       >
-        <span className={selectedNumber ? "font-bold" : ""} style={{ color: selectedNumber ? "var(--color-primary)" : "var(--color-muted-foreground)" }}>
-          {selectedNumber ? `✅ Number ${selectedNumber} (your pick)` : "Choose a number…"}
+        <span className={`flex items-center gap-1.5 ${selectedNumber ? "font-bold" : ""}`} style={{ color: selectedNumber ? "var(--color-primary)" : "var(--color-muted-foreground)" }}>
+          {selectedNumber ? (
+            <>
+              <Check className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+              Number {selectedNumber} — your pick
+            </>
+          ) : (
+            "Choose a number…"
+          )}
         </span>
-        <span aria-hidden="true">{isOpen ? "▲" : "▼"}</span>
+        {isOpen ? (
+          <ChevronUp className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+        ) : (
+          <ChevronDown className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+        )}
       </button>
 
       {/* Dropdown panel */}
@@ -101,7 +113,7 @@ export function NumberDropdown({
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={`Search ${minNumber}–${maxNumber}…`}
-              className="neo-input neo-btn-sm"
+              className="neo-input min-h-[44px] text-base"
               autoFocus
               aria-label="Search for a number"
             />
@@ -138,7 +150,7 @@ export function NumberDropdown({
                       type="button"
                       onClick={() => !isTaken && handleSelect(n)}
                       disabled={isTaken}
-                      className="w-full text-left px-4 py-2.5 text-sm font-bold flex items-center justify-between transition-colors"
+                      className="min-h-[44px] w-full text-left px-4 py-2.5 text-sm font-bold flex items-center justify-between transition-colors"
                       style={{
                         background: isSelected
                           ? "var(--color-primary)"
@@ -154,7 +166,12 @@ export function NumberDropdown({
                       }}
                     >
                       <span>{n}</span>
-                      {isSelected && <span aria-hidden="true">✓ your pick</span>}
+                      {isSelected && (
+                        <span className="flex items-center gap-1 text-xs" aria-hidden="true">
+                          <Check className="h-4 w-4" strokeWidth={2.5} />
+                          Your pick
+                        </span>
+                      )}
                       {isTaken && !isSelected && (
                         <span className="text-xs" aria-label="taken">Taken</span>
                       )}

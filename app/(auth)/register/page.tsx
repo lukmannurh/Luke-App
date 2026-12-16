@@ -4,10 +4,10 @@ import { LoginButton } from "@/components/auth/LoginButton";
 import { EmailAuthForm } from "@/components/auth/EmailAuthForm";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowLeft, Gift } from "lucide-react";
+import { ArrowLeft, Gift, TriangleAlert } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Sign Up — Giveaway App",
+  title: "Sign up: Luke App",
   description: "Create an account to join and host fair, transparent giveaways.",
   robots: "noindex",
 };
@@ -37,9 +37,9 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
       <div className="mx-auto w-full max-w-sm px-4 pt-4">
         <Link
           href="/"
-          className="inline-flex items-center gap-1 font-display text-sm text-muted-foreground"
+          className="inline-flex min-h-[44px] items-center gap-1 font-display text-sm text-muted-foreground"
         >
-          <ArrowLeft className="h-4 w-4" strokeWidth={2.5} /> Home
+          <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> Home
         </Link>
       </div>
 
@@ -50,12 +50,12 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
         {/* Identity card */}
         <div className="brutal flex flex-col items-center gap-3 rounded-2xl bg-card p-6 text-card-foreground">
           <span className="brutal flex h-16 w-16 items-center justify-center rounded-2xl bg-lime text-lime-foreground">
-            <Gift className="h-8 w-8" strokeWidth={2.5} />
+            <Gift className="h-8 w-8" strokeWidth={2.5} aria-hidden="true" />
           </span>
           <div className="text-center">
-            <h1 className="font-display text-2xl tracking-tight">Create Account</h1>
+            <h1 className="font-display text-2xl tracking-tight">Create account</h1>
             <p className="mt-1 text-sm font-medium text-muted-foreground">
-              Join the community.
+              Join and host giveaway rooms.
             </p>
           </div>
         </div>
@@ -69,9 +69,10 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
           {oauthError && (
             <div
               role="alert"
-              className="brutal rounded-xl bg-pink p-3 text-center text-sm font-medium text-pink-foreground"
+              className="brutal flex items-center justify-center gap-2 rounded-xl bg-pink p-3 text-center text-sm font-medium text-pink-foreground"
             >
-              ⚠️ {oauthError}
+              <TriangleAlert className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+              {oauthError}
             </div>
           )}
 

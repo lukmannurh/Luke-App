@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Send, Reply, X, SmilePlus, ArrowDown } from "lucide-react";
+import { Send, Reply, X, SmilePlus, ArrowDown, Globe } from "lucide-react";
 import { toast } from "sonner";
 import { LocalTime } from "@/components/shared/LocalTime";
 import { useTranslation } from "@/components/i18n/LanguageContext";
@@ -223,7 +223,10 @@ export default function GlobalChatPage() {
     <div className="flex flex-col w-full h-[calc(100dvh-4rem)] relative bg-background -mx-2 px-2 sm:-mx-4 sm:px-4">
       {/* Header */}
       <div className="brutal shrink-0 bg-card p-3 sm:p-4 border-b-[3px] border-border z-10 sticky top-0 -mx-2 px-2 sm:-mx-4 sm:px-4">
-        <h1 className="font-display font-black text-xl sm:text-2xl leading-tight">🌍 {t("chatTitle")}</h1>
+        <h1 className="flex items-center gap-2 font-display font-black text-xl sm:text-2xl leading-tight">
+          <Globe className="h-6 w-6 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+          {t("chatTitle")}
+        </h1>
         <p className="text-xs font-bold text-muted-foreground mt-0.5 sm:mt-1">
           {t("chatSubtitle")}
         </p>
@@ -391,7 +394,7 @@ export default function GlobalChatPage() {
       {showScrollArrow && (
         <button
           onClick={scrollToBottom}
-          className="absolute bottom-24 right-4 z-30 brutal flex w-12 h-12 animate-bounce items-center justify-center rounded-full bg-white border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] text-black hover:bg-zinc-100"
+          className="absolute bottom-24 right-4 z-30 brutal flex w-12 h-12 items-center justify-center rounded-full bg-white border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] text-black hover:bg-zinc-100"
           aria-label="Scroll to bottom"
         >
           <ArrowDown className="h-6 w-6" />

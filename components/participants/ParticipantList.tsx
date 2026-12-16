@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Users } from "lucide-react";
 import type { ParticipantWithUser } from "@/lib/types";
 
 interface ParticipantListProps {
@@ -27,9 +28,15 @@ export function ParticipantList({
         className="neo-card p-6 text-center"
         style={{ background: "var(--color-muted)" }}
       >
-        <p className="text-3xl mb-2" aria-hidden="true">🪑</p>
-        <p className="font-bold text-sm" style={{ color: "var(--color-muted-foreground)" }}>
-          No participants yet. Be the first to join!
+        <Users
+          className="mx-auto mb-2 h-8 w-8"
+          strokeWidth={2.5}
+          aria-hidden="true"
+          style={{ color: "var(--color-muted-foreground)" }}
+        />
+        <p className="font-bold text-sm">No participants yet</p>
+        <p className="mt-1 text-sm" style={{ color: "var(--color-muted-foreground)" }}>
+          Be the first to pick a number.
         </p>
       </div>
     );

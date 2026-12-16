@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { LocalTime } from "@/components/shared/LocalTime";
+import { Trophy, Users } from "lucide-react";
 
 interface WinnerEntry {
   userId: string;
@@ -30,13 +31,15 @@ export function WinnerDisplay({ room, winners, currentUserId }: WinnerDisplayPro
   const sortedWinners = [...winners].sort((a, b) => a.sequence - b.sequence);
 
   return (
-    <section aria-label="Drawing results">
+    <section aria-label="Draw results">
       {/* Header */}
       <div className="neo-card p-6 mb-4" style={{ background: "var(--color-accent)" }}>
         <div className="text-center">
-          <div className="text-5xl mb-2" aria-hidden="true">🏆</div>
+          <span className="brutal mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-coin text-coin-foreground">
+            <Trophy className="h-7 w-7" strokeWidth={2.5} aria-hidden="true" />
+          </span>
           <h2 className="text-2xl font-black" style={{ fontFamily: "var(--font-display)" }}>
-            Drawing Complete!
+            Draw complete
           </h2>
           <p className="text-sm font-medium mt-1" style={{ color: "var(--color-accent-foreground)" }}>
             {room.drawingParticipantCount ?? 0} participants · {winners.length} winner
@@ -51,8 +54,10 @@ export function WinnerDisplay({ room, winners, currentUserId }: WinnerDisplayPro
       {/* Winner list */}
       {sortedWinners.length === 0 ? (
         <div className="neo-card p-8 text-center">
-          <p className="text-xl" aria-hidden="true">😔</p>
-          <p className="font-bold mt-2">No participants — no winners this time.</p>
+          <span className="brutal mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-card text-card-foreground">
+            <Users className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+          </span>
+          <p className="font-bold mt-3">No participants, so no winners.</p>
         </div>
       ) : (
         <ol className="space-y-3" aria-label="Winners list">
@@ -99,14 +104,17 @@ export function WinnerDisplay({ room, winners, currentUserId }: WinnerDisplayPro
 
                 {/* Name + number */}
                 <div className="flex-1 min-w-0">
-                  <p className="font-black truncate" style={{ fontFamily: "var(--font-display)" }}>
-                    {winner.username}
+                  <p className="flex items-center gap-2 font-black" style={{ fontFamily: "var(--font-display)" }}>
+                    <span className="truncate">{winner.username}</span>
                     {isCurrentUser && (
-                      <span className="ml-2" aria-label="That's you!">🏆</span>
+                      <span className="brutal-press-sm inline-flex shrink-0 items-center gap-1 rounded-full bg-coin px-2 py-0.5 text-xs font-bold text-coin-foreground">
+                        <Trophy className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
+                        You
+                      </span>
                     )}
                   </p>
                   <p className="text-sm" style={{ color: "var(--color-muted-foreground)" }}>
-                    Lucky number: <strong>{winner.selectedNumber}</strong>
+                    Winning number: <strong>{winner.selectedNumber}</strong>
                   </p>
                 </div>
               </li>

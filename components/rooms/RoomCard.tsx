@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Users, Trophy, Clock } from "lucide-react";
+import { Users, Trophy, Clock, Gift, Hash } from "lucide-react";
 import type { RoomListItem } from "@/lib/types";
 import { formatDeadline } from "@/lib/utils/date";
 
@@ -23,19 +23,22 @@ function getAccent(id: string): string {
 export function StateBadge({ state }: { state: string }) {
   if (state === "active")
     return (
-      <span className="brutal-press-sm inline-flex items-center gap-1 rounded-full bg-lime px-2.5 py-0.5 text-xs font-bold text-lime-foreground">
-        🟢 Active
+      <span className="brutal-press-sm inline-flex items-center gap-1.5 rounded-full bg-lime px-2.5 py-0.5 text-xs font-bold text-lime-foreground">
+        <span className="h-2 w-2 shrink-0 rounded-full border border-current bg-emerald-500" aria-hidden="true" />
+        Active
       </span>
     );
   if (state === "drawing")
     return (
-      <span className="brutal-press-sm inline-flex items-center gap-1 rounded-full bg-pink px-2.5 py-0.5 text-xs font-bold text-pink-foreground">
-        🎰 Drawing
+      <span className="brutal-press-sm inline-flex items-center gap-1.5 rounded-full bg-pink px-2.5 py-0.5 text-xs font-bold text-pink-foreground">
+        <span className="h-2 w-2 shrink-0 animate-pulse rounded-full border border-current bg-rose-500" aria-hidden="true" />
+        Drawing
       </span>
     );
   return (
-    <span className="brutal-press-sm inline-flex items-center gap-1 rounded-full bg-card px-2.5 py-0.5 text-xs font-bold text-card-foreground">
-      ✅ Finished
+    <span className="brutal-press-sm inline-flex items-center gap-1.5 rounded-full bg-card px-2.5 py-0.5 text-xs font-bold text-card-foreground">
+      <span className="h-2 w-2 shrink-0 rounded-full border border-current bg-zinc-400" aria-hidden="true" />
+      Finished
     </span>
   );
 }
@@ -52,9 +55,9 @@ export function RoomCard({ room, index = 0 }: { room: RoomListItem; index?: numb
     >
       <div className="flex items-start justify-between gap-2">
         <span
-          className={`brutal flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl font-display text-xl ${accentClass}`}
+          className={`brutal flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl ${accentClass}`}
         >
-          🎁
+          <Gift className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
         </span>
         <StateBadge state={room.state} />
       </div>
@@ -63,20 +66,21 @@ export function RoomCard({ room, index = 0 }: { room: RoomListItem; index?: numb
       <p className="mt-1 text-sm font-medium text-muted-foreground">by {room.host.username}</p>
 
       <div className="mt-3 flex items-center gap-2">
-        <span className="brutal flex items-center gap-1 rounded-lg bg-coin px-2.5 py-1 font-display text-sm text-coin-foreground">
-          🔢 #{room.min_number}–{room.max_number}
+        <span className="brutal flex items-center gap-1 rounded-lg bg-coin px-2.5 py-1 font-display text-sm tabular-nums text-coin-foreground">
+          <Hash className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+          {room.min_number}–{room.max_number}
         </span>
       </div>
 
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs font-bold text-muted-foreground">
         <span className="flex items-center gap-1">
-          <Users className="h-4 w-4" strokeWidth={2.5} /> {room.participant_count}
+          <Users className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> {room.participant_count}
         </span>
         <span className="flex items-center gap-1">
-          <Trophy className="h-4 w-4" strokeWidth={2.5} /> {room.total_winners} winner{room.total_winners !== 1 ? "s" : ""}
+          <Trophy className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> {room.total_winners} winner{room.total_winners !== 1 ? "s" : ""}
         </span>
         <span className="flex items-center gap-1">
-          <Clock className="h-4 w-4" strokeWidth={2.5} /> {formatDeadline(room.deadline)}
+          <Clock className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> {formatDeadline(room.deadline)}
         </span>
       </div>
     </Link>

@@ -2,6 +2,7 @@
 
 import { useState, useTransition, useActionState } from "react";
 import { signUp, signInWithPassword, loginAsGuest } from "@/app/(auth)/login/actions";
+import { Eye, EyeOff, TriangleAlert, VenetianMask } from "lucide-react";
 
 type Mode = "signin" | "signup";
 
@@ -62,7 +63,7 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
             autoComplete={mode === "signup" ? "email" : "username"}
             placeholder="you@example.com"
             disabled={isPending}
-            className="w-full px-3 py-3 text-sm font-medium border-3 border-[var(--color-border)] bg-[var(--color-background)] outline-none focus:ring-2 focus:ring-[var(--color-primary)] transition-shadow"
+            className="w-full px-3 py-3 text-base font-medium border-3 border-[var(--color-border)] bg-[var(--color-background)] outline-none focus:ring-2 focus:ring-[var(--color-primary)] transition-shadow"
             style={{
               boxShadow: "2px 2px 0px var(--color-border)",
               minHeight: "44px",
@@ -89,7 +90,7 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
               placeholder={mode === "signup" ? "Create a password" : "Your password"}
               minLength={mode === "signup" ? 8 : undefined}
               disabled={isPending}
-              className="w-full pl-3 pr-10 py-3 text-sm font-medium border-3 border-[var(--color-border)] bg-[var(--color-background)] outline-none focus:ring-2 focus:ring-[var(--color-primary)] transition-shadow"
+              className="w-full pl-3 pr-12 py-3 text-base font-medium border-3 border-[var(--color-border)] bg-[var(--color-background)] outline-none focus:ring-2 focus:ring-[var(--color-primary)] transition-shadow"
               style={{
                 boxShadow: "2px 2px 0px var(--color-border)",
                 minHeight: "44px",
@@ -98,10 +99,15 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-xl focus:outline-none"
+              className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center"
               aria-label={showPassword ? "Hide password" : "Show password"}
+              aria-pressed={showPassword}
             >
-              {showPassword ? "👁️" : "👁️‍🗨️"}
+              {showPassword ? (
+                <EyeOff className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+              ) : (
+                <Eye className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
@@ -110,7 +116,7 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
         {currentError && (
           <div
             role="alert"
-            className="neo-card p-3 text-sm font-medium text-center"
+            className="neo-card flex items-center justify-center gap-2 p-3 text-sm font-medium text-center"
             style={{
               background: "#fef2f2",
               borderColor: "var(--color-destructive)",
@@ -118,7 +124,8 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
               boxShadow: "var(--shadow-neo-destructive)",
             }}
           >
-            ⚠️ {currentError}
+            <TriangleAlert className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+            {currentError}
           </div>
         )}
 
@@ -176,20 +183,20 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
                   className="inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"
                   aria-hidden="true"
                 />
-                <span>Joining as Guest…</span>
+                <span>Joining as guest…</span>
               </>
             ) : (
               <>
-                <span aria-hidden="true">🎭</span>
+                <VenetianMask className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
                 <span className="font-black" style={{ fontFamily: "var(--font-display)" }}>
-                  Play as Guest
+                  Play as guest
                 </span>
               </>
             )}
           </button>
-          
+
           <p className="text-xs text-center" style={{ color: "var(--color-muted-foreground)" }}>
-            Guest accounts have full access but cannot recover progress.
+            Guest accounts cannot recover progress.
           </p>
         </>
       )}
