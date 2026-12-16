@@ -211,7 +211,12 @@ export type Database = {
       };
     };
     Views: Record<string, never>;
-    Functions: Record<string, never>;
+    Functions: {
+      adjust_credits: {
+        Args: { p_user_id: string; p_amount: number; p_description: string };
+        Returns: number;
+      };
+    };
     CompositeTypes: Record<string, never>;
     Enums: {
       room_state: "active" | "drawing" | "finished";

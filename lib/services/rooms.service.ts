@@ -114,12 +114,11 @@ export async function createRoom(
 
   const refundPool = async () => {
     if (prizePool <= 0) return;
-    const { data: current } = await supabase
-      .from("users").select("credits").eq("id", userId).single();
-    if (current) {
-      await supabase.from("users")
-        .update({ credits: current.credits + prizePool }).eq("id", userId);
-    }
+    await supabase.rpc("adjust_credits", {
+      p_user_id: userId,
+      p_amount: prizePool,
+      p_description: "Refund: Room Creation Failed",
+    });
   };
 
   // Insert room; refund the prize pool on failure.
@@ -372,26 +371,39 @@ export async function deleteRoom(
   if (room.host_id !== userId) {
     throw forbiddenError("Only the room host can delete this room.");
   }
+  // Only an active room can be deleted. Deleting a finished room would
+  // erase winner history and refund an already-distributed prize pool.
+  if (room.state !== "active") {
+    throw forbiddenError("Only an active room can be deleted.");
+  }
 
-  const { error: deleteError } = await supabase
+  // Atomic: the state condition re-checks at delete time, so a room that
+  // started drawing in parallel cannot be deleted (and refunded) mid-draw.
+  // MUST run with the admin client so the refund can update credits.
+  const { data: deleted, error: deleteError } = await supabase
     .from("rooms")
     .delete()
     .eq("id", roomId)
-    .eq("host_id", userId); // Belt-and-suspenders: RLS also enforces this
+    .eq("host_id", userId)
+    .eq("state", "active")
+    .select("id");
 
   if (deleteError) {
     logger.error("[rooms.service] deleteRoom DB error", deleteError, { roomId, userId });
     throw internalError("Failed to delete room.");
   }
+  if (!deleted || deleted.length === 0) {
+    throw forbiddenError("Only an active room can be deleted.");
+  }
 
   // Refund any host-funded prize pool.
   const pool = room.prize_pool ?? 0;
   if (pool > 0) {
-    const { data: host } = await supabase.from("users").select("credits").eq("id", userId).single();
-    if (host) {
-      await supabase.from("users").update({ credits: host.credits + pool }).eq("id", userId);
-      await supabase.from("transactions").insert({ user_id: userId, amount: pool, description: "Refund: Room Deleted" });
-    }
+    await supabase.rpc("adjust_credits", {
+      p_user_id: userId,
+      p_amount: pool,
+      p_description: "Refund: Room Deleted",
+    });
   }
 
   logger.info("[rooms.service] Room deleted", { roomId, userId });
