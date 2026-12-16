@@ -45,4 +45,18 @@ CREATE POLICY "authenticated_users_can_join_active_rooms"
     )
   );
 
+-- 5. History cleanup: finished rooms older than 7 days are deleted daily.
+--    participants/winners cascade via FK; transactions are NOT touched.
+--    Active rooms are never deleted here (draw/refund runs first via
+--    resolve_expired_rooms_cron), only state='finished'.
+SELECT cron.unschedule('auto_delete_old_rooms')
+WHERE EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'auto_delete_old_rooms');
+SELECT cron.schedule(
+  'auto_delete_old_rooms',
+  '15 0 * * *',
+  $$DELETE FROM public.rooms
+    WHERE state = 'finished'
+      AND coalesce(drawing_completed_at, deadline) < now() - interval '7 days'$$
+);
+
 COMMIT;
