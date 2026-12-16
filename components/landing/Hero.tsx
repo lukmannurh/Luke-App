@@ -1,4 +1,5 @@
-import { Download, LogIn } from "lucide-react";
+import { LogIn } from "lucide-react";
+import { InstallPWA } from "@/components/ui/InstallPWA";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { dictionaries, Language } from "@/lib/i18n/dictionaries";
@@ -29,17 +30,7 @@ export async function Hero() {
       </p>
 
       <div className="mt-6 flex flex-col gap-3">
-        <a
-          href="/release/app.apk"
-          download="LukeApp.apk"
-          target="_blank"
-          rel="noopener noreferrer"
-          id="hero-open-app"
-          className="brutal-press flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 sm:px-8 sm:py-4 font-display text-lg text-primary-foreground"
-        >
-          <Download className="h-6 w-6" strokeWidth={2.5} />
-          {t("ctaDownload")}
-        </a>
+        <InstallPWA variant="large" />
         <Link
           href="/login"
           id="hero-signin"

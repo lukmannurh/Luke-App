@@ -4,6 +4,7 @@ import { Space_Grotesk, Archivo_Black } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/sonner";
 import { OfflineBanner } from "@/components/layout/OfflineBanner";
+import { ServiceWorkerUpdate } from "@/components/pwa/ServiceWorkerUpdate";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { LanguageProvider } from "@/components/i18n/LanguageContext";
@@ -32,6 +33,15 @@ export const metadata: Metadata = {
   keywords: ["giveaway", "community", "lucky draw", "winner", "raffle"],
   authors: [{ name: "Giveaway App" }],
   robots: "index, follow",
+  appleWebApp: { capable: true, title: "Luke App", statusBarStyle: "default" },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
+  },
   openGraph: {
     title: "Luke App: community giveaway rooms",
     description:
@@ -84,6 +94,7 @@ export default async function RootLayout({
               Skip to main content
             </a>
             <OfflineBanner />
+          <ServiceWorkerUpdate />
             {children}
           </LanguageProvider>
           <Toaster
