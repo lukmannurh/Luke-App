@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, Rocket } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { CreateRoomForm } from "@/components/rooms/CreateRoomForm";
 import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
@@ -26,7 +26,7 @@ export default async function CreateRoomPage() {
     .eq("id", user.id)
     .single();
 
-  const credits = (profileData as any)?.credits ?? 0;
+  const credits = profileData?.credits ?? 0;
   const cost = 10;
   const canPay = credits >= cost;
 

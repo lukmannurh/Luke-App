@@ -5,6 +5,8 @@
  * This is a server-only utility. Never import in Client Components.
  */
 
+import { randomInt } from "crypto";
+
 export interface WinnerSelection<T> {
   winner: T;
   sequence: number; // 1-indexed
@@ -17,7 +19,6 @@ export interface WinnerSelection<T> {
  * Returns a new shuffled array — does NOT mutate the input.
  */
 export function secureShuffleArray<T>(array: T[]): T[] {
-  const { randomInt } = require("crypto") as typeof import("crypto");
   const shuffled = [...array];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = randomInt(0, i + 1);
@@ -59,6 +60,5 @@ export function selectWinners<T>(
  * Thin wrapper around crypto.randomInt for convenience.
  */
 export function secureRandomInt(min: number, max: number): number {
-  const { randomInt } = require("crypto") as typeof import("crypto");
   return randomInt(min, max);
 }

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { calculateTimeLeft, formatCountdown } from "@/lib/utils/date";
 import type { TimeLeft } from "@/lib/types";
+import { useMounted } from "@/lib/hooks/useMounted";
 
 interface CountdownTimerProps {
   /** ISO 8601 UTC timestamp */
@@ -24,20 +25,13 @@ export function CountdownTimer({
   onExpire,
   variant = "compact",
 }: CountdownTimerProps) {
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useMounted();
   const [timeLeft, setTimeLeft] = useState<TimeLeft>(() => calculateTimeLeft(deadline));
   const expiredRef = useRef(false);
-
-  // Mount guard — only render dynamic content after hydration
-  useEffect(() => {
-    setIsMounted(true);
-  }, []);
 
   useEffect(() => {
     if (!isMounted) return;
 
-    // Recalculate immediately on mount
-    setTimeLeft(calculateTimeLeft(deadline));
     expiredRef.current = false;
 
     const tick = () => {

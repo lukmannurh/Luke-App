@@ -6,7 +6,6 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { randomUUID } from "crypto";
-import type { Database } from "@/lib/types/database";
 
 // ---------------------------------------------------------------------------
 // Shared helper: upsert user profile in the `users` table.
@@ -42,7 +41,7 @@ async function upsertProfile(
     }
   );
 
-  const payload: any = { id: userId, email, username, avatar_url: avatarUrl };
+  const payload: { id: string; email: string; username: string; avatar_url: string | null; credits?: number } = { id: userId, email, username, avatar_url: avatarUrl };
   if (credits !== undefined) {
     payload.credits = credits;
   }
@@ -79,7 +78,7 @@ export async function signUp(
   }
 
   const adminAuth = createAdminClient().auth;
-  const { data: adminData, error: createError } = await adminAuth.admin.createUser({
+  const { error: createError } = await adminAuth.admin.createUser({
     email,
     password,
     email_confirm: true,
@@ -177,7 +176,7 @@ export async function loginAsGuest(): Promise<{ error: string | null }> {
   const guestPassword = `${randomUUID()}-Gst!`;
 
   const adminAuth = createAdminClient().auth;
-  const { data: adminData, error: createError } = await adminAuth.admin.createUser({
+  const { error: createError } = await adminAuth.admin.createUser({
     email: guestEmail,
     password: guestPassword,
     email_confirm: true,

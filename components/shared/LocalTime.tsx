@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useMounted } from "@/lib/hooks/useMounted";
 import { formatTimestamp, formatDeadline, relativeTime } from "@/lib/utils/date";
 
 interface LocalTimeProps {
@@ -13,11 +13,7 @@ interface LocalTimeProps {
  * Client component to safely render local timezones without SSR hydration mismatch.
  */
 export function LocalTime({ iso, format = "timestamp", className }: LocalTimeProps) {
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const mounted = useMounted();
 
   if (!mounted) {
     return <span className={className}>--</span>;

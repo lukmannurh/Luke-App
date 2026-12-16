@@ -14,9 +14,6 @@ interface RouteParams {
   params: Promise<{ id: string }>;
 }
 
-// Debounce store for participant count broadcasts
-// key: roomId, value: timeout id reference (we use a simple approach)
-const broadcastDebounce = new Map<string, ReturnType<typeof setTimeout>>();
 
 // ──────────────────────────────────────────────
 // POST /api/rooms/[id]/join
@@ -82,7 +79,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 /**
  * Broadcasts participant count instantly to all clients.
  */
-async function broadcastCount(supabase: any, roomId: string) {
+async function broadcastCount(supabase: Awaited<ReturnType<typeof createClient>>, roomId: string) {
   try {
     const { count } = await supabase
       .from("participants")

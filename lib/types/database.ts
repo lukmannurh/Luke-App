@@ -19,6 +19,8 @@ export type Database = {
           username: string;
           avatar_url: string | null;
           created_at: string;
+          credits: number;
+          role: string;
         };
         Insert: {
           id: string;
@@ -26,12 +28,17 @@ export type Database = {
           username: string;
           avatar_url?: string | null;
           created_at?: string;
+          credits?: number;
+          role?: string;
         };
         Update: {
           email?: string;
           username?: string;
           avatar_url?: string | null;
+          credits?: number;
+          role?: string;
         };
+        Relationships: [];
       };
       rooms: {
         Row: {
@@ -73,6 +80,15 @@ export type Database = {
           drawing_started_at?: string | null;
           drawing_completed_at?: string | null;
         };
+        Relationships: [
+          {
+            foreignKeyName: "rooms_host_id_fkey";
+            columns: ["host_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       participants: {
         Row: {
@@ -89,7 +105,23 @@ export type Database = {
           selected_number: number;
           joined_at?: string;
         };
-        Update: Record<string, never>; // Immutable
+        Update: Record<string, never>;
+        Relationships: [
+          {
+            foreignKeyName: "participants_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "participants_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       winners: {
         Row: {
@@ -108,11 +140,77 @@ export type Database = {
           sequence: number;
           selected_at?: string;
         };
-        Update: Record<string, never>; // Immutable
+        Update: Record<string, never>;
+        Relationships: [
+          {
+            foreignKeyName: "winners_room_id_fkey";
+            columns: ["room_id"];
+            isOneToOne: false;
+            referencedRelation: "rooms";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "winners_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      transactions: {
+        Row: {
+          id: string;
+          user_id: string;
+          amount: number;
+          description: string | null;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          amount: number;
+          description?: string | null;
+          created_at?: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
+      global_chat: {
+        Row: {
+          id: string;
+          user_id: string;
+          message: string;
+          created_at: string;
+          parent_id: string | null;
+          reactions: Record<string, string> | null;
+        };
+        Insert: {
+          id?: string;
+          user_id: string;
+          message: string;
+          created_at?: string;
+          parent_id?: string | null;
+          reactions?: Record<string, string> | null;
+        };
+        Update: {
+          message?: string;
+          reactions?: Record<string, string> | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "global_chat_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
       };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;
+    CompositeTypes: Record<string, never>;
     Enums: {
       room_state: "active" | "drawing" | "finished";
     };

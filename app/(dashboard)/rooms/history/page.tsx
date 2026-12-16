@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import { LocalTime } from "@/components/shared/LocalTime";
 import { DeleteRoomButton } from "@/components/rooms/DeleteRoomButton";
@@ -65,9 +64,9 @@ async function HistoryContent({ searchParams }: PageProps) {
         </div>
       ) : (
         <div className="mt-5 flex flex-col gap-4">
-          {(finished as any[]).map((room, i) => {
+          {finished.map((room, i) => {
             const top = room.winners
-              ?.sort((a: any, b: any) => a.sequence - b.sequence)
+              ?.sort((a, b) => a.sequence - b.sequence)
               ?.at(0);
             return (
               <div key={room.id} className="relative">
@@ -98,7 +97,7 @@ async function HistoryContent({ searchParams }: PageProps) {
                       <p className="mt-1 text-sm text-muted-foreground">No participants</p>
                     )}
                     <div className="mt-2 flex flex-wrap gap-x-3 text-xs font-bold text-muted-foreground">
-                      <span>by {(room.host as any)?.username}</span>
+                      <span>by {(Array.isArray(room.host) ? room.host[0] : room.host)?.username}</span>
                       <span>👥 {room.drawing_participant_count ?? 0}</span>
                       <span>
                         {room.drawing_completed_at

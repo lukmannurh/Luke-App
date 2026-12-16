@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { updateUsername } from "@/app/(dashboard)/profile/actions";
 
 export function UpdateUsernameForm({ currentUsername }: { currentUsername: string }) {
-  const [state, action, isPending] = useActionState(updateUsername, { error: null, success: null } as any);
+  const [state, action, isPending] = useActionState(updateUsername, {});
 
   return (
     <div className="neo-card p-6 flex flex-col gap-4">

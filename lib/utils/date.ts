@@ -137,3 +137,10 @@ export function relativeTime(iso: string): string {
 
   return past ? `${label} ago` : `in ${label}`;
 }
+
+/** Start of the trailing 7-day window (local midnight, 6 days ago). */
+export function sevenDayWindowStart(): Date {
+  const since = new Date(Date.now() - 6 * 24 * 60 * 60 * 1000);
+  since.setHours(0, 0, 0, 0);
+  return since;
+}

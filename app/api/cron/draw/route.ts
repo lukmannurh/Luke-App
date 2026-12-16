@@ -1,6 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createAdminClient } from "@/lib/supabase/server";
 import { logger } from "@/lib/utils/logger";
+import { isValidCronAuth } from "@/lib/utils/cron-auth";
+import { executeDrawing } from "@/lib/services/drawing.service";
 
 // ──────────────────────────────────────────────
 // GET /api/cron/draw
@@ -14,10 +16,7 @@ export async function GET(request: NextRequest) {
   const startTime = Date.now();
 
   // ── CRON_SECRET verification ──────────────────────────────────
-  const authHeader = request.headers.get("authorization");
-  const expectedSecret = process.env.CRON_SECRET;
-
-  if (!expectedSecret) {
+  if (!process.env.CRON_SECRET) {
     logger.error("[GET /api/cron/draw] CRON_SECRET not configured");
     return NextResponse.json(
       { error: { code: "INTERNAL_ERROR", message: "Server configuration error." } },
@@ -25,7 +24,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  if (!authHeader || authHeader !== `Bearer ${expectedSecret}`) {
+  if (!isValidCronAuth(request.headers.get("authorization"))) {
     logger.warn("[GET /api/cron/draw] Unauthorized cron attempt");
     return NextResponse.json(
       { error: { code: "UNAUTHORIZED", message: "Invalid or missing authorization." } },
@@ -40,10 +39,9 @@ export async function GET(request: NextRequest) {
     .from("rooms")
     .select("id, title, deadline")
     .eq("state", "active")
-    .lte("deadline", new Date().toISOString());
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const expiredRooms = expiredRoomsRaw as any[];
+    .lte("deadline", new Date().toISOString())
+    .limit(50);
+  const expiredRooms = expiredRoomsRaw ?? [];
 
   if (queryError) {
     logger.error("[GET /api/cron/draw] Query error", queryError);
@@ -55,11 +53,6 @@ export async function GET(request: NextRequest) {
 
   const rooms = expiredRooms ?? [];
 
-  if (rooms.length === 0) {
-    logger.info("[GET /api/cron/draw] No expired rooms found");
-    return NextResponse.json({ triggered: 0, results: [] }, { status: 200 });
-  }
-
   logger.info("[GET /api/cron/draw] Found expired rooms", {
     count: rooms.length,
     roomIds: rooms.map((r) => r.id),
@@ -67,28 +60,10 @@ export async function GET(request: NextRequest) {
 
   // ── Trigger drawing for each expired room ────────────────────
   // Use Promise.allSettled so one failure doesn't block the others.
-  const baseUrl = process.env.NEXT_PUBLIC_URL ?? "http://localhost:3000";
-  const cronSecret = expectedSecret;
-
   const results = await Promise.allSettled(
     rooms.map(async (room) => {
-      const res = await fetch(`${baseUrl}/api/rooms/${room.id}/draw`, {
-        method: "POST",
-        headers: {
-          authorization: `Bearer ${cronSecret}`,
-          "content-type": "application/json",
-        },
-      });
-
-      const responseBody = await res.json().catch(() => ({}));
-
-      if (!res.ok && res.status !== 200) {
-        throw new Error(
-          `Draw failed for room ${room.id}: HTTP ${res.status}`
-        );
-      }
-
-      return { roomId: room.id, status: res.status, response: responseBody };
+      const result = await executeDrawing(supabaseAdmin, room.id);
+      return { roomId: room.id, status: 200, response: result };
     })
   );
 

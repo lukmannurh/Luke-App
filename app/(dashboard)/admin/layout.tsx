@@ -19,7 +19,7 @@ export default async function AdminLayout({
     .eq("id", user.id)
     .single();
 
-  if (!profile || (profile as any).role !== "admin") {
+  if (!profile || profile.role !== "admin") {
     // Non-admins are redirected back to home
     redirect("/");
   }

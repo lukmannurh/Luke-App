@@ -23,7 +23,7 @@ export default function NotFound() {
           Room Not Found
         </h1>
         <p className="mb-6" style={{ color: "var(--color-muted-foreground)" }}>
-          This page doesn't exist, or the giveaway room was deleted.
+          This page does not exist, or the giveaway room was deleted.
         </p>
         <Link href="/" id="not-found-home-btn" className="neo-btn neo-btn-primary">
           ← Back to Home

@@ -58,11 +58,20 @@ export default function GlobalChatPage() {
   const supabase = createClient();
   const { t } = useTranslation();
 
-  const handlePointerDown = (msgId: string) => {
+  const pressStart = useRef<{ x: number; y: number } | null>(null);
+  const handlePointerDown = (msgId: string, e: React.PointerEvent) => {
+    pressStart.current = { x: e.clientX, y: e.clientY };
     if (longPressTimer.current) clearTimeout(longPressTimer.current);
     longPressTimer.current = setTimeout(() => {
       setActivePopoverMsgId(msgId);
     }, 400);
+  };
+  const handlePointerMove = (e: React.PointerEvent) => {
+    if (!pressStart.current) return;
+    if (Math.abs(e.clientX - pressStart.current.x) > 10 ||
+        Math.abs(e.clientY - pressStart.current.y) > 10) {
+      handlePointerUpOrLeave();
+    }
   };
 
   const handlePointerUpOrLeave = () => {
@@ -72,11 +81,8 @@ export default function GlobalChatPage() {
   const handleScroll = () => {
     if (!scrollRef.current) return;
     const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
-    if (scrollHeight - scrollTop - clientHeight > 300) {
-      setShowScrollArrow(true);
-    } else {
-      setShowScrollArrow(false);
-    }
+    nearBottomRef.current = scrollHeight - scrollTop - clientHeight < 120;
+    setShowScrollArrow(scrollHeight - scrollTop - clientHeight > 300);
   };
 
   const scrollToBottom = () => {
@@ -99,15 +105,15 @@ export default function GlobalChatPage() {
           id, user_id, message, created_at, parent_id, reactions,
           users:user_id(username, avatar_url)
         `)
-        .order("created_at", { ascending: true })
+        .order("created_at", { ascending: false })
         .limit(100);
 
       if (!error && data) {
-        const formatted = data.map((msg: any) => ({
+        const formatted = data.map((msg) => ({
           ...msg,
           users: Array.isArray(msg.users) ? msg.users[0] : msg.users
         }));
-        setMessages(formatted as ChatMessage[]);
+        setMessages((formatted as ChatMessage[]).reverse());
       } else if (error) {
         console.error("fetchMessages error:", error);
       }
@@ -157,9 +163,11 @@ export default function GlobalChatPage() {
     };
   }, [supabase]);
 
+  const nearBottomRef = useRef(true);
   useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    const el = scrollRef.current;
+    if (el && nearBottomRef.current) {
+      el.scrollTop = el.scrollHeight;
     }
   }, [messages]);
 
@@ -173,7 +181,7 @@ export default function GlobalChatPage() {
     setNewMessage(""); 
     setReplyingTo(null);
 
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from("global_chat")
       .insert({ 
         user_id: currentUserId, 
@@ -198,7 +206,11 @@ export default function GlobalChatPage() {
     }
 
     setMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, reactions: newReactions } : m)));
-    await (supabase as any).from("global_chat").update({ reactions: newReactions }).eq('id', msgId);
+    const { error } = await supabase.from("global_chat").update({ reactions: newReactions }).eq('id', msgId);
+    if (error) {
+      toast.error("Reaction failed. It may need the latest database migration.");
+      setMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, reactions: currentReactions } : m)));
+    }
   }
 
   function handleCopy(text: string) {
@@ -212,7 +224,7 @@ export default function GlobalChatPage() {
       {/* Header */}
       <div className="brutal shrink-0 bg-card p-3 sm:p-4 border-b-[3px] border-border z-10 sticky top-0 -mx-2 px-2 sm:-mx-4 sm:px-4">
         <h1 className="font-display font-black text-xl sm:text-2xl leading-tight">🌍 {t("chatTitle")}</h1>
-        <p className="text-[10px] sm:text-xs font-bold text-muted-foreground mt-0.5 sm:mt-1">
+        <p className="text-xs font-bold text-muted-foreground mt-0.5 sm:mt-1">
           {t("chatSubtitle")}
         </p>
       </div>
@@ -233,7 +245,8 @@ export default function GlobalChatPage() {
             
             // Render Avatar Logic
             const avatarContent = msg.users?.avatar_url ? (
-              <img src={msg.users.avatar_url} alt="avatar" className="w-full h-full object-cover" />
+              // eslint-disable-next-line @next/next/no-img-element -- user avatar on Supabase Storage; lazy + fixed box
+              <img src={msg.users.avatar_url} alt="" loading="lazy" className="w-full h-full object-cover" />
             ) : (
               <span>{msg.users?.username.charAt(0).toUpperCase() || "?"}</span>
             );
@@ -257,7 +270,7 @@ export default function GlobalChatPage() {
                 
                 <div className={`flex flex-col w-full max-w-[85%] sm:max-w-[70%] ${isMe ? "items-end" : "items-start"}`}>
                   {!isMe && (
-                    <span className="text-[10px] font-bold text-muted-foreground mb-1 ml-1">
+                    <span className="text-xs font-bold text-muted-foreground mb-1 ml-1">
                       {msg.users?.username || "Unknown"}
                     </span>
                   )}
@@ -277,7 +290,9 @@ export default function GlobalChatPage() {
                       </div>
                     )}
                     <div
-                      onPointerDown={() => handlePointerDown(msg.id)}
+                      onPointerDown={(e) => handlePointerDown(msg.id, e)}
+                      onPointerMove={handlePointerMove}
+                      onPointerCancel={handlePointerUpOrLeave}
                       onPointerUp={handlePointerUpOrLeave}
                       onPointerLeave={handlePointerUpOrLeave}
                       onContextMenu={(e) => {
@@ -297,9 +312,10 @@ export default function GlobalChatPage() {
                       {currentUserId && (
                         <button 
                           onClick={() => setActivePopoverMsgId(activePopoverMsgId === msg.id ? null : msg.id)}
-                          className={`absolute -bottom-2 ${isMe ? "-left-2" : "-right-2"} w-5 h-5 bg-white border border-black rounded-full flex items-center justify-center shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] opacity-0 group-hover:opacity-100 transition-opacity z-10`}
+                          aria-label="React to message"
+                          className={`absolute -bottom-3 ${isMe ? "-left-3" : "-right-3"} min-w-[44px] min-h-[44px] bg-white border border-black rounded-full flex items-center justify-center shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity z-10`}
                         >
-                          <SmilePlus className="w-3 h-3 text-zinc-700" />
+                          <SmilePlus className="w-4 h-4 text-zinc-700" />
                         </button>
                       )}
 
@@ -311,7 +327,8 @@ export default function GlobalChatPage() {
                               <button
                                 key={emoji}
                                 onClick={(e) => { e.stopPropagation(); toggleReaction(msg.id, msg.reactions || null, emoji); }}
-                                className="hover:bg-zinc-200 rounded px-1 text-lg transition-transform hover:scale-125"
+                                aria-label={`React with ${emoji}`}
+                                className="hover:bg-zinc-200 rounded min-w-[44px] min-h-[44px] text-lg transition-transform hover:scale-125"
                               >
                                 {emoji}
                               </button>
@@ -320,13 +337,13 @@ export default function GlobalChatPage() {
                           <div className="h-[2px] w-full bg-border" />
                           <button
                             onClick={(e) => { e.stopPropagation(); setReplyingTo(msg); setActivePopoverMsgId(null); }}
-                            className="flex items-center gap-2 text-sm font-bold text-left px-2 py-1.5 hover:bg-zinc-100 rounded-md transition-colors"
+                            className="flex min-h-[44px] items-center gap-2 text-sm font-bold text-left px-2 py-1.5 hover:bg-zinc-100 rounded-md transition-colors"
                           >
                             {t("chatReply")}
                           </button>
                           <button
                             onClick={(e) => { e.stopPropagation(); handleCopy(msg.message); }}
-                            className="flex items-center gap-2 text-sm font-bold text-left px-2 py-1.5 hover:bg-zinc-100 rounded-md transition-colors"
+                            className="flex min-h-[44px] items-center gap-2 text-sm font-bold text-left px-2 py-1.5 hover:bg-zinc-100 rounded-md transition-colors"
                           >
                             {t("chatCopy")}
                           </button>
@@ -343,7 +360,7 @@ export default function GlobalChatPage() {
                   </div>
 
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[9px] font-bold text-muted-foreground opacity-70">
+                    <span className="text-[11px] font-bold text-muted-foreground">
                       <LocalTime iso={msg.created_at} format="timestamp" />
                     </span>
                   </div>
@@ -382,12 +399,12 @@ export default function GlobalChatPage() {
       )}
 
       {/* Input */}
-      <div className="sticky bottom-0 left-0 right-0 bg-background border-t-[3px] border-border z-20 -mx-2 px-2 sm:-mx-4 sm:px-4">
+      <div className="sticky bottom-0 left-0 right-0 bg-background border-t-[3px] border-border z-20 -mx-2 px-2 sm:-mx-4 sm:px-4 pb-safe">
         <div className="mb-3 px-3 pt-2">
           {replyingTo && (
             <div className="flex items-center justify-between bg-zinc-100 border-b border-zinc-300 p-2 text-xs font-semibold text-zinc-700">
               <span>{t("chatReplyingTo")} {replyingTo.users?.username}</span>
-              <button onClick={() => setReplyingTo(null)} className="p-1 hover:bg-zinc-200 rounded-full">
+              <button onClick={() => setReplyingTo(null)} aria-label="Cancel reply" className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-zinc-200 rounded-full">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -399,13 +416,14 @@ export default function GlobalChatPage() {
               onChange={(e) => setNewMessage(e.target.value)}
               placeholder={currentUserId ? t("chatPlaceholder") : t("chatSignInPrompt")}
               disabled={!currentUserId}
-              className="brutal flex-1 min-w-0 rounded-xl px-3 py-2 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
+              aria-label={t("chatPlaceholder")}
+              className="brutal flex-1 min-w-0 min-h-[48px] rounded-xl px-3 py-2 text-base font-medium focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
               maxLength={500}
             />
             <button
               type="submit"
               disabled={!currentUserId || !newMessage.trim()}
-              className="brutal-press flex items-center justify-center rounded-xl bg-primary text-primary-foreground w-12 h-10 flex-shrink-0 disabled:opacity-50 disabled:pointer-events-none"
+              className="brutal-press flex items-center justify-center rounded-xl bg-primary text-primary-foreground w-12 h-12 flex-shrink-0 disabled:opacity-50 disabled:pointer-events-none"
               aria-label="Send message"
             >
               <Send className="w-5 h-5" strokeWidth={2.5} />

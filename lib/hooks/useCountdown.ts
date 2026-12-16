@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { calculateTimeLeft } from "@/lib/utils/date";
 import type { TimeLeft } from "@/lib/types";
+import { useMounted } from "@/lib/hooks/useMounted";
 
 interface UseCountdownOptions {
   deadline: string;
@@ -19,7 +20,7 @@ interface UseCountdownOptions {
  * Uses a ref to avoid re-subscribing when `onExpire` identity changes.
  */
 export function useCountdown({ deadline, onExpire }: UseCountdownOptions): TimeLeft {
-  const [isMounted, setIsMounted] = useState(false);
+  const isMounted = useMounted();
   const [timeLeft, setTimeLeft] = useState<TimeLeft>(() => calculateTimeLeft(deadline));
   const hasExpiredRef = useRef(false);
   const onExpireRef = useRef(onExpire);
@@ -30,10 +31,7 @@ export function useCountdown({ deadline, onExpire }: UseCountdownOptions): TimeL
   });
 
   useEffect(() => {
-    setIsMounted(true);
-    // Reset on deadline change
     hasExpiredRef.current = false;
-    setTimeLeft(calculateTimeLeft(deadline));
 
     const interval = setInterval(() => {
       const tl = calculateTimeLeft(deadline);

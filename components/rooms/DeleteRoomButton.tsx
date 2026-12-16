@@ -59,7 +59,7 @@ export function DeleteRoomButton({ roomId, roomTitle, isFinished }: DeleteRoomBu
         aria-modal="true"
       >
         <p className="font-bold text-sm">
-          Delete <span className="font-black">"{roomTitle}"</span>?
+          Delete <span className="font-black">&ldquo;{roomTitle}&rdquo;</span>?
         </p>
         <p className="text-sm" style={{ color: "var(--color-muted-foreground)" }}>
           {isFinished

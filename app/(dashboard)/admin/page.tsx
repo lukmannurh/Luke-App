@@ -1,6 +1,13 @@
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-import { createClient } from "@/lib/supabase/server";
-import { DashboardCharts } from "@/components/admin/DashboardCharts";
+import { connection } from "next/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { sevenDayWindowStart } from "@/lib/utils/date";
+import nextDynamic from "next/dynamic";
+
+// Recharts is heavy; load it only on the admin route, after first paint.
+const DashboardCharts = nextDynamic(
+  () => import("@/components/admin/DashboardCharts").then((m) => m.DashboardCharts),
+  { loading: () => <div className="brutal mt-6 h-64 rounded-2xl bg-card" aria-label="Loading charts" /> }
+);
 
 export const metadata = {
   title: "Admin Dashboard | Giveaway App",
@@ -11,15 +18,13 @@ export const dynamic = "force-dynamic";
 
 
 export default async function AdminPage() {
+  await connection();
   const supabaseAuth = await createClient();
   await supabaseAuth.auth.getUser(); // Ensures session is valid (middleware handles redirect)
 
 
   // Initialize service role client for admin stats
-  const supabaseAdmin = createSupabaseClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!
-  );
+  const supabaseAdmin = createAdminClient();
 
   // 1-4. Users Metrics
   const { data: authUsers } = await supabaseAdmin.auth.admin.listUsers();
@@ -52,7 +57,7 @@ export default async function AdminPage() {
   const { data: allProfiles } = await supabaseAdmin
     .from("users")
     .select("credits");
-  const totalCredits = allProfiles?.reduce((acc: number, curr: any) => acc + (curr.credits || 0), 0) || 0;
+  const totalCredits = allProfiles?.reduce((acc, curr) => acc + (curr.credits || 0), 0) || 0;
 
   // 8. Total Winners
   const { count: totalWinnersCount } = await supabaseAdmin
@@ -64,7 +69,7 @@ export default async function AdminPage() {
     .from("transactions")
     .select("amount")
     .eq("description", "Won Giveaway");
-  const totalPrizeDistributed = prizeTransactions?.reduce((acc: number, curr: any) => acc + (curr.amount || 0), 0) || 0;
+  const totalPrizeDistributed = prizeTransactions?.reduce((acc, curr) => acc + (curr.amount || 0), 0) || 0;
 
   // 10. System Health (Overdue Rooms)
   const { count: overdueRoomsCount } = await supabaseAdmin
@@ -79,17 +84,20 @@ export default async function AdminPage() {
     { name: "Guest Users", value: guestUsers, color: "var(--color-muted-foreground)" },
   ];
 
-  // Mocking 7 days growth data for visual purposes (in a real app, query by created_at)
-  const today = new Date();
+  // Real 7-day growth from created_at (no synthetic data).
+  const since = sevenDayWindowStart();
+  const [{ data: recentUsers }, { data: recentRooms }] = await Promise.all([
+    supabaseAdmin.from("users").select("created_at").gte("created_at", since.toISOString()),
+    supabaseAdmin.from("rooms").select("created_at").gte("created_at", since.toISOString()),
+  ]);
   const growthData = Array.from({ length: 7 }).map((_, i) => {
-    const d = new Date(today);
-    d.setDate(d.getDate() - (6 - i));
-    const dayName = d.toLocaleDateString("en-US", { weekday: "short" });
-    // Generating some synthetic realistic-looking data
+    const d = new Date(since);
+    d.setDate(d.getDate() + i);
+    const key = d.toISOString().slice(0, 10);
     return {
-      name: dayName,
-      users: Math.floor(Math.random() * 20) + 5,
-      rooms: Math.floor(Math.random() * 10) + 2,
+      name: d.toLocaleDateString("en-US", { weekday: "short" }),
+      users: (recentUsers ?? []).filter((u) => u.created_at.slice(0, 10) === key).length,
+      rooms: (recentRooms ?? []).filter((r) => r.created_at.slice(0, 10) === key).length,
     };
   });
 

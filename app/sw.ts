@@ -17,9 +17,22 @@ const serwist = new Serwist({
   skipWaiting: true,
   clientsClaim: true,
   navigationPreload: true,
+  fallbacks: {
+    entries: [
+      {
+        url: "/~offline",
+        matcher: ({ request }) => request.destination === "document",
+      },
+    ],
+  },
   runtimeCaching: [
     {
-      matcher: ({ url }) => url.pathname.startsWith("/release/") || url.pathname.endsWith(".apk"),
+      // Never cache API, auth, or Supabase traffic (tokens, realtime, credits).
+      matcher: ({ url }) =>
+        url.pathname.startsWith("/release/") ||
+        url.pathname.endsWith(".apk") ||
+        url.pathname.startsWith("/api/") ||
+        url.hostname.endsWith(".supabase.co"),
       handler: new NetworkOnly(),
     },
     ...defaultCache,

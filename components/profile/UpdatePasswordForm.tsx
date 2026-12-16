@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { updatePassword } from "@/app/(dashboard)/profile/actions";
 
 export function UpdatePasswordForm() {
-  const [state, action, isPending] = useActionState(updatePassword, { error: null, success: null } as any);
+  const [state, action, isPending] = useActionState(updatePassword, {});
   const [showPassword, setShowPassword] = useState(false);
 
   return (

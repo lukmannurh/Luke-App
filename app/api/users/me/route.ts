@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getUserProfile } from "@/lib/services/users.service";
 import { formatErrorResponse, unauthorizedError } from "@/lib/utils/errors";
@@ -7,7 +7,7 @@ import { formatErrorResponse, unauthorizedError } from "@/lib/utils/errors";
 // GET /api/users/me
 // Returns the current authenticated user's full profile with stats.
 // ──────────────────────────────────────────────
-export async function GET(_request: NextRequest) {
+export async function GET() {
   try {
     const supabase = await createClient();
 

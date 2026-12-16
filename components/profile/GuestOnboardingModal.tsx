@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useTranslation } from "@/components/i18n/LanguageContext";
@@ -23,14 +23,10 @@ export function GuestOnboardingModal({
       username.toLowerCase().includes("guest") ||
       username.toLowerCase().includes("anonymous"));
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const isOpen = needsUsername && !dismissed;
   const [newUsername, setNewUsername] = useState("");
 
-  useEffect(() => {
-    if (needsUsername && !sessionStorage.getItem("guest_onboarded")) {
-      setIsOpen(true);
-    }
-  }, [needsUsername]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -38,8 +34,10 @@ export function GuestOnboardingModal({
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
-    if (newUsername.trim().length < 3) {
-      setError("Username must be at least 3 characters long.");
+    const candidate = newUsername.trim();
+    if (!/^[a-zA-Z0-9_]{3,20}$/.test(candidate) ||
+        /guest|anonymous/i.test(candidate)) {
+      setError("Use 3-20 letters, numbers or underscores (not 'guest').");
       return;
     }
     
@@ -53,9 +51,9 @@ export function GuestOnboardingModal({
       return;
     }
 
-    const { error: updateError } = await (supabase as any)
+    const { error: updateError } = await supabase
       .from("users")
-      .update({ username: newUsername.trim() })
+      .update({ username: candidate })
       .eq("id", user.id);
 
     if (updateError) {
@@ -68,17 +66,16 @@ export function GuestOnboardingModal({
       return;
     }
 
-    sessionStorage.setItem("guest_onboarded", "true");
-    setIsOpen(false);
+    setDismissed(true);
     router.refresh();
   }
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-900/80 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-zinc-900/80 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="guest-onboarding-title">
       <div className="brutal w-full max-w-sm bg-accent p-6 text-accent-foreground rounded-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] animate-rise">
-        <h2 className="font-display text-2xl mb-2 leading-tight">{t("guestWelcome")}</h2>
+        <h2 id="guest-onboarding-title" className="font-display text-2xl mb-2 leading-tight">{t("guestWelcome")}</h2>
         <p className="text-sm font-medium mb-6">
           {t("guestDesc")}
         </p>
@@ -93,7 +90,7 @@ export function GuestOnboardingModal({
               value={newUsername}
               onChange={(e) => setNewUsername(e.target.value)}
               placeholder={t("guestUsernamePlaceholder")}
-              className="brutal w-full rounded-xl border-2 border-black bg-white px-3 py-2 text-sm text-black placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-black"
+              autoFocus autoComplete="username" className="brutal w-full min-h-[48px] rounded-xl border-2 border-black bg-white px-3 py-2 text-base text-black placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-black"
               maxLength={20}
               required
             />
@@ -103,7 +100,7 @@ export function GuestOnboardingModal({
           <button
             type="submit"
             disabled={isLoading}
-            className="brutal-press mt-2 w-full rounded-xl bg-lime py-3 text-sm font-bold text-lime-foreground disabled:opacity-50"
+            className="brutal-press mt-2 w-full min-h-[48px] rounded-xl bg-lime py-3 text-base font-bold text-lime-foreground disabled:opacity-50"
           >
             {isLoading ? t("guestSavingBtn") : t("guestSaveBtn")}
           </button>

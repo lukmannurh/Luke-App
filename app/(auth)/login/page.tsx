@@ -4,7 +4,7 @@ import { LoginButton } from "@/components/auth/LoginButton";
 import { EmailAuthForm } from "@/components/auth/EmailAuthForm";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowLeft, Gift, Zap } from "lucide-react";
+import { ArrowLeft, Gift } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Sign In — Giveaway App",

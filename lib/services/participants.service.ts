@@ -7,6 +7,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/types/database";
 import type { Participant, ParticipantWithUser } from "@/lib/types";
 import {
   notFoundError,
@@ -18,8 +19,7 @@ import {
 } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SupabaseDB = SupabaseClient<any>;
+type SupabaseDB = SupabaseClient<Database>;
 
 // ──────────────────────────────────────────────
 // joinRoom
@@ -100,7 +100,7 @@ export async function joinRoom(
   if (insertError) {
     if (isUniqueConstraintError(insertError)) {
       // Determine which constraint was violated
-      const detail = (insertError as any).details ?? "";
+      const detail = insertError.details ?? "";
       if (detail.includes("selected_number") || detail.includes("room_id, selected_number")) {
         throw conflictError(
           `Number ${selectedNumber} has just been taken by someone else. Please choose a different number.`
@@ -153,7 +153,7 @@ export async function getParticipants(
     throw internalError("Failed to load participants.");
   }
 
-  return (data ?? []).map((p: any) => ({
+  return (data ?? []).map((p) => ({
     id: p.id,
     room_id: p.room_id,
     user_id: p.user_id,
@@ -206,7 +206,7 @@ export async function getAvailableNumbers(
   const total = maxNumber - minNumber + 1;
 
   // Only compute full list for manageable ranges (≤ 500)
-  let availableNumbers: number[] = [];
+  const availableNumbers: number[] = [];
   if (total <= 500) {
     for (let n = minNumber; n <= maxNumber; n++) {
       if (!takenSet.has(n)) availableNumbers.push(n);

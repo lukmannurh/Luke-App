@@ -1,6 +1,8 @@
 import { LocalTime } from "@/components/shared/LocalTime";
 
-export function CreditHistory({ transactions }: { transactions: any[] }) {
+export interface CreditTransaction { id: string; amount: number; description: string | null; created_at: string }
+
+export function CreditHistory({ transactions }: { transactions: CreditTransaction[] }) {
   if (!transactions || transactions.length === 0) {
     return (
       <div className="brutal rounded-2xl bg-card p-5 text-center text-sm font-medium text-muted-foreground mt-4">

@@ -2,6 +2,7 @@ export const dictionaries = {
   en: {
     // Navigation & General
     home: "Home",
+    admin: "Admin",
     chat: "Chat",
     history: "History",
     profile: "Profile",
@@ -59,6 +60,7 @@ export const dictionaries = {
   id: {
     // Navigation & General
     home: "Beranda",
+    admin: "Admin",
     chat: "Obrolan",
     history: "Riwayat",
     profile: "Profil",

@@ -3,7 +3,9 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 
-export async function updateUsername(prevState: any, formData: FormData) {
+export type ProfileActionState = { error?: string; success?: string };
+
+export async function updateUsername(_prevState: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
   const supabase = await createClient();
   const username = formData.get("username")?.toString();
 
@@ -16,7 +18,7 @@ export async function updateUsername(prevState: any, formData: FormData) {
     return { error: "Not authenticated." };
   }
 
-  const { error } = await (supabase.from("users") as any)
+  const { error } = await supabase.from("users")
     .update({ username })
     .eq("id", user.id);
 
@@ -28,7 +30,7 @@ export async function updateUsername(prevState: any, formData: FormData) {
   return { success: "Username updated successfully!" };
 }
 
-export async function updatePassword(prevState: any, formData: FormData) {
+export async function updatePassword(_prevState: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
   const supabase = await createClient();
   const newPassword = formData.get("newPassword")?.toString();
 
@@ -52,7 +54,7 @@ export async function updateAvatarUrl(avatarUrl: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
 
-  const { error } = await (supabase.from("users") as any)
+  const { error } = await supabase.from("users")
     .update({ avatar_url: avatarUrl })
     .eq("id", user.id);
 

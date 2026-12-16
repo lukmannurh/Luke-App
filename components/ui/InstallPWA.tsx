@@ -3,14 +3,19 @@
 import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
+
 export function InstallPWA() {
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstallable, setIsInstallable] = useState(false);
 
   useEffect(() => {
-    const handleBeforeInstallPrompt = (e: any) => {
+    const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e);
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
       setIsInstallable(true);
     };
 
@@ -24,7 +29,7 @@ export function InstallPWA() {
   const handleInstallClick = async () => {
     if (!deferredPrompt) return;
     deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
+    await deferredPrompt.userChoice;
     setDeferredPrompt(null);
     setIsInstallable(false);
   };
@@ -36,7 +41,7 @@ export function InstallPWA() {
   return (
     <button
       onClick={handleInstallClick}
-      className="brutal-press-sm flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold"
+      className="brutal-press-sm flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold"
       style={{
         background: "var(--color-lime)",
         color: "var(--color-lime-foreground)",

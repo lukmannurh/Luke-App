@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Users, Trophy, Clock, Crown } from "lucide-react";
+import { ArrowLeft, Users, Trophy, Clock } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getRoomById } from "@/lib/services/rooms.service";
 import { WinnerDisplay } from "@/components/drawing/WinnerDisplay";

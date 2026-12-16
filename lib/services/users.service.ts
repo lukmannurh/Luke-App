@@ -3,12 +3,12 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/types/database";
 import type { User, UserProfile, UserStats, ParticipationHistory } from "@/lib/types";
 import { notFoundError, internalError } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SupabaseDB = SupabaseClient<any>;
+type SupabaseDB = SupabaseClient<Database>;
 
 // ──────────────────────────────────────────────
 // upsertUser
@@ -148,7 +148,7 @@ export async function getUserProfile(
   };
 
   const participationHistory: ParticipationHistory[] = participations.map(
-    (p: any) => ({
+    (p) => ({
       roomId: p.room_id,
       roomTitle: p.room?.title ?? "Unknown Room",
       selectedNumber: p.selected_number,

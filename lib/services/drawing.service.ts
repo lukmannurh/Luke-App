@@ -10,13 +10,13 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/types/database";
 import type { DrawingResult } from "@/lib/types";
 import { selectWinners } from "@/lib/utils/rng";
-import { forbiddenError, notFoundError, internalError } from "@/lib/utils/errors";
+import { internalError } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SupabaseDB = SupabaseClient<any>;
+type SupabaseDB = SupabaseClient<Database>;
 
 /** Small async delay — used to pace winner broadcast events for animation timing */
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -117,8 +117,8 @@ export async function executeDrawing(
     if (room.host_id) {
       const { data: host } = await supabase.from("users").select("credits").eq("id", room.host_id).single();
       if (host) {
-        await (supabase.from("users") as any).update({ credits: host.credits + 10 }).eq("id", room.host_id);
-        await (supabase.from("transactions") as any).insert({ user_id: room.host_id, amount: 10, description: "Refund: Empty Room" });
+        await supabase.from("users").update({ credits: host.credits + 10 }).eq("id", room.host_id);
+        await supabase.from("transactions").insert({ user_id: room.host_id, amount: 10, description: "Refund: Empty Room" });
       }
     }
 
@@ -146,7 +146,7 @@ export async function executeDrawing(
 
   // ── Step 5: Insert winners ──────────────────────────────────────
   const winnerRecords = selected.map(({ winner, sequence }) => {
-    const userObj = (winner as any).users;
+    const userObj = Array.isArray(winner.users) ? winner.users[0] : winner.users;
     const username = userObj?.username || userObj?.email?.split('@')[0] || "Lucky Winner";
     
     return {
@@ -187,8 +187,8 @@ export async function executeDrawing(
     for (const w of winnerRecords) {
       const { data: wUser } = await supabase.from("users").select("credits").eq("id", w.user_id).single();
       if (wUser) {
-        await (supabase.from("users") as any).update({ credits: wUser.credits + prizePerWinner }).eq("id", w.user_id);
-        await (supabase.from("transactions") as any).insert({ user_id: w.user_id, amount: prizePerWinner, description: "Won Giveaway" });
+        await supabase.from("users").update({ credits: wUser.credits + prizePerWinner }).eq("id", w.user_id);
+        await supabase.from("transactions").insert({ user_id: w.user_id, amount: prizePerWinner, description: "Won Giveaway" });
       }
     }
   }
@@ -270,7 +270,7 @@ async function broadcastDrawingEvents(
     await channel.send({
       type: "broadcast",
       event: "drawing_start",
-      payload: { roomId },
+      payload: { roomId, participantCount },
     });
 
     for (const winner of winners) {
@@ -332,7 +332,7 @@ export async function resolveExpiredRooms(supabaseAdmin: SupabaseDB): Promise<vo
       return;
     }
 
-    const expiredRooms = expiredRoomsRaw as any[];
+    const expiredRooms = expiredRoomsRaw ?? [];
 
     // Process each room without blocking others
     await Promise.allSettled(
