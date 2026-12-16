@@ -92,7 +92,7 @@ export default async function RoomDetailPage({ params }: PageProps) {
         {/* Meta badges */}
         <div className="mt-4 flex flex-wrap gap-2">
           <span className="brutal flex items-center gap-1 rounded-lg bg-coin px-2.5 py-1 font-display text-sm text-coin-foreground">
-            🪙 10 credits
+            🪙 {room.prize_pool > 0 ? `${room.prize_pool} credits prize pool` : "Free room"}
           </span>
           <MetaBadge icon={<Users className="h-4 w-4" strokeWidth={2.5} />} text={`${room.participant_count}`} />
           <MetaBadge

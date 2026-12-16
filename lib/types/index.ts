@@ -33,6 +33,7 @@ export interface Room {
   max_number: number;
   deadline: string;
   total_winners: number;
+  prize_pool: number;
   state: RoomState;
   created_at: string;
   // Drawing metadata (null until drawing executes)
@@ -102,6 +103,7 @@ export interface RoomListItem {
   total_winners: number;
   state: RoomState;
   created_at: string;
+  prize_pool: number;
   participant_count: number;
 }
 
@@ -116,6 +118,7 @@ export interface CreateRoomRequest {
   maxNumber: number;
   deadline: string;
   totalWinners: number;
+  prizePool?: number;
 }
 
 export interface JoinRoomRequest {

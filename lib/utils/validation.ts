@@ -43,6 +43,15 @@ export const createRoomSchema = z
       .int("Must be a whole number")
       .min(1, "Must have at least 1 winner")
       .max(50, "Maximum 50 winners allowed"),
+
+    // Optional host-funded prize pool. Creating a room itself is free.
+    prizePool: z
+      .number({ message: "Prize pool must be a whole number" })
+      .int("Must be a whole number")
+      .min(0, "Prize pool cannot be negative")
+      .max(100000, "Prize pool is too large")
+      .optional()
+      .default(0),
   })
   .refine((data) => data.maxNumber > data.minNumber, {
     message: "Maximum number must be greater than minimum number",

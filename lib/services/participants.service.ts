@@ -49,7 +49,7 @@ export async function joinRoom(
   // Step 1: Fetch the room
   const { data: room, error: roomError } = await supabase
     .from("rooms")
-    .select("id, state, deadline, min_number, max_number")
+    .select("id, host_id, state, deadline, min_number, max_number")
     .eq("id", roomId)
     .single();
 
@@ -57,6 +57,10 @@ export async function joinRoom(
     if (roomError?.code === "PGRST116") throw notFoundError("Room");
     logger.error("[participants.service] joinRoom fetch room error", roomError ?? undefined, { roomId });
     throw internalError("Failed to load room.");
+  }
+
+  if (room.host_id === userId) {
+    throw forbiddenError("The host cannot join their own giveaway.");
   }
 
   // Step 2: Validate room state (server-side, not relying solely on RLS)

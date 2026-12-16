@@ -27,8 +27,6 @@ export default async function CreateRoomPage() {
     .single();
 
   const credits = profileData?.credits ?? 0;
-  const cost = 10;
-  const canPay = credits >= cost;
 
   return (
     <>
@@ -44,25 +42,20 @@ export default async function CreateRoomPage() {
         Set up your giveaway. Players pick a lucky number before the deadline.
       </p>
 
-      {/* Cost badge */}
+      {/* Free creation badge */}
       <div className="brutal mt-5 flex items-center justify-between rounded-xl bg-coin p-4 text-coin-foreground">
-        <span className="font-bold">Creation cost</span>
-        <span className="font-display text-xl">-{cost} 🪙</span>
+        <span className="font-bold">Creating a room is free</span>
+        <span className="font-display text-xl">0 🪙</span>
       </div>
-
-      {/* Insufficient credits warning */}
-      {!canPay && (
-        <div className="brutal mt-4 rounded-xl bg-pink p-4 text-center text-pink-foreground">
-          <p className="font-display">Insufficient credits</p>
-          <p className="mt-1 text-sm font-medium">
-            You need {cost} credits. You have {credits}.
-          </p>
-        </div>
-      )}
+      <p className="mt-2 text-sm font-medium text-muted-foreground">
+        You have {credits} credits. Optionally fund a prize pool below —
+        winners split it. No prize pool means winners win without credits.
+        As host, you cannot join your own giveaway.
+      </p>
 
       {/* Form */}
       <div className="brutal mt-5 rounded-2xl bg-card p-5 text-card-foreground">
-        <CreateRoomForm />
+        <CreateRoomForm credits={credits} />
       </div>
     </>
   );
