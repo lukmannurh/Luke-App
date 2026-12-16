@@ -69,7 +69,7 @@ export async function getUserById(
 ): Promise<User> {
   const { data, error } = await supabase
     .from("users")
-    .select("*")
+    .select("id, username, avatar_url, created_at, credits, role")
     .eq("id", userId)
     .single();
 
@@ -104,7 +104,7 @@ export async function getUserProfile(
   // Fetch user + their participations (with room info) in parallel
   const [userResult, participationsResult, winsResult, hostedResult] =
     await Promise.all([
-      supabase.from("users").select("*").eq("id", userId).single(),
+      supabase.from("users").select("id, username, avatar_url, created_at, credits, role").eq("id", userId).single(),
 
       supabase
         .from("participants")

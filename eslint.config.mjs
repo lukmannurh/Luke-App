@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Generated service worker and Playwright seed:
+    "public/sw.js",
+    "seed.spec.ts",
   ]),
 ]);
 

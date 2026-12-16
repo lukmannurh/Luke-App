@@ -6,7 +6,7 @@
 
   *Fair, transparent, and mobile-first experiences for online communities.*
 
-  [![Next.js](https://img.shields.io/badge/Next.js-16.2-black?logo=next.js&logoColor=white)](#)
+  [![Next.js](https://img.shields.io/badge/Next.js-16.5-black?logo=next.js&logoColor=white)](#)
   [![Supabase](https://img.shields.io/badge/Supabase-Database_%26_Auth-3ECF8E?logo=supabase&logoColor=white)](#)
   [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-Neobrutalism-38B2AC?logo=tailwind-css&logoColor=white)](#)
 </div>
@@ -60,8 +60,8 @@ Follow these steps to run the application locally on your machine.
 ### 2. Clone the Repository
 
 ```bash
-git clone https://github.com/yourusername/giveaway-app.git
-cd giveaway-app
+git clone https://github.com/lukmannurh/Luke-App.git
+cd Luke-App
 ```
 
 ### 3. Install Dependencies

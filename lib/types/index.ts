@@ -15,11 +15,13 @@ export type RoomState = "active" | "drawing" | "finished";
 
 export interface User {
   id: string;
-  email: string;
+  // Email is not readable via the API (column grant removed in 007).
+  email?: string;
   username: string;
   avatar_url: string | null;
   created_at: string;
   credits: number;
+  role?: string;
 }
 
 export interface Room {

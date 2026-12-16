@@ -29,7 +29,7 @@ export default async function ProfilePage() {
     { count: winCount },
     { data: transactions },
   ] = await Promise.all([
-    supabase.from("users").select("*").eq("id", user.id).single(),
+    supabase.from("users").select("id, username, avatar_url, created_at, credits, role").eq("id", user.id).single(),
     supabase
       .from("participants")
       .select("room_id, selected_number, rooms(id, title, state, deadline)")
