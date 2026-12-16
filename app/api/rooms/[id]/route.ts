@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { getRoomById, deleteRoom } from "@/lib/services/rooms.service";
 import { formatErrorResponse, unauthorizedError } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
@@ -40,7 +40,9 @@ export async function DELETE(_request: NextRequest, { params }: RouteParams) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw unauthorizedError();
 
-    await deleteRoom(supabase, id, user.id);
+    // Admin client: refund updates credits, locked to service_role (007).
+    // Host ownership is still verified inside deleteRoom.
+    await deleteRoom(createAdminClient(), id, user.id);
 
     logger.info("[DELETE /api/rooms/[id]] Room deleted", { roomId: id, userId: user.id });
     return new NextResponse(null, { status: 204 });

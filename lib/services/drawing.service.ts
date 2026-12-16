@@ -92,11 +92,13 @@ export async function executeDrawing(
 
   if (participantsError) {
     logger.error("[drawing.service] Failed to fetch participants", participantsError, { roomId });
-    // Roll back to 'finished' so it doesn't stay stuck in 'drawing'
+    // Roll back to 'active' so the next cron/lazy sweep retries the draw
+    // instead of silently finishing the room and losing the prize pool.
     await supabase
       .from("rooms")
-      .update({ state: "finished", drawing_completed_at: new Date().toISOString(), drawing_participant_count: 0 })
-      .eq("id", roomId);
+      .update({ state: "active", drawing_started_at: null })
+      .eq("id", roomId)
+      .eq("state", "drawing");
     throw internalError("Failed to fetch participants for drawing.");
   }
 
@@ -116,11 +118,11 @@ export async function executeDrawing(
     // Refund the host-funded prize pool: empty room, nobody won it.
     const pool = room.prize_pool ?? 0;
     if (room.host_id && pool > 0) {
-      const { data: host } = await supabase.from("users").select("credits").eq("id", room.host_id).single();
-      if (host) {
-        await supabase.from("users").update({ credits: host.credits + pool }).eq("id", room.host_id);
-        await supabase.from("transactions").insert({ user_id: room.host_id, amount: pool, description: "Refund: Empty Room" });
-      }
+      await supabase.rpc("adjust_credits", {
+        p_user_id: room.host_id,
+        p_amount: pool,
+        p_description: "Refund: Empty Room",
+      });
     }
 
     await broadcastDrawingEvents(supabase, roomId, [], 0);
@@ -174,11 +176,13 @@ export async function executeDrawing(
 
   if (winnersError) {
     logger.error("[drawing.service] Failed to insert winners", winnersError, { roomId });
-    // Attempt recovery: mark finished so room doesn't stay stuck in 'drawing'
+    // Winners insert is atomic, so nothing was recorded: roll back to
+    // 'active' for a clean retry instead of losing the prize pool.
     await supabase
       .from("rooms")
-      .update({ state: "finished", drawing_completed_at: new Date().toISOString(), drawing_participant_count: participants.length })
-      .eq("id", roomId);
+      .update({ state: "active", drawing_started_at: null })
+      .eq("id", roomId)
+      .eq("state", "drawing");
     throw internalError("Failed to record drawing results.");
   }
 
@@ -192,11 +196,11 @@ export async function executeDrawing(
       const amount = base + (i < remainder ? 1 : 0);
       if (amount <= 0) continue;
       const w = winnerRecords[i];
-      const { data: wUser } = await supabase.from("users").select("credits").eq("id", w.user_id).single();
-      if (wUser) {
-        await supabase.from("users").update({ credits: wUser.credits + amount }).eq("id", w.user_id);
-        await supabase.from("transactions").insert({ user_id: w.user_id, amount, description: "Won Giveaway" });
-      }
+      await supabase.rpc("adjust_credits", {
+        p_user_id: w.user_id,
+        p_amount: amount,
+        p_description: "Won Giveaway",
+      });
     }
   }
 
