@@ -113,12 +113,13 @@ export async function executeDrawing(
       })
       .eq("id", roomId);
 
-    // Refund Logic: Empty Room
-    if (room.host_id) {
+    // Refund the host-funded prize pool: empty room, nobody won it.
+    const pool = room.prize_pool ?? 0;
+    if (room.host_id && pool > 0) {
       const { data: host } = await supabase.from("users").select("credits").eq("id", room.host_id).single();
       if (host) {
-        await supabase.from("users").update({ credits: host.credits + 10 }).eq("id", room.host_id);
-        await supabase.from("transactions").insert({ user_id: room.host_id, amount: 10, description: "Refund: Empty Room" });
+        await supabase.from("users").update({ credits: host.credits + pool }).eq("id", room.host_id);
+        await supabase.from("transactions").insert({ user_id: room.host_id, amount: pool, description: "Refund: Empty Room" });
       }
     }
 
@@ -181,14 +182,20 @@ export async function executeDrawing(
     throw internalError("Failed to record drawing results.");
   }
 
-  // Distribute Prize Pool
-  const prizePerWinner = Math.floor(10 / winnerRecords.length);
-  if (prizePerWinner > 0) {
-    for (const w of winnerRecords) {
+  // Distribute the host-funded prize pool (0 = winners get no credits).
+  // Remainder credits go one each to the earliest winners.
+  const pool = room.prize_pool ?? 0;
+  if (pool > 0 && winnerRecords.length > 0) {
+    const base = Math.floor(pool / winnerRecords.length);
+    const remainder = pool % winnerRecords.length;
+    for (let i = 0; i < winnerRecords.length; i++) {
+      const amount = base + (i < remainder ? 1 : 0);
+      if (amount <= 0) continue;
+      const w = winnerRecords[i];
       const { data: wUser } = await supabase.from("users").select("credits").eq("id", w.user_id).single();
       if (wUser) {
-        await supabase.from("users").update({ credits: wUser.credits + prizePerWinner }).eq("id", w.user_id);
-        await supabase.from("transactions").insert({ user_id: w.user_id, amount: prizePerWinner, description: "Won Giveaway" });
+        await supabase.from("users").update({ credits: wUser.credits + amount }).eq("id", w.user_id);
+        await supabase.from("transactions").insert({ user_id: w.user_id, amount, description: "Won Giveaway" });
       }
     }
   }

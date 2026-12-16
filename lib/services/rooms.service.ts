@@ -37,6 +37,7 @@ export interface CreateRoomData {
   maxNumber: number;
   deadline: string;
   totalWinners: number;
+  prizePool?: number;
 }
 
 /**
@@ -62,42 +63,66 @@ export async function createRoom(
     throw validationError("Room data is invalid.", fields);
   }
 
-  const { title, description, minNumber, maxNumber, deadline, totalWinners } =
+  const { title, description, minNumber, maxNumber, deadline, totalWinners, prizePool } =
     result.data;
 
-  // 1. Deduct 10 credits atomically-ish: optimistic lock on the balance
-  //    we read, so a double-click / parallel request cannot double-spend.
-  //    MUST run with the admin client (migration 007 locks credits).
-  let deducted = false;
-  for (let attempt = 0; attempt < 3 && !deducted; attempt++) {
-    const { data: userRecord, error: userError } = await supabase
-      .from("users")
-      .select("credits")
-      .eq("id", userId)
-      .single();
-    if (userError || !userRecord) {
-      throw internalError("Failed to verify user profile.");
-    }
-    if (userRecord.credits < 10) {
-      throw forbiddenError("Insufficient credits. Cost is 10 credits.");
-    }
-    const { data: updated, error: deductError } = await supabase
-      .from("users")
-      .update({ credits: userRecord.credits - 10 })
-      .eq("id", userId)
-      .eq("credits", userRecord.credits)
-      .select("id");
-    if (deductError) {
-      logger.error("[rooms.service] credit deduction failed", deductError);
-      throw internalError("Failed to create room. Please try again.");
-    }
-    deducted = (updated?.length ?? 0) > 0;
-  }
-  if (!deducted) {
-    throw forbiddenError("Balance changed while creating the room. Try again.");
+  // Creating a room is FREE. Anti-spam: one active room per host
+  // (also enforced by a partial unique index in migration 009).
+  const { data: activeRoom } = await supabase
+    .from("rooms")
+    .select("id")
+    .eq("host_id", userId)
+    .eq("state", "active")
+    .maybeSingle();
+  if (activeRoom) {
+    throw forbiddenError("You already have an active room. Wait for it to finish first.");
   }
 
-  // 2. Insert room; refund on failure so credits are never lost silently.
+  // Optional host-funded prize pool: deduct with optimistic lock so a
+  // double-click / parallel request cannot double-spend.
+  // MUST run with the admin client (migration 007 locks credits).
+  if (prizePool > 0) {
+    let deducted = false;
+    for (let attempt = 0; attempt < 3 && !deducted; attempt++) {
+      const { data: userRecord, error: userError } = await supabase
+        .from("users")
+        .select("credits")
+        .eq("id", userId)
+        .single();
+      if (userError || !userRecord) {
+        throw internalError("Failed to verify user profile.");
+      }
+      if (userRecord.credits < prizePool) {
+        throw forbiddenError("Insufficient credits for that prize pool.");
+      }
+      const { data: updated, error: deductError } = await supabase
+        .from("users")
+        .update({ credits: userRecord.credits - prizePool })
+        .eq("id", userId)
+        .eq("credits", userRecord.credits)
+        .select("id");
+      if (deductError) {
+        logger.error("[rooms.service] prize pool deduction failed", deductError);
+        throw internalError("Failed to create room. Please try again.");
+      }
+      deducted = (updated?.length ?? 0) > 0;
+    }
+    if (!deducted) {
+      throw forbiddenError("Balance changed while creating the room. Try again.");
+    }
+  }
+
+  const refundPool = async () => {
+    if (prizePool <= 0) return;
+    const { data: current } = await supabase
+      .from("users").select("credits").eq("id", userId).single();
+    if (current) {
+      await supabase.from("users")
+        .update({ credits: current.credits + prizePool }).eq("id", userId);
+    }
+  };
+
+  // Insert room; refund the prize pool on failure.
   const { data: room, error } = await supabase
     .from("rooms")
     .insert({
@@ -108,28 +133,28 @@ export async function createRoom(
       max_number: maxNumber,
       deadline,
       total_winners: totalWinners,
+      prize_pool: prizePool,
       state: "active",
     })
     .select()
     .single();
 
   if (error || !room) {
-    const { data: current } = await supabase
-      .from("users").select("credits").eq("id", userId).single();
-    if (current) {
-      await supabase.from("users")
-        .update({ credits: current.credits + 10 }).eq("id", userId);
+    await refundPool();
+    if (error?.code === "23505") {
+      throw forbiddenError("You already have an active room. Wait for it to finish first.");
     }
     logger.error("[rooms.service] createRoom DB error", error ?? undefined);
     throw internalError("Failed to create room. Please try again.");
   }
 
-  // 3. Log transaction (checked, not fire-and-forget)
-  const { error: txError } = await supabase
-    .from("transactions")
-    .insert({ user_id: userId, amount: -10, description: "Create Room" });
-  if (txError) {
-    logger.error("[rooms.service] transaction log failed", txError, { roomId: room.id });
+  if (prizePool > 0) {
+    const { error: txError } = await supabase
+      .from("transactions")
+      .insert({ user_id: userId, amount: -prizePool, description: "Prize Pool" });
+    if (txError) {
+      logger.error("[rooms.service] transaction log failed", txError, { roomId: room.id });
+    }
   }
 
   logger.info("[rooms.service] Room created", {
@@ -171,7 +196,7 @@ export async function getRooms(
     .select(
       `
       id, host_id, title, description, min_number, max_number,
-      deadline, total_winners, state, created_at,
+      deadline, total_winners, prize_pool, state, created_at,
       host:users!rooms_host_id_fkey(id, username, avatar_url),
       participants(count)
     `,
@@ -207,6 +232,7 @@ export async function getRooms(
     total_winners: row.total_winners,
     state: row.state as RoomState,
     created_at: row.created_at,
+    prize_pool: row.prize_pool ?? 0,
     participant_count: row.participants?.[0]?.count ?? 0,
   }));
 
@@ -280,6 +306,7 @@ export async function getRoomById(
     max_number: row.max_number,
     deadline: row.deadline,
     total_winners: row.total_winners,
+    prize_pool: row.prize_pool ?? 0,
     state: row.state as RoomState,
     created_at: row.created_at,
     drawing_algorithm: row.drawing_algorithm ?? null,
@@ -333,7 +360,7 @@ export async function deleteRoom(
   // First fetch to verify ownership and state
   const { data: room, error: fetchError } = await supabase
     .from("rooms")
-    .select("id, host_id, state")
+    .select("id, host_id, state, prize_pool")
     .eq("id", roomId)
     .single();
 
@@ -355,6 +382,16 @@ export async function deleteRoom(
   if (deleteError) {
     logger.error("[rooms.service] deleteRoom DB error", deleteError, { roomId, userId });
     throw internalError("Failed to delete room.");
+  }
+
+  // Refund any host-funded prize pool.
+  const pool = room.prize_pool ?? 0;
+  if (pool > 0) {
+    const { data: host } = await supabase.from("users").select("credits").eq("id", userId).single();
+    if (host) {
+      await supabase.from("users").update({ credits: host.credits + pool }).eq("id", userId);
+      await supabase.from("transactions").insert({ user_id: userId, amount: pool, description: "Refund: Room Deleted" });
+    }
   }
 
   logger.info("[rooms.service] Room deleted", { roomId, userId });

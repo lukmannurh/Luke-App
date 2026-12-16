@@ -50,6 +50,7 @@ export type Database = {
           max_number: number;
           deadline: string;
           total_winners: number;
+          prize_pool: number;
           state: "active" | "drawing" | "finished";
           created_at: string;
           drawing_algorithm: string | null;
@@ -66,6 +67,7 @@ export type Database = {
           max_number: number;
           deadline: string;
           total_winners: number;
+          prize_pool?: number;
           state?: "active" | "drawing" | "finished";
           created_at?: string;
           drawing_algorithm?: string | null;

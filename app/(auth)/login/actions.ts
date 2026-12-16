@@ -16,12 +16,9 @@ async function upsertProfile(
   userId: string,
   email: string,
   username: string,
-  avatarUrl: string | null,
-  credits?: number
+  avatarUrl: string | null
 ) {
   const cookieStore = await cookies();
-  // Intentionally untyped <Database> to avoid the TypeScript generic collapse
-  // on .upsert() that occurs when using createClient<Database> in Server Actions.
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -41,19 +38,31 @@ async function upsertProfile(
     }
   );
 
-  const payload: { id: string; email: string; username: string; avatar_url: string | null; credits?: number } = { id: userId, email, username, avatar_url: avatarUrl };
-  if (credits !== undefined) {
-    payload.credits = credits;
-  }
-
-  const { error } = await supabase.from("users").upsert(
-    payload,
-    { onConflict: "id", ignoreDuplicates: false }
-  );
+  // New users (guest, email, or OAuth) start with 500 free credits.
+  // ignoreDuplicates: an existing profile is NEVER overwritten here, so
+  // returning users keep their balance and claimed username.
+  const { data: inserted, error } = await supabase
+    .from("users")
+    .upsert(
+      { id: userId, email, username, avatar_url: avatarUrl, credits: 500 },
+      { onConflict: "id", ignoreDuplicates: true }
+    )
+    .select("id");
 
   if (error) {
-    // Non-fatal: user is authenticated even if profile upsert fails
-    console.error("[auth] Failed to upsert user profile:", error.message);
+    console.error("[auth] Failed to create user profile:", error.message);
+    return;
+  }
+
+  if (inserted && inserted.length > 0) {
+    // Brand-new profile: log the welcome bonus once.
+    const admin = createAdminClient();
+    await admin
+      .from("transactions")
+      .insert({ user_id: userId, amount: 500, description: "Welcome Bonus" });
+  } else if (avatarUrl) {
+    // Returning user: refresh avatar only, never credits or username.
+    await supabase.from("users").update({ avatar_url: avatarUrl }).eq("id", userId);
   }
 }
 
@@ -199,7 +208,7 @@ export async function loginAsGuest(): Promise<{ error: string | null }> {
 
   const user = data.user;
   if (user) {
-    await upsertProfile(user.id, user.email!, "Guest", null, 20);
+    await upsertProfile(user.id, user.email!, "Guest", null);
   }
 
   revalidatePath("/", "layout");

@@ -46,7 +46,8 @@ const formSchema = z.object({
   minNumber: z.coerce.number().int().min(1, "Minimum number is 1"),
   maxNumber: z.coerce.number().int().min(2, "Maximum number is 2"),
   duration: z.coerce.number().int().min(5),
-  totalWinners: z.coerce.number().int().min(1).max(50)
+  totalWinners: z.coerce.number().int().min(1).max(50),
+  prizePool: z.coerce.number().int().min(0, "Prize pool cannot be negative").max(100000).default(0)
 }).refine(data => data.maxNumber > data.minNumber, {
   message: "Maximum number must be greater than minimum number",
   path: ["maxNumber"]
@@ -58,7 +59,7 @@ const formSchema = z.object({
   path: ["totalWinners"]
 });
 
-export function CreateRoomForm() {
+export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
   const router = useRouter();
   const [success, setSuccess] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -78,7 +79,8 @@ export function CreateRoomForm() {
       minNumber: Number(rawData.minNumber),
       maxNumber: Number(rawData.maxNumber),
       totalWinners: Number(rawData.totalWinners),
-      duration: Number(rawData.duration)
+      duration: Number(rawData.duration),
+      prizePool: Number(rawData.prizePool || 0)
     };
 
     // Manual Zod Validation
@@ -105,6 +107,7 @@ export function CreateRoomForm() {
       maxNumber: data.maxNumber,
       deadline: deadlineDate.toISOString(),
       totalWinners: data.totalWinners,
+      prizePool: data.prizePool,
     };
 
     try {
@@ -319,6 +322,33 @@ export function CreateRoomForm() {
         {errors.totalWinners && (
           <p className="text-sm font-medium" style={{ color: "var(--color-destructive)" }}>
             {errors.totalWinners}
+          </p>
+        )}
+      </div>
+
+      {/* Prize pool (optional) */}
+      <div className="space-y-1">
+        <label htmlFor="prizePool" className="block font-bold text-sm">
+          Prize Pool (optional)
+        </label>
+        <input
+          id="prizePool"
+          name="prizePool"
+          type="number"
+          min={0}
+          max={credits}
+          defaultValue={0}
+          className={`neo-input ${errors.prizePool ? "neo-input-error" : ""}`}
+          aria-describedby="prize-hint"
+          aria-invalid={!!errors.prizePool}
+        />
+        <p id="prize-hint" className="text-xs" style={{ color: "var(--color-muted-foreground)" }}>
+          🪙 Funded from your {credits} credits and split between winners.
+          Leave 0 for a free room with no credit prize. Refunded if nobody joins.
+        </p>
+        {errors.prizePool && (
+          <p className="text-sm font-medium" style={{ color: "var(--color-destructive)" }}>
+            {errors.prizePool}
           </p>
         )}
       </div>
