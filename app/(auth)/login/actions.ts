@@ -3,8 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
 import { randomUUID } from "crypto";
 
 // ---------------------------------------------------------------------------
@@ -18,25 +16,12 @@ async function upsertProfile(
   username: string,
   avatarUrl: string | null
 ) {
-  const cookieStore = await cookies();
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => cookieStore.getAll(),
-        setAll: (cookiesToSet) => {
-          try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
-            );
-          } catch {
-            // Called from a Server Component context — safe to ignore.
-          }
-        },
-      },
-    }
-  );
+  // Admin client on purpose: this runs right after sign-in inside the same
+  // server action, when the new session cookie is not yet in the request
+  // cookies. A cookie-based client here is anonymous and the profile insert
+  // silently fails RLS, leaving the user with no profile row at all.
+  // The caller has already verified the auth user server-side.
+  const supabase = createAdminClient();
 
   // New users (guest, email, or OAuth) start with 500 free credits.
   // ignoreDuplicates: an existing profile is NEVER overwritten here, so

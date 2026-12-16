@@ -1,33 +1,78 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 
 export type ProfileActionState = { error?: string; success?: string };
 
-export async function updateUsername(_prevState: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
+const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
+
+/**
+ * Set the caller's username, creating the profile row if it is missing.
+ * A missing row used to make the client update match 0 rows with no error,
+ * so the UI reported success while nothing was saved. Self-heal here:
+ * a brand-new profile starts with 500 credits + one Welcome Bonus entry.
+ */
+async function setUsername(username: string): Promise<ProfileActionState> {
   const supabase = await createClient();
-  const username = formData.get("username")?.toString();
-
-  if (!username || username.length < 3) {
-    return { error: "Username must be at least 3 characters." };
-  }
-
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) {
     return { error: "Not authenticated." };
   }
-
-  const { error } = await supabase.from("users")
-    .update({ username })
-    .eq("id", user.id);
-
-  if (error) {
-    return { error: "Failed to update username." };
+  if (!USERNAME_RE.test(username) || /guest|anonymous/i.test(username)) {
+    return { error: "Use 3-20 letters, numbers or underscores (not 'guest')." };
   }
 
+  const admin = createAdminClient();
+  const { data: existing } = await admin
+    .from("users")
+    .select("id")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (existing) {
+    const { data: updated, error } = await admin
+      .from("users")
+      .update({ username })
+      .eq("id", user.id)
+      .select("id");
+    if (error) {
+      return { error: error.code === "23505" ? "Username already taken. Please choose another." : "Failed to update username." };
+    }
+    if (!updated || updated.length === 0) {
+      return { error: "Failed to update username." };
+    }
+  } else {
+    const { error } = await admin.from("users").insert({
+      id: user.id,
+      email: user.email ?? `guest-${user.id}@guest.giveawayapp.com`,
+      username,
+      avatar_url: null,
+      credits: 500,
+    });
+    if (error) {
+      return { error: error.code === "23505" ? "Username already taken. Please choose another." : "Failed to save username." };
+    }
+    await admin
+      .from("transactions")
+      .insert({ user_id: user.id, amount: 500, description: "Welcome Bonus" });
+  }
+
+  revalidatePath("/", "layout");
   revalidatePath("/profile");
   return { success: "Username updated successfully!" };
+}
+
+export async function claimUsername(username: string): Promise<ProfileActionState> {
+  return setUsername(username.trim());
+}
+
+export async function updateUsername(_prevState: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
+  const username = formData.get("username")?.toString()?.trim();
+  if (!username) {
+    return { error: "Username must be at least 3 characters." };
+  }
+  return setUsername(username);
 }
 
 export async function updatePassword(_prevState: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
@@ -54,11 +99,12 @@ export async function updateAvatarUrl(avatarUrl: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
 
-  const { error } = await supabase.from("users")
+  const { data: updated, error } = await supabase.from("users")
     .update({ avatar_url: avatarUrl })
-    .eq("id", user.id);
+    .eq("id", user.id)
+    .select("id");
 
-  if (error) {
+  if (error || !updated || updated.length === 0) {
     return { error: "Failed to update avatar in database." };
   }
 

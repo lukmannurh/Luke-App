@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { claimUsername } from "@/app/(dashboard)/profile/actions";
 import { useTranslation } from "@/components/i18n/LanguageContext";
 
 export function GuestOnboardingModal({
@@ -13,7 +13,6 @@ export function GuestOnboardingModal({
   username: string | null;
 }) {
   const router = useRouter();
-  const supabase = createClient();
   const { t } = useTranslation();
   
   // Needs a new username if it's a guest AND username is missing, or contains "guest" or "anonymous"
@@ -44,24 +43,9 @@ export function GuestOnboardingModal({
     setIsLoading(true);
     setError("");
     
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      setError("Not authenticated.");
-      setIsLoading(false);
-      return;
-    }
-
-    const { error: updateError } = await supabase
-      .from("users")
-      .update({ username: candidate })
-      .eq("id", user.id);
-
-    if (updateError) {
-      if (updateError.code === "23505") {
-        setError("Username already taken. Please choose another.");
-      } else {
-        setError(updateError.message);
-      }
+    const result = await claimUsername(candidate);
+    if (result.error) {
+      setError(result.error);
       setIsLoading(false);
       return;
     }
