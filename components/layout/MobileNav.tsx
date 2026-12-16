@@ -14,7 +14,7 @@ const navItems = [
   { href: "/chat", labelKey: "chat" as const, icon: MessageCircle, id: "mobile-nav-chat" },
   { href: "/rooms/history", labelKey: "history" as const, icon: History, id: "mobile-nav-history" },
   { href: "/profile", labelKey: "profile" as const, icon: User, id: "mobile-nav-profile" },
-  { href: "/admin", labelKey: "Admin" as const, icon: ShieldAlert, id: "mobile-nav-admin" },
+  { href: "/admin", labelKey: "admin" as const, icon: ShieldAlert, id: "mobile-nav-admin" },
 ];
 
 /**
@@ -26,13 +26,6 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
   const { t } = useTranslation();
   const [hasUnread, setHasUnread] = useState(false);
   const supabase = createClient();
-
-  useEffect(() => {
-    // Clear unread badge if we are on chat
-    if (pathname === "/chat") {
-      setHasUnread(false);
-    }
-  }, [pathname]);
 
   useEffect(() => {
     // Subscribe to global chat
@@ -58,35 +51,35 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
 
   return (
     <nav
-      className="fixed bottom-0 left-0 right-0 w-full z-50 border-t-[3px] border-border bg-background"
+      className="fixed bottom-0 left-0 right-0 w-full z-50 border-t-[3px] border-border bg-background pb-safe"
       aria-label="Mobile navigation"
     >
       <div className="mx-auto flex max-w-md items-end justify-between gap-1 px-2 py-2 relative">
         <NavTab
           href={navItems[0].href}
-          label={t(navItems[0].labelKey as any)}
+          label={t(navItems[0].labelKey)}
           Icon={navItems[0].icon}
           id={navItems[0].id}
           active={pathname === "/rooms" || pathname.startsWith("/rooms/") && !pathname.startsWith("/rooms/history") && !pathname.startsWith("/rooms/create")}
         />
         <NavTab
           href={navItems[1].href}
-          label={t(navItems[1].labelKey as any)}
+          label={t(navItems[1].labelKey)}
           Icon={navItems[1].icon}
           id={navItems[1].id}
           active={pathname === "/chat"}
-          badge={hasUnread}
+          badge={hasUnread && pathname !== "/chat"}
         />
         <NavTab
           href={navItems[2].href}
-          label={t(navItems[2].labelKey as any)}
+          label={t(navItems[2].labelKey)}
           Icon={navItems[2].icon}
           id={navItems[2].id}
           active={pathname.startsWith("/rooms/history")}
         />
         <NavTab
           href={navItems[3].href}
-          label={t(navItems[3].labelKey as any)}
+          label={t(navItems[3].labelKey)}
           Icon={navItems[3].icon}
           id={navItems[3].id}
           active={pathname.startsWith("/profile")}
@@ -94,7 +87,7 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
         {isAdmin && (
           <NavTab
             href={navItems[4].href}
-            label={t(navItems[4].labelKey as any)}
+            label={t(navItems[4].labelKey)}
             Icon={navItems[4].icon}
             id={navItems[4].id}
             active={pathname.startsWith("/admin")}
@@ -120,7 +113,7 @@ function NavTab({
 }: {
   href: string;
   label: string;
-  Icon: any;
+  Icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   id: string;
   active: boolean;
   badge?: boolean;
@@ -129,7 +122,7 @@ function NavTab({
     <Link
       href={href}
       id={id}
-      className={`relative flex flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1 font-display text-[11px] transition-all ${
+      className={`relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1 font-display text-[11px] transition-all ${
         active 
           ? "bg-white border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] text-foreground px-1" 
           : "bg-transparent text-muted-foreground hover:text-foreground border-2 border-transparent px-1"
@@ -139,7 +132,7 @@ function NavTab({
       <Icon className="h-6 w-6" strokeWidth={active ? 2.5 : 2} />
       {label}
       {badge && (
-        <span className="absolute top-1 right-2 h-3 w-3 rounded-full bg-[#FF4500] border-2 border-black"></span>
+        <span aria-label="Unread messages" className="absolute top-1 right-2 h-3 w-3 rounded-full bg-[#FF4500] border-2 border-black"></span>
       )}
     </Link>
   );

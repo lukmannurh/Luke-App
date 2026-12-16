@@ -25,9 +25,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       .select("id, state, title, drawing_completed_at, drawing_participant_count, drawing_algorithm")
       .eq("id", roomId)
       .single();
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const room = roomRaw as any;
+    const room = roomRaw;
 
     if (roomError || !room) {
       throw notFoundError("Room");
@@ -50,7 +48,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       throw new Error("Failed to load winners.");
     }
 
-    const formattedWinners = (winners ?? []).map((w: any) => ({
+    const formattedWinners = (winners ?? []).map((w) => ({
       id: w.id,
       roomId: w.room_id,
       userId: w.user_id,

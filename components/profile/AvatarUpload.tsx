@@ -22,6 +22,13 @@ export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string
     setIsUploading(true);
 
     try {
+      const allowed = ["image/jpeg", "image/png", "image/webp"];
+      if (!allowed.includes(file.type)) {
+        throw new Error("Only JPG, PNG or WEBP images are allowed.");
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        throw new Error("Image is too large (max 5MB before compression).");
+      }
       // 1. Client-side compression
       const options = {
         maxSizeMB: 0.1, // 100KB
@@ -33,12 +40,12 @@ export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string
       
       // 2. Upload to Supabase Storage
       const supabase = createClient();
-      const fileExt = compressedFile.name.split('.').pop();
+      const fileExt = compressedFile.type === 'image/png' ? 'png' : compressedFile.type === 'image/webp' ? 'webp' : 'jpg';
       const fileName = `${userId}/avatar-${Date.now()}.${fileExt}`;
       
-      const { error: uploadError, data } = await supabase.storage
+      const { error: uploadError } = await supabase.storage
         .from("avatars")
-        .upload(fileName, compressedFile, { upsert: true });
+        .upload(fileName, compressedFile, { upsert: true, contentType: compressedFile.type });
 
       if (uploadError) {
         throw new Error(uploadError.message);
@@ -58,8 +65,8 @@ export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string
 
       setAvatar(publicUrl);
       setSuccess("Avatar updated successfully!");
-    } catch (err: any) {
-      setError(err.message || "Failed to upload avatar");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to upload avatar");
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) {
@@ -84,7 +91,7 @@ export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string
       <div className="flex flex-col gap-3 flex-1 w-full text-center sm:text-left">
         <div>
           <h2 className="text-xl font-black" style={{ fontFamily: "var(--font-display)" }}>Profile Picture</h2>
-          <p className="text-xs text-[var(--color-muted-foreground)] mt-1">JPG, PNG or WEBP. Max 100KB.</p>
+          <p className="text-xs text-[var(--color-muted-foreground)] mt-1">JPG, PNG or WEBP, max 5MB. Compressed to about 100KB before upload.</p>
         </div>
         
         <div className="flex flex-col gap-2">

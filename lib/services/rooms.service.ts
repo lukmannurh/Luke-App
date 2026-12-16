@@ -7,9 +7,9 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/types/database";
 import type {
   Room,
-  RoomWithHost,
   RoomDetail,
   RoomListItem,
   RoomsListResponse,
@@ -21,12 +21,10 @@ import {
   forbiddenError,
   validationError,
   internalError,
-  formatErrorResponse,
 } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type SupabaseDB = SupabaseClient<any>;
+type SupabaseDB = SupabaseClient<Database>;
 
 // ──────────────────────────────────────────────
 // createRoom
@@ -60,40 +58,46 @@ export async function createRoom(
       const path = issue.path.join(".");
       if (!fields[path]) fields[path] = issue.message;
     }
-    // Log full Zod error to terminal for debugging
-    console.error("[createRoom] Zod validation failed:", JSON.stringify({
-      issues: result.error.issues,
-      receivedPayload: {
-        ...data,
-        deadline: data.deadline,
-        deadlineParsed: data.deadline ? new Date(data.deadline).toISOString() : null,
-        nowPlus4Min: new Date(Date.now() + 4 * 60 * 1000).toISOString(),
-        nowPlus5Min: new Date(Date.now() + 5 * 60 * 1000).toISOString(),
-      },
-    }, null, 2));
+    logger.warn("[createRoom] validation failed", { fields: Object.keys(fields) });
     throw validationError("Room data is invalid.", fields);
   }
 
   const { title, description, minNumber, maxNumber, deadline, totalWinners } =
     result.data;
 
-  // 1. Fetch user credits
-  const { data: userRecord, error: userError } = await supabase
-    .from("users")
-    .select("credits")
-    .eq("id", userId)
-    .single();
-
-  if (userError || !userRecord) {
-    throw internalError("Failed to verify user profile.");
+  // 1. Deduct 10 credits atomically-ish: optimistic lock on the balance
+  //    we read, so a double-click / parallel request cannot double-spend.
+  //    MUST run with the admin client (migration 007 locks credits).
+  let deducted = false;
+  for (let attempt = 0; attempt < 3 && !deducted; attempt++) {
+    const { data: userRecord, error: userError } = await supabase
+      .from("users")
+      .select("credits")
+      .eq("id", userId)
+      .single();
+    if (userError || !userRecord) {
+      throw internalError("Failed to verify user profile.");
+    }
+    if (userRecord.credits < 10) {
+      throw forbiddenError("Insufficient credits. Cost is 10 credits.");
+    }
+    const { data: updated, error: deductError } = await supabase
+      .from("users")
+      .update({ credits: userRecord.credits - 10 })
+      .eq("id", userId)
+      .eq("credits", userRecord.credits)
+      .select("id");
+    if (deductError) {
+      logger.error("[rooms.service] credit deduction failed", deductError);
+      throw internalError("Failed to create room. Please try again.");
+    }
+    deducted = (updated?.length ?? 0) > 0;
   }
-  
-  // 2. Check credits
-  if (userRecord.credits < 10) {
-    throw forbiddenError("Insufficient credits. Cost is 10 credits.");
+  if (!deducted) {
+    throw forbiddenError("Balance changed while creating the room. Try again.");
   }
 
-  // 3. Insert Room
+  // 2. Insert room; refund on failure so credits are never lost silently.
   const { data: room, error } = await supabase
     .from("rooms")
     .insert({
@@ -110,22 +114,23 @@ export async function createRoom(
     .single();
 
   if (error || !room) {
+    const { data: current } = await supabase
+      .from("users").select("credits").eq("id", userId).single();
+    if (current) {
+      await supabase.from("users")
+        .update({ credits: current.credits + 10 }).eq("id", userId);
+    }
     logger.error("[rooms.service] createRoom DB error", error ?? undefined);
     throw internalError("Failed to create room. Please try again.");
   }
 
-  // 4. Deduct 10 credits
-  await (supabase.from("users") as any)
-    .update({ credits: userRecord.credits - 10 })
-    .eq("id", userId);
-    
-  // 5. Log transaction
-  await (supabase.from("transactions") as any)
-    .insert({
-      user_id: userId,
-      amount: -10,
-      description: "Create Room",
-    });
+  // 3. Log transaction (checked, not fire-and-forget)
+  const { error: txError } = await supabase
+    .from("transactions")
+    .insert({ user_id: userId, amount: -10, description: "Create Room" });
+  if (txError) {
+    logger.error("[rooms.service] transaction log failed", txError, { roomId: room.id });
+  }
 
   logger.info("[rooms.service] Room created", {
     roomId: room.id,
@@ -186,7 +191,7 @@ export async function getRooms(
     throw internalError("Failed to load rooms.");
   }
 
-  const rooms: RoomListItem[] = (data ?? []).map((row: any) => ({
+  const rooms: RoomListItem[] = (data ?? []).map((row) => ({
     id: row.id,
     host_id: row.host_id,
     host: {
@@ -259,7 +264,7 @@ export async function getRoomById(
     throw internalError("Failed to load room.");
   }
 
-  const row = room as any;
+  const row = room;
 
   return {
     id: row.id,
@@ -281,7 +286,7 @@ export async function getRoomById(
     drawing_participant_count: row.drawing_participant_count ?? null,
     drawing_started_at: row.drawing_started_at ?? null,
     drawing_completed_at: row.drawing_completed_at ?? null,
-    participants: (row.participants ?? []).map((p: any) => ({
+    participants: (row.participants ?? []).map((p) => ({
       id: p.id,
       room_id: p.room_id,
       user_id: p.user_id,
@@ -293,7 +298,7 @@ export async function getRoomById(
         avatar_url: p.user?.avatar_url ?? null,
       },
     })),
-    winners: (row.winners ?? []).map((w: any) => ({
+    winners: (row.winners ?? []).map((w) => ({
       id: w.id,
       room_id: w.room_id,
       user_id: w.user_id,

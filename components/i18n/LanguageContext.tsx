@@ -1,8 +1,8 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useContext, useState } from "react";
 import { useRouter } from "next/navigation";
-import { dictionaries, Language, Dictionary, DictionaryKey } from "@/lib/i18n/dictionaries";
+import { dictionaries, Language, DictionaryKey } from "@/lib/i18n/dictionaries";
 
 interface LanguageContextType {
   language: Language;

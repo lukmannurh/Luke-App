@@ -56,7 +56,7 @@ export async function Header() {
             <Link
               href="/login"
               id="header-signin"
-              className="brutal-press-sm flex h-10 items-center rounded-xl bg-primary px-3 font-display text-sm text-primary-foreground whitespace-nowrap"
+              className="brutal-press-sm flex min-h-[44px] items-center rounded-xl bg-primary px-3 font-display text-sm text-primary-foreground whitespace-nowrap"
             >
               {t("signIn")}
             </Link>

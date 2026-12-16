@@ -20,6 +20,18 @@ interface DrawingAnimationProps {
 
 const randomDigit = () => Math.floor(Math.random() * 10);
 
+function DigitColumn({ digit }: { digit: string | number }) { return (
+  <div 
+    className="flex flex-col items-center justify-center w-20 h-28 sm:w-24 sm:h-32 bg-white border-[4px] border-[var(--color-border)] overflow-hidden text-zinc-900 dark:text-zinc-900"
+    style={{ boxShadow: "4px 4px 0px var(--color-border)" }}
+  >
+    <span className="text-6xl sm:text-7xl font-black tabular-nums" style={{ fontFamily: "var(--font-display)" }}>
+      {digit}
+    </span>
+  </div>
+);
+}
+
 export function DrawingAnimation({
   roomId,
   totalWinners,
@@ -74,7 +86,7 @@ export function DrawingAnimation({
           const res = await fetch(`/api/rooms/${roomId}/winners`);
           if (res.ok) {
             const data = await res.json();
-            finalWinners = data.winners.map((w: any) => ({
+            finalWinners = (data.winners as { sequence: number; userId: string; user?: { username?: string }; selectedNumber: number }[]).map((w) => ({
               sequence: w.sequence,
               userId: w.userId,
               username: w.user?.username || "Unknown User",
@@ -82,7 +94,7 @@ export function DrawingAnimation({
             }));
             pendingWinnersRef.current = finalWinners;
           }
-        } catch (err) {}
+        } catch { /* winners arrive via realtime instead */ }
       }
       return finalWinners;
     };
@@ -181,16 +193,6 @@ export function DrawingAnimation({
     );
   }
 
-  const DigitColumn = ({ digit }: { digit: string | number }) => (
-    <div 
-      className="flex flex-col items-center justify-center w-20 h-28 sm:w-24 sm:h-32 bg-white border-[4px] border-[var(--color-border)] overflow-hidden text-zinc-900 dark:text-zinc-900"
-      style={{ boxShadow: "4px 4px 0px var(--color-border)" }}
-    >
-      <span className="text-6xl sm:text-7xl font-black tabular-nums" style={{ fontFamily: "var(--font-display)" }}>
-        {digit}
-      </span>
-    </div>
-  );
 
   return (
     <div className="neo-card p-6 sm:p-10 text-center">

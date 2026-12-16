@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useState } from "react";
 import Image from "next/image";
 import { Download } from "lucide-react";
@@ -31,6 +33,7 @@ export function UserMenu({ user }: UserMenuProps) {
       await fetch("/api/auth/signout", { method: "POST" });
       // The route handler redirects to /login, but we force a full navigation
       // to ensure all client state is cleared.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- full reload clears all client state after sign-out
       window.location.href = "/login";
     } catch {
       setIsSigningOut(false);
@@ -109,36 +112,36 @@ export function UserMenu({ user }: UserMenuProps) {
         <DropdownMenuSeparator className="border-t-2 border-[var(--color-border)]" />
 
         <DropdownMenuItem asChild>
-          <a
+          <Link
             href="/"
             id="usermenu-home"
             className="flex items-center gap-2 cursor-pointer font-medium"
           >
             <span aria-hidden="true">🏠</span>
             {t("home")}
-          </a>
+          </Link>
         </DropdownMenuItem>
 
         <DropdownMenuItem asChild>
-          <a
+          <Link
             href="/profile"
             id="usermenu-profile"
             className="flex items-center gap-2 cursor-pointer font-medium"
           >
             <span aria-hidden="true">👤</span>
             {t("myProfile")}
-          </a>
+          </Link>
         </DropdownMenuItem>
 
         <DropdownMenuItem asChild>
-          <a
+          <Link
             href="/rooms/history"
             id="usermenu-history"
             className="flex items-center gap-2 cursor-pointer font-medium"
           >
             <span aria-hidden="true">📜</span>
             {t("drawingHistory")}
-          </a>
+          </Link>
         </DropdownMenuItem>
 
         <div className="px-2 py-1.5">

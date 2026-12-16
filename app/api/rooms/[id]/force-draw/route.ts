@@ -37,9 +37,7 @@ export async function POST(_request: NextRequest, { params }: RouteParams) {
       .select("id, host_id, state, deadline")
       .eq("id", roomId)
       .single();
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const room = roomRaw as any;
+    const room = roomRaw;
 
     if (roomError || !room) {
       if (roomError?.code === "PGRST116") throw notFoundError("Room");

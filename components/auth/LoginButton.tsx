@@ -40,9 +40,9 @@ export function LoginButton({ redirectTo = "/" }: LoginButtonProps) {
         setIsLoading(false);
       }
       // On success, the browser is redirected — no state update needed
-    } catch (err: any) {
+    } catch (err) {
       console.error("Login exception:", err);
-      setError(err?.message || "An unexpected error occurred during sign in.");
+      setError(err instanceof Error ? err.message : "An unexpected error occurred during sign in.");
       setIsLoading(false);
     }
   }

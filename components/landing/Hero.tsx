@@ -1,4 +1,4 @@
-import { Download, ExternalLink, LogIn } from "lucide-react";
+import { Download, LogIn } from "lucide-react";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { dictionaries, Language } from "@/lib/i18n/dictionaries";

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { getRooms, createRoom } from "@/lib/services/rooms.service";
 import { createRoomLimiter } from "@/lib/utils/rate-limit";
 import { formatErrorResponse, unauthorizedError } from "@/lib/utils/errors";
@@ -52,11 +52,8 @@ export async function POST(request: NextRequest) {
           name: "AppError",
         })
       );
-      // Manually build the rate-limit error since we need the AppError factory
-      return NextResponse.json(
-        { error: { code: "RATE_LIMIT_EXCEEDED", message: "You've created too many rooms recently. Try again later." } },
-        {
-          status: 429,
+      return NextResponse.json(body, {
+          status,
           headers: {
             "X-RateLimit-Remaining": String(limitResult.remaining),
             "X-RateLimit-Reset": String(limitResult.resetAt),
@@ -66,7 +63,9 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const room = await createRoom(supabase, user.id, body);
+    // Admin client: migration 007 locks credits updates to service_role.
+    // Host identity comes from the verified session, never from the body.
+    const room = await createRoom(createAdminClient(), user.id, body);
 
     logger.info("[POST /api/rooms] Room created", { roomId: room.id, userId: user.id });
     return NextResponse.json(room, { status: 201 });

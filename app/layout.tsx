@@ -3,6 +3,7 @@ import "@/app/globals.css";
 import { Space_Grotesk, Archivo_Black } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/sonner";
+import { OfflineBanner } from "@/components/layout/OfflineBanner";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { LanguageProvider } from "@/components/i18n/LanguageContext";
@@ -36,6 +37,13 @@ export const metadata: Metadata = {
     description:
       "Fair, transparent, and exciting giveaways for your community.",
     type: "website",
+    images: [{ url: "/Luke.png", width: 600, height: 600, alt: "Luke App" }],
+  },
+  twitter: {
+    card: "summary",
+    title: "Giveaway App — Community Giveaway Platform",
+    description: "Fair, transparent, and exciting giveaways for your community.",
+    images: ["/Luke.png"],
   },
 };
 
@@ -43,6 +51,11 @@ export const viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  viewportFit: "cover" as const,
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f5f0dc" },
+    { media: "(prefers-color-scheme: dark)", color: "#17171f" },
+  ],
 };
 
 export default async function RootLayout({
@@ -57,9 +70,8 @@ export default async function RootLayout({
   return (
     <html lang="en" className={cn(spaceGrotesk.variable, archivoBlack.variable, "w-full max-w-full overflow-x-hidden")} suppressHydrationWarning>
       <head>
-        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       </head>
-      <body className="antialiased min-h-screen bg-[var(--color-background)] text-[var(--color-foreground)] transition-colors duration-300 w-full max-w-full overflow-x-hidden">
+      <body className="antialiased min-h-dvh bg-[var(--color-background)] text-[var(--color-foreground)] transition-colors duration-300 w-full max-w-full overflow-x-hidden">
         <ThemeProvider
           attribute="class"
           defaultTheme="light"
@@ -71,6 +83,7 @@ export default async function RootLayout({
             <a href="#main-content" className="skip-to-content sr-only focus:not-sr-only">
               Skip to main content
             </a>
+            <OfflineBanner />
             {children}
           </LanguageProvider>
           <Toaster

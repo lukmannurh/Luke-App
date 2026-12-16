@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Rocket, Gift, Moon, Sun } from "lucide-react";
-import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { resolveExpiredRooms } from "@/lib/services/drawing.service";
+import { Rocket } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
 import { Hero } from "@/components/landing/Hero";
 import { BentoFeatures } from "@/components/landing/BentoFeatures";
-import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
 
 export const metadata: Metadata = {
   title: "Giveaway App — Fair Draws. Zero Friction.",
@@ -32,7 +30,7 @@ export default async function HomePage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="flex min-h-dvh flex-col bg-background">
       {/* Minimal landing header removed to use global header */}
 
       <main className="flex-1">

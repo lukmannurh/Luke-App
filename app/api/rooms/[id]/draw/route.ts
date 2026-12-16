@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { executeDrawing } from "@/lib/services/drawing.service";
 import { formatErrorResponse } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
+import { isValidCronAuth } from "@/lib/utils/cron-auth";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -20,10 +21,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     const { id: roomId } = await params;
 
     // ── CRON_SECRET verification ────────────────────────────────
-    const authHeader = request.headers.get("authorization");
-    const expectedSecret = process.env.CRON_SECRET;
-
-    if (!expectedSecret) {
+    if (!process.env.CRON_SECRET) {
       logger.error("[POST /api/rooms/[id]/draw] CRON_SECRET not configured");
       return NextResponse.json(
         { error: { code: "INTERNAL_ERROR", message: "Server configuration error." } },
@@ -31,7 +29,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       );
     }
 
-    if (!authHeader || authHeader !== `Bearer ${expectedSecret}`) {
+    if (!isValidCronAuth(request.headers.get("authorization"))) {
       logger.warn("[POST /api/rooms/[id]/draw] Unauthorized draw attempt", { roomId });
       return NextResponse.json(
         { error: { code: "UNAUTHORIZED", message: "Invalid or missing authorization." } },

@@ -34,14 +34,14 @@ export default async function ProfilePage() {
       .from("participants")
       .select("room_id, selected_number, rooms(id, title, state, deadline)")
       .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
+      .order("joined_at", { ascending: false })
       .limit(10),
     supabase.from("rooms").select("id", { count: "exact", head: true }).eq("host_id", user.id),
     supabase.from("winners").select("id", { count: "exact", head: true }).eq("user_id", user.id),
     supabase.from("transactions").select("*").eq("user_id", user.id).order("created_at", { ascending: false }).limit(20),
   ]);
 
-  const p = profile as any;
+  const p = profile;
   const isGuest = user.user_metadata?.is_guest === true;
 
   return (
@@ -55,7 +55,8 @@ export default async function ProfilePage() {
       <div className="brutal mt-5 flex items-center gap-4 rounded-2xl bg-accent p-5 text-accent-foreground">
         <div className="brutal flex h-16 w-16 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-lime text-lime-foreground border-2 border-black">
           {p?.avatar_url ? (
-            <img src={p.avatar_url} alt="Avatar" className="w-full h-full object-cover rounded-full" />
+            // eslint-disable-next-line @next/next/no-img-element -- user avatar on Supabase Storage; lazy + fixed box
+            <img src={p.avatar_url} alt="" loading="lazy" className="w-full h-full object-cover rounded-full" />
           ) : (
             <span className="text-2xl">🦊</span>
           )}
@@ -84,8 +85,8 @@ export default async function ProfilePage() {
         <section className="mt-6">
           <h2 className="font-display text-lg">Recent Activity</h2>
           <div className="mt-3 flex flex-col gap-2">
-            {(participations as any[]).map((p) => {
-              const room = p.rooms;
+            {participations.map((p) => {
+              const room = Array.isArray(p.rooms) ? p.rooms[0] : p.rooms;
               if (!room) return null;
               return (
                 <Link

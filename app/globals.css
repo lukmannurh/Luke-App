@@ -406,7 +406,7 @@
 .neo-btn-sm {
   padding: 0.5rem 1rem;
   font-size: var(--font-size-sm);
-  min-height: 36px;
+  min-height: 44px;
 }
 
 .neo-btn-lg {
@@ -861,5 +861,22 @@ li a {
 @media (pointer: coarse) {
   body:has(input:focus, textarea:focus) .mobile-nav-container {
     display: none !important;
+  }
+}
+/* Audit 17 Dec 2026: mobile hardening */
+@media (max-width: 639px) {
+  /* 16px minimum stops iOS Safari auto-zoom on focus; !important beats text-sm utilities */
+  input, textarea, select { font-size: 16px !important; }
+}
+.pb-safe { padding-bottom: env(safe-area-inset-bottom, 0px); }
+.pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+html, body { overflow-x: clip; }
+img, video { max-width: 100%; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
