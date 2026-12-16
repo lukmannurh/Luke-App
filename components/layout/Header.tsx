@@ -27,7 +27,7 @@ export async function Header() {
   if (session?.user) {
     const { data } = await supabase
       .from("users")
-      .select("*")
+      .select("id, username, avatar_url, created_at, credits, role")
       .eq("id", session.user.id)
       .single();
     profile = data as User | null;
