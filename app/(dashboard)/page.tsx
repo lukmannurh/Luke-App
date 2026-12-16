@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Rocket } from "lucide-react";
+import { Plus } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Hero } from "@/components/landing/Hero";
 import { BentoFeatures } from "@/components/landing/BentoFeatures";
 
 export const metadata: Metadata = {
-  title: "Giveaway App — Fair Draws. Zero Friction.",
+  title: "Luke App: Pick a number, wait for the draw",
   description:
-    "Giveaway App is a mobile-first community giveaway app. Run transparent coin draws with smart credits, zero-wait automatic draws, and frictionless guest entry.",
+    "Community giveaway rooms. Creating a room is free, draws run automatically at the deadline, and new users start with 500 credits.",
 };
 
 export const dynamic = "force-dynamic";
@@ -45,10 +45,10 @@ export default async function HomePage() {
             href="/rooms/create"
             id="landing-cta-btn"
             className="brutal-press flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-primary font-display text-lg text-primary-foreground"
-            aria-label="Create your giveaway"
+            aria-label="Create a giveaway room"
           >
-            <Rocket className="h-6 w-6" strokeWidth={2.5} />
-            Create Your Giveaway Now
+            <Plus className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+            Create a room, it is free
           </Link>
         </div>
       </div>

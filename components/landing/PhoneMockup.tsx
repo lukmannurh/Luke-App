@@ -13,22 +13,25 @@ export function PhoneMockup() {
         <div className="flex items-center justify-between border-b-[3px] border-border bg-sky px-3 py-2 text-sky-foreground">
           <span className="font-display text-sm">Room #4821</span>
           <span className="brutal-press-sm flex items-center gap-1 rounded-lg bg-coin px-2 py-1 text-xs font-bold text-coin-foreground">
-            <Coins className="h-3.5 w-3.5" strokeWidth={2.5} /> Guest
+            <Coins className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" /> Guest
           </span>
         </div>
 
         {/* prize pool */}
         <div className="border-b-[3px] border-border bg-coin px-3 py-3 text-coin-foreground">
           <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide">
-            <Trophy className="h-3.5 w-3.5" strokeWidth={2.5} /> Total Prize
+            <Trophy className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" /> Prize pool
           </div>
-          <div className="font-display text-2xl leading-tight">12,500 🪙</div>
+          <div className="flex items-center gap-1.5 font-display text-2xl leading-tight">
+            12,500
+            <Coins className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+          </div>
         </div>
 
         {/* number grid */}
         <div className="px-3 py-3">
           <div className="mb-2 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide text-muted-foreground">
-            <Ticket className="h-3.5 w-3.5" strokeWidth={2.5} /> Your Tickets
+            <Ticket className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" /> Your tickets
           </div>
           <div className="grid grid-cols-3 gap-2">
             {numbers.map((n, i) => (

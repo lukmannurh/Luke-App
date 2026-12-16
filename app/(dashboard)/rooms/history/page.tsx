@@ -4,10 +4,11 @@ import { createClient } from "@/lib/supabase/server";
 import { LocalTime } from "@/components/shared/LocalTime";
 import { DeleteRoomButton } from "@/components/rooms/DeleteRoomButton";
 import { Suspense } from "react";
+import { ArrowLeft, ArrowRight, Check, History, Medal, Trophy, Users } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Drawing History — Giveaway App",
-  description: "Browse completed giveaway rooms and see the winners.",
+  title: "Draw history: Luke App",
+  description: "Completed rooms and their winners.",
 };
 
 export const dynamic = "force-dynamic";
@@ -45,21 +46,26 @@ async function HistoryContent({ searchParams }: PageProps) {
 
   return (
     <>
-      <h1 className="font-display text-3xl leading-tight tracking-tight">📜 Drawing History</h1>
+      <h1 className="flex items-center gap-2 font-display text-3xl leading-tight tracking-tight">
+        <History className="h-8 w-8 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+        Draw history
+      </h1>
       <p className="mt-1 text-sm font-medium text-muted-foreground">
-        {count ?? 0} completed giveaway{(count ?? 0) !== 1 ? "s" : ""}
+        {count ?? 0} completed draw{(count ?? 0) !== 1 ? "s" : ""}
       </p>
       <p className="mt-1 text-xs font-medium text-muted-foreground">
-        History is automatically cleared after 7 days.
+        Entries are deleted after 7 days.
       </p>
 
       {finished.length === 0 ? (
         <div className="brutal mt-5 rounded-2xl bg-card p-10 text-center text-card-foreground">
-          <div className="text-4xl">💭</div>
-          <p className="mt-3 font-display text-lg">No finished giveaways yet</p>
+          <span className="brutal mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-sky text-sky-foreground">
+            <History className="h-7 w-7" strokeWidth={2.5} aria-hidden="true" />
+          </span>
+          <p className="mt-3 font-display text-lg">No finished draws yet</p>
           <p className="mt-1 text-sm text-muted-foreground">Check back after the first deadline passes.</p>
           <Link href="/rooms" className="brutal-press mt-4 inline-flex h-11 items-center rounded-xl bg-primary px-4 font-display text-primary-foreground">
-            Browse Active Rooms
+            Browse rooms
           </Link>
         </div>
       ) : (
@@ -77,17 +83,25 @@ async function HistoryContent({ searchParams }: PageProps) {
                   className="brutal-press animate-rise flex items-start gap-3 rounded-2xl bg-card p-4 text-card-foreground"
                   aria-label={`View results for ${room.title}`}
                 >
-                  <span className="brutal flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-coin text-xl text-coin-foreground">
-                    {top ? "🏆" : "🎤"}
+                  <span className="brutal flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-coin text-coin-foreground">
+                    {top ? (
+                      <Trophy className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+                    ) : (
+                      <Users className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+                    )}
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <h2 className="truncate font-display text-lg leading-tight">{room.title}</h2>
-                      <span className="brutal-press-sm flex-shrink-0 rounded-full bg-card px-2.5 py-0.5 text-xs font-bold">✅</span>
+                      <span className="brutal-press-sm flex flex-shrink-0 items-center gap-1 rounded-full bg-lime px-2.5 py-0.5 text-xs font-bold text-lime-foreground">
+                        <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
+                        Finished
+                      </span>
                     </div>
                     {top ? (
-                      <p className="mt-1 text-sm font-medium">
-                        🥇 {top.user?.username}{" "}
+                      <p className="mt-1 flex items-center gap-1.5 text-sm font-medium">
+                        <Medal className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+                        {top.user?.username}{" "}
                         <span className="text-muted-foreground">(#{top.selected_number})</span>
                         {room.winners.length > 1 && (
                           <span className="text-muted-foreground"> + {room.winners.length - 1} more</span>
@@ -98,7 +112,10 @@ async function HistoryContent({ searchParams }: PageProps) {
                     )}
                     <div className="mt-2 flex flex-wrap gap-x-3 text-xs font-bold text-muted-foreground">
                       <span>by {(Array.isArray(room.host) ? room.host[0] : room.host)?.username}</span>
-                      <span>👥 {room.drawing_participant_count ?? 0}</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
+                        {room.drawing_participant_count ?? 0} participants
+                      </span>
                       <span>
                         {room.drawing_completed_at
                           ? <LocalTime iso={room.drawing_completed_at} format="timestamp" />
@@ -127,14 +144,16 @@ async function HistoryContent({ searchParams }: PageProps) {
       {totalPages > 1 && (
         <nav className="mt-8 flex items-center justify-center gap-3" aria-label="History pagination">
           {page > 1 && (
-            <Link href={`/rooms/history?page=${page - 1}`} id="history-prev" className="brutal-press-sm rounded-xl bg-card px-4 py-2 font-display text-card-foreground" aria-label="Previous page">
-              ← Prev
+            <Link href={`/rooms/history?page=${page - 1}`} id="history-prev" className="brutal-press-sm inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-card px-4 py-2 font-display text-card-foreground" aria-label="Previous page">
+              <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+              Prev
             </Link>
           )}
           <span className="brutal-press-sm rounded-full bg-card px-3 py-0.5 font-display text-xs text-card-foreground">{page} / {totalPages}</span>
           {page < totalPages && (
-            <Link href={`/rooms/history?page=${page + 1}`} id="history-next" className="brutal-press-sm rounded-xl bg-card px-4 py-2 font-display text-card-foreground" aria-label="Next page">
-              Next →
+            <Link href={`/rooms/history?page=${page + 1}`} id="history-next" className="brutal-press-sm inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-card px-4 py-2 font-display text-card-foreground" aria-label="Next page">
+              Next
+              <ArrowRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
             </Link>
           )}
         </nav>
@@ -148,8 +167,11 @@ export default function HistoryPage(props: PageProps) {
     <Suspense
       fallback={
         <>
-          <h1 className="font-display text-3xl leading-tight tracking-tight">📜 Drawing History</h1>
-          <p className="mt-1 text-sm font-medium animate-pulse text-muted-foreground">Loading history...</p>
+          <h1 className="flex items-center gap-2 font-display text-3xl leading-tight tracking-tight">
+            <History className="h-8 w-8 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+            Draw history
+          </h1>
+          <p className="mt-1 text-sm font-medium animate-pulse text-muted-foreground">Loading history…</p>
         </>
       }
     >

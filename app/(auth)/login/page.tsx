@@ -4,10 +4,10 @@ import { LoginButton } from "@/components/auth/LoginButton";
 import { EmailAuthForm } from "@/components/auth/EmailAuthForm";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { ArrowLeft, Gift } from "lucide-react";
+import { ArrowLeft, Gift, Lock, Smartphone, TriangleAlert, Zap } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Sign In — Giveaway App",
+  title: "Sign in: Luke App",
   description: "Sign in with Google, email, or play instantly as a guest on Giveaway App.",
   robots: "noindex",
 };
@@ -37,9 +37,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       <div className="mx-auto w-full max-w-sm px-4 pt-4">
         <Link
           href="/"
-          className="inline-flex items-center gap-1 font-display text-sm text-muted-foreground"
+          className="inline-flex min-h-[44px] items-center gap-1 font-display text-sm text-muted-foreground"
         >
-          <ArrowLeft className="h-4 w-4" strokeWidth={2.5} /> Home
+          <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> Home
         </Link>
       </div>
 
@@ -50,12 +50,12 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         {/* Identity card */}
         <div className="brutal flex flex-col items-center gap-3 rounded-2xl bg-card p-6 text-card-foreground">
           <span className="brutal flex h-16 w-16 items-center justify-center rounded-2xl bg-lime text-lime-foreground">
-            <Gift className="h-8 w-8" strokeWidth={2.5} />
+            <Gift className="h-8 w-8" strokeWidth={2.5} aria-hidden="true" />
           </span>
           <div className="text-center">
-            <h1 className="font-display text-2xl tracking-tight">Welcome to Giveaway App</h1>
+            <h1 className="font-display text-2xl tracking-tight">Giveaway App</h1>
             <p className="mt-1 text-sm font-medium text-muted-foreground">
-              Fair, transparent giveaways for your community.
+              Join a room, pick a number, wait for the draw.
             </p>
           </div>
         </div>
@@ -69,9 +69,10 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           {oauthError && (
             <div
               role="alert"
-              className="brutal rounded-xl bg-pink p-3 text-center text-sm font-medium text-pink-foreground"
+              className="brutal flex items-center justify-center gap-2 rounded-xl bg-pink p-3 text-center text-sm font-medium text-pink-foreground"
             >
-              ⚠️ {oauthError}
+              <TriangleAlert className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+              {oauthError}
             </div>
           )}
 
@@ -101,13 +102,13 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
         {/* Trust badges */}
         <div className="grid grid-cols-3 gap-3">
           {[
-            { icon: "🔒", label: "Secure" },
-            { icon: "⚡", label: "Real-time" },
-            { icon: "📱", label: "Mobile-first" },
-          ].map((f) => (
-            <div key={f.label} className="brutal rounded-xl bg-card p-3 text-center text-card-foreground">
-              <div className="text-xl">{f.icon}</div>
-              <p className="mt-1 text-xs font-bold">{f.label}</p>
+            { Icon: Lock, label: "Secure" },
+            { Icon: Zap, label: "Real-time" },
+            { Icon: Smartphone, label: "Mobile-first" },
+          ].map(({ Icon, label }) => (
+            <div key={label} className="brutal rounded-xl bg-card p-3 text-center text-card-foreground">
+              <Icon className="mx-auto h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+              <p className="mt-1 text-xs font-bold">{label}</p>
             </div>
           ))}
         </div>

@@ -24,25 +24,25 @@ const archivoBlack = Archivo_Black({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
   title: {
-    default: "Giveaway App — Community Giveaway Platform",
-    template: "%s | Giveaway App",
+    default: "Luke App: community giveaway rooms",
+    template: "%s | Luke App",
   },
   description:
-    "Fair, transparent, and exciting giveaways for your community. Select your lucky number and let the draw decide your fate.",
+    "Community giveaway rooms. Pick a number, wait for the draw. New users start with 500 credits.",
   keywords: ["giveaway", "community", "lucky draw", "winner", "raffle"],
   authors: [{ name: "Giveaway App" }],
   robots: "index, follow",
   openGraph: {
-    title: "Giveaway App — Community Giveaway Platform",
+    title: "Luke App: community giveaway rooms",
     description:
-      "Fair, transparent, and exciting giveaways for your community.",
+      "Pick a number, wait for the draw. New users start with 500 credits.",
     type: "website",
     images: [{ url: "/Luke.png", width: 600, height: 600, alt: "Luke App" }],
   },
   twitter: {
     card: "summary",
-    title: "Giveaway App — Community Giveaway Platform",
-    description: "Fair, transparent, and exciting giveaways for your community.",
+    title: "Luke App: community giveaway rooms",
+    description: "Pick a number, wait for the draw. New users start with 500 credits.",
     images: ["/Luke.png"],
   },
 };

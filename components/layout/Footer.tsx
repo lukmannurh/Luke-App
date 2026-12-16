@@ -14,7 +14,7 @@ export function Footer() {
         className="hidden md:block text-sm font-bold"
         style={{ fontFamily: "var(--font-display)", color: "var(--color-muted-foreground)" }}
       >
-        Giveaway App — Fair draws, every time. <span aria-hidden="true">🎁</span> | Created by Lil Luke Son of Owi
+        Giveaway App — fair draws, every time · Created by Lil Luke Son of Owi
       </p>
       <p
         className="block md:hidden text-sm font-bold"

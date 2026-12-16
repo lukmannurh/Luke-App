@@ -4,6 +4,7 @@ import { useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { toast } from "sonner";
+import { Check, Clock, Dices, Users } from "lucide-react";
 import { NumberSelector } from "@/components/participants/NumberSelector";
 import { ParticipantList } from "@/components/participants/ParticipantList";
 import { CountdownTimer } from "@/components/drawing/CountdownTimer";
@@ -29,9 +30,9 @@ const DrawingAnimation = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="neo-card p-8 text-center" aria-busy="true" aria-label="Loading drawing animation…">
-        <div className="text-4xl mb-4 animate-pulse" aria-hidden="true">🎰</div>
-        <p className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Loading drawing…</p>
+      <div className="neo-card p-8 text-center" aria-busy="true" aria-label="Loading draw animation…">
+        <Dices className="mx-auto mb-4 h-10 w-10 animate-pulse" strokeWidth={2.5} aria-hidden="true" />
+        <p className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Loading draw…</p>
       </div>
     ),
   }
@@ -162,7 +163,7 @@ export function RoomDetailClient({
         method: "POST",
       });
       if (res.ok) {
-        toast.info("⏰ Deadline reached — drawing started automatically!");
+        toast.info("Deadline reached. The draw has started.");
         setCurrentView("drawing");
       }
     } catch {
@@ -189,7 +190,7 @@ export function RoomDetailClient({
         if (res.status === 409) {
           // Number just got taken — remove it from available
           setTakenNumbers((prev) => [...prev, selectedNumber]);
-          toast.error(data.error?.message ?? "That number was just taken. Choose another!");
+          toast.error(data.error?.message ?? "That number was just taken. Choose another.");
         } else {
           toast.error(data.error?.message ?? "Failed to join room.");
         }
@@ -198,7 +199,7 @@ export function RoomDetailClient({
         setMyNumber(selectedNumber);
         setTakenNumbers((prev) => [...prev, selectedNumber]);
         setParticipantCount((prev) => prev + 1);
-        toast.success(`🎉 You picked number ${selectedNumber}! Good luck!`);
+        toast.success(`Number ${selectedNumber} locked in. Good luck.`);
 
         // 2. Refresh Server Components (ParticipantList will update)
         router.refresh();
@@ -215,7 +216,10 @@ export function RoomDetailClient({
   if (currentView === "finished") {
     return (
       <div className="space-y-4">
-        <div className="neo-badge neo-badge-finished inline-flex">✅ Drawing Complete</div>
+        <div className="neo-badge neo-badge-finished inline-flex items-center gap-1.5">
+          <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+          Draw complete
+        </div>
         <p className="text-sm" style={{ color: "var(--color-muted-foreground)" }}>
           Refreshing results…
         </p>
@@ -227,7 +231,10 @@ export function RoomDetailClient({
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <span className="neo-badge neo-badge-drawing">🎰 Drawing in progress!</span>
+          <span className="neo-badge neo-badge-drawing inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 shrink-0 animate-pulse rounded-full border border-current bg-rose-500" aria-hidden="true" />
+            Draw in progress
+          </span>
           <ConnectionStatus roomId={room.id} />
         </div>
         <DrawingAnimation
@@ -249,11 +256,12 @@ export function RoomDetailClient({
       {/* Connection + participants header */}
       <div className="flex items-center justify-between flex-wrap gap-2">
         <span
-          className="text-sm font-bold"
+          className="flex items-center gap-1.5 text-sm font-bold"
           style={{ color: "var(--color-muted-foreground)" }}
           aria-live="polite"
         >
-          👥 {participantCount} participant{participantCount !== 1 ? "s" : ""} joined
+          <Users className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+          {participantCount} participant{participantCount !== 1 ? "s" : ""} joined
         </span>
         <ConnectionStatus roomId={room.id} />
       </div>
@@ -263,7 +271,10 @@ export function RoomDetailClient({
         className="neo-card p-4 flex items-center gap-3"
         style={{ background: "var(--color-muted)" }}
       >
-        <span className="text-sm font-bold">⏰ Closes in:</span>
+        <span className="flex items-center gap-1.5 text-sm font-bold">
+          <Clock className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+          Closes in
+        </span>
         <CountdownTimer
           deadline={room.deadline}
           variant="full"
@@ -284,11 +295,12 @@ export function RoomDetailClient({
           <div className="text-4xl font-black mb-1" style={{ fontFamily: "var(--font-display)" }}>
             {myNumber}
           </div>
-          <p className="font-bold text-sm" style={{ color: "var(--color-primary)" }}>
-            ✅ Your lucky number is locked in!
+          <p className="flex items-center justify-center gap-1.5 font-bold text-sm" style={{ color: "var(--color-primary)" }}>
+            <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+            Your number is locked in.
           </p>
           <p className="text-xs mt-1" style={{ color: "var(--color-muted-foreground)" }}>
-            The drawing will happen after the deadline or when the host triggers it.
+            The draw runs after the deadline, or sooner if the host starts it.
           </p>
         </div>
       ) : (
@@ -298,7 +310,7 @@ export function RoomDetailClient({
             className="font-black text-lg mb-4"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            Pick Your Lucky Number
+            Pick your number
           </h2>
           <div className={isJoining ? "opacity-50 pointer-events-none" : ""}>
             <NumberSelector

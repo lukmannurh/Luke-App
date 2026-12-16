@@ -11,7 +11,7 @@ interface ConnectionStatusProps {
 
 /**
  * ConnectionStatus — Client Component.
- * Shows 🟢/🟡/🔴 for the Supabase Realtime connection state on a room channel.
+ * Shows a status dot and label for the Supabase Realtime connection state on a room channel.
  */
 export function ConnectionStatus({ roomId }: ConnectionStatusProps) {
   const [state, setState] = useState<ConnectionState>("reconnecting");
@@ -31,13 +31,13 @@ export function ConnectionStatus({ roomId }: ConnectionStatusProps) {
     };
   }, [roomId]);
 
-  const config: Record<ConnectionState, { dot: string; label: string; emoji: string }> = {
-    connected: { dot: "connection-dot-connected", label: "Connected", emoji: "🟢" },
-    reconnecting: { dot: "connection-dot-reconnecting", label: "Reconnecting", emoji: "🟡" },
-    disconnected: { dot: "connection-dot-disconnected", label: "Disconnected", emoji: "🔴" },
+  const config: Record<ConnectionState, { dot: string; label: string }> = {
+    connected: { dot: "connection-dot-connected", label: "Connected" },
+    reconnecting: { dot: "connection-dot-reconnecting", label: "Reconnecting" },
+    disconnected: { dot: "connection-dot-disconnected", label: "Disconnected" },
   };
 
-  const { dot, label, emoji } = config[state];
+  const { dot, label } = config[state];
 
   return (
     <div
@@ -47,10 +47,9 @@ export function ConnectionStatus({ roomId }: ConnectionStatusProps) {
       title={`Realtime: ${label}`}
     >
       <span className={`connection-dot ${dot}`} aria-hidden="true" />
-      <span className="text-xs font-bold hidden sm:inline" style={{ color: "var(--color-muted-foreground)" }}>
+      <span className="text-xs font-bold" style={{ color: "var(--color-muted-foreground)" }}>
         {label}
       </span>
-      <span className="sm:hidden" aria-hidden="true">{emoji}</span>
     </div>
   );
 }

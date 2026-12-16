@@ -9,9 +9,10 @@ import { StateBadge } from "@/components/rooms/RoomCard";
 import { formatDistanceToNow } from "date-fns";
 
 import { LanguageSelector } from "@/components/profile/LanguageSelector";
+import { Coins, UserRound } from "lucide-react";
 
 export const metadata = {
-  title: "Your Profile — Giveaway App",
+  title: "Profile: Luke App",
 };
 
 export const dynamic = "force-dynamic";
@@ -46,9 +47,9 @@ export default async function ProfilePage() {
 
   return (
     <>
-      <h1 className="font-display text-3xl leading-tight tracking-tight">Your Profile</h1>
+      <h1 className="font-display text-3xl leading-tight tracking-tight">Profile</h1>
       <p className="mt-1 text-sm font-medium text-muted-foreground">
-        Manage your account and view your giveaway history.
+        Your account, credits, and room history.
       </p>
 
       {/* Avatar + identity card */}
@@ -58,14 +59,15 @@ export default async function ProfilePage() {
             // eslint-disable-next-line @next/next/no-img-element -- user avatar on Supabase Storage; lazy + fixed box
             <img src={p.avatar_url} alt="" loading="lazy" className="w-full h-full object-cover rounded-full" />
           ) : (
-            <span className="text-2xl">🦊</span>
+            <UserRound className="h-8 w-8" strokeWidth={2.5} aria-hidden="true" />
           )}
         </div>
         <div>
           <p className="font-display text-xl leading-none">{p?.username ?? "Anonymous"}</p>
           <p className="mt-1 text-sm font-medium">{isGuest ? "Guest account" : user.email}</p>
-          <span className="brutal-press-sm mt-2 inline-flex rounded-lg bg-coin px-2.5 py-0.5 font-display text-sm text-coin-foreground">
-            🪙 {(p?.credits ?? 0).toLocaleString()} credits
+          <span className="brutal-press-sm mt-2 inline-flex items-center gap-1.5 rounded-lg bg-coin px-2.5 py-0.5 font-display text-sm text-coin-foreground">
+            <Coins className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+            {(p?.credits ?? 0).toLocaleString()} credits
           </span>
         </div>
       </div>

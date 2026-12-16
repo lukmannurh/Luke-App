@@ -5,6 +5,7 @@ import imageCompression from "browser-image-compression";
 import { createClient } from "@/lib/supabase/client";
 import { updateAvatarUrl } from "@/app/(dashboard)/profile/actions";
 import Image from "next/image";
+import { Check, TriangleAlert, User } from "lucide-react";
 
 export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string | null, userId: string }) {
   const [avatar, setAvatar] = useState(currentAvatar || "");
@@ -64,7 +65,7 @@ export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string
       }
 
       setAvatar(publicUrl);
-      setSuccess("Avatar updated successfully!");
+      setSuccess("Avatar updated.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to upload avatar");
     } finally {
@@ -84,13 +85,13 @@ export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string
         {avatar ? (
           <Image src={avatar} alt="Avatar" fill className="object-cover" unoptimized />
         ) : (
-          <span className="text-3xl">👤</span>
+          <User className="h-10 w-10" strokeWidth={2.5} aria-hidden="true" />
         )}
       </div>
       
       <div className="flex flex-col gap-3 flex-1 w-full text-center sm:text-left">
         <div>
-          <h2 className="text-xl font-black" style={{ fontFamily: "var(--font-display)" }}>Profile Picture</h2>
+          <h2 className="text-xl font-black" style={{ fontFamily: "var(--font-display)" }}>Profile picture</h2>
           <p className="text-xs text-[var(--color-muted-foreground)] mt-1">JPG, PNG or WEBP, max 5MB. Compressed to about 100KB before upload.</p>
         </div>
         
@@ -108,12 +109,22 @@ export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string
             htmlFor="avatar-upload"
             className={`neo-btn ${isUploading ? "opacity-50 cursor-not-allowed" : "cursor-pointer"} self-center sm:self-start inline-block`}
           >
-            {isUploading ? "Uploading..." : "Upload New Avatar"}
+            {isUploading ? "Uploading…" : "Upload new avatar"}
           </label>
         </div>
 
-        {error && <p className="text-sm text-[var(--color-destructive)] font-bold">{error}</p>}
-        {success && <p className="text-sm text-[#16a34a] font-bold">{success}</p>}
+        {error && (
+          <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-[var(--color-destructive)] sm:justify-start">
+            <TriangleAlert className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+            {error}
+          </p>
+        )}
+        {success && (
+          <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-[#16a34a] sm:justify-start">
+            <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+            {success}
+          </p>
+        )}
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Users, Trophy, Clock } from "lucide-react";
+import { ArrowLeft, Coins, Crown, Gift, Users, Trophy, Clock } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getRoomById } from "@/lib/services/rooms.service";
 import { WinnerDisplay } from "@/components/drawing/WinnerDisplay";
@@ -21,9 +21,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { id } = await params;
   const supabase = await createClient();
   const room = await getRoomById(supabase, id).catch(() => null);
-  if (!room) return { title: "Room Not Found — Giveaway App" };
+  if (!room) return { title: "Room not found: Luke App" };
   return {
-    title: `${room.title} — Giveaway App`,
+    title: `${room.title}: Luke App`,
     description: room.description,
   };
 }
@@ -62,9 +62,9 @@ export default async function RoomDetailPage({ params }: PageProps) {
       {/* Back link */}
       <Link
         href="/rooms"
-        className="inline-flex items-center gap-1 font-display text-sm text-muted-foreground"
+        className="inline-flex min-h-[44px] items-center gap-1 font-display text-sm text-muted-foreground"
       >
-        <ArrowLeft className="h-4 w-4" strokeWidth={2.5} /> Browse
+        <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> Browse rooms
       </Link>
 
       {/* Room info card */}
@@ -73,13 +73,14 @@ export default async function RoomDetailPage({ params }: PageProps) {
           <span
             className={`brutal flex h-12 w-12 items-center justify-center rounded-xl font-display text-xl ${accentClass}`}
           >
-            🎁
+            <Gift className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
           </span>
           <div className="flex items-center gap-2">
             <StateBadge state={room.state} />
             {isHost && (
               <span className="brutal-press-sm inline-flex items-center gap-1 rounded-full bg-coin px-2.5 py-0.5 text-xs font-bold text-coin-foreground">
-                👑 Host
+                <Crown className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                Host
               </span>
             )}
           </div>
@@ -91,16 +92,17 @@ export default async function RoomDetailPage({ params }: PageProps) {
 
         {/* Meta badges */}
         <div className="mt-4 flex flex-wrap gap-2">
-          <span className="brutal flex items-center gap-1 rounded-lg bg-coin px-2.5 py-1 font-display text-sm text-coin-foreground">
-            🪙 {room.prize_pool > 0 ? `${room.prize_pool} credits prize pool` : "Free room"}
+          <span className="brutal flex items-center gap-1.5 rounded-lg bg-coin px-2.5 py-1 font-display text-sm text-coin-foreground">
+            <Coins className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+            {room.prize_pool > 0 ? `Prize pool: ${room.prize_pool} credits` : "Free room"}
           </span>
-          <MetaBadge icon={<Users className="h-4 w-4" strokeWidth={2.5} />} text={`${room.participant_count}`} />
+          <MetaBadge icon={<Users className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />} text={`${room.participant_count} participants`} />
           <MetaBadge
-            icon={<Trophy className="h-4 w-4" strokeWidth={2.5} />}
+            icon={<Trophy className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />}
             text={`${room.total_winners} winner${room.total_winners !== 1 ? "s" : ""}`}
           />
           <MetaBadge
-            icon={<Clock className="h-4 w-4" strokeWidth={2.5} />}
+            icon={<Clock className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />}
             text={formatDeadline(room.deadline)}
           />
         </div>
@@ -118,7 +120,10 @@ export default async function RoomDetailPage({ params }: PageProps) {
         <>
           {/* Winners */}
           <section className="mt-5">
-            <h2 className="font-display text-lg">🏆 Winners</h2>
+            <h2 className="flex items-center gap-2 font-display text-lg">
+              <Trophy className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
+              Winners
+            </h2>
             <WinnerDisplay
               room={{
                 id: room.id,

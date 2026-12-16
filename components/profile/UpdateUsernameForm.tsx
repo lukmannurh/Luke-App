@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
+import { CircleCheck, TriangleAlert } from "lucide-react";
 import { updateUsername } from "@/app/(dashboard)/profile/actions";
 
 export function UpdateUsernameForm({ currentUsername }: { currentUsername: string }) {
@@ -9,7 +10,7 @@ export function UpdateUsernameForm({ currentUsername }: { currentUsername: strin
   return (
     <div className="neo-card p-6 flex flex-col gap-4">
       <h2 className="text-xl font-black" style={{ fontFamily: "var(--font-display)" }}>
-        Update Username
+        Update username
       </h2>
       <form action={action} className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
@@ -28,7 +29,7 @@ export function UpdateUsernameForm({ currentUsername }: { currentUsername: strin
             defaultValue={currentUsername}
             minLength={3}
             disabled={isPending}
-            className="w-full px-3 py-3 text-sm font-medium border-3 border-[var(--color-border)] bg-[var(--color-background)] outline-none focus:ring-2 focus:ring-[var(--color-primary)] transition-shadow"
+            className="w-full px-3 py-3 text-base font-medium border-3 border-[var(--color-border)] bg-[var(--color-background)] outline-none focus:ring-2 focus:ring-[var(--color-primary)] transition-shadow"
             style={{
               boxShadow: "2px 2px 0px var(--color-border)",
               minHeight: "44px",
@@ -39,7 +40,7 @@ export function UpdateUsernameForm({ currentUsername }: { currentUsername: strin
         {state.error && (
           <div
             role="alert"
-            className="neo-card p-3 text-sm font-medium text-center"
+            className="neo-card flex items-center justify-center gap-2 p-3 text-sm font-medium text-center"
             style={{
               background: "#fef2f2",
               borderColor: "var(--color-destructive)",
@@ -47,14 +48,15 @@ export function UpdateUsernameForm({ currentUsername }: { currentUsername: strin
               boxShadow: "var(--shadow-neo-destructive)",
             }}
           >
-            ⚠️ {state.error}
+            <TriangleAlert className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+            {state.error}
           </div>
         )}
 
         {state.success && (
           <div
             role="alert"
-            className="neo-card p-3 text-sm font-medium text-center"
+            className="neo-card flex items-center justify-center gap-2 p-3 text-sm font-medium text-center"
             style={{
               background: "#f0fdf4",
               borderColor: "#16a34a",
@@ -62,7 +64,8 @@ export function UpdateUsernameForm({ currentUsername }: { currentUsername: strin
               boxShadow: "2px 2px 0px #16a34a",
             }}
           >
-            ✅ {state.success}
+            <CircleCheck className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+            {state.success}
           </div>
         )}
 
@@ -77,7 +80,7 @@ export function UpdateUsernameForm({ currentUsername }: { currentUsername: strin
               aria-hidden="true"
             />
           ) : null}
-          Update Username
+          Update username
         </button>
       </form>
     </div>
