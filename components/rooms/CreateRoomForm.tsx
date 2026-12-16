@@ -132,6 +132,7 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
         setSuccess(true);
         toast.success("Room created. Opening it now.");
         router.push(`/rooms/${json.id}`);
+        router.refresh();
       }
     } catch {
       const msg = "Network error. Please try again.";

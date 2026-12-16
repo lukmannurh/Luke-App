@@ -165,6 +165,10 @@ export function RoomDetailClient({
       if (res.ok) {
         toast.info("Deadline reached. The draw has started.");
         setCurrentView("drawing");
+      } else {
+        const data = await res.json().catch(() => null);
+        toast.error(data?.error?.message ?? "Draw could not start. Please try again.");
+        autoDrawTriggeredRef.current = false;
       }
     } catch {
       // Cron job or another tab may handle it — non-fatal
@@ -337,10 +341,10 @@ export function RoomDetailClient({
             <AlertDialogContent className="neo-card p-6 rounded-none">
               <AlertDialogHeader>
                 <AlertDialogTitle className="font-display font-black text-xl">
-                  Konfirmasi Nomor
+                  Confirm your number
                 </AlertDialogTitle>
                 <AlertDialogDescription className="text-sm font-medium" style={{ color: "var(--color-muted-foreground)" }}>
-                  Kunci nomor {pendingNumber}? Pilihan ini tidak dapat diubah.
+                  Lock in number {pendingNumber}? This choice cannot be changed.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter className="mt-6 gap-3">
@@ -357,7 +361,7 @@ export function RoomDetailClient({
                   }}
                   className="neo-btn neo-btn-primary w-full sm:w-auto m-0"
                 >
-                  Kunci Nomor
+                  Lock number
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>

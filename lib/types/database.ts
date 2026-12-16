@@ -216,6 +216,10 @@ export type Database = {
         Args: { p_user_id: string; p_amount: number; p_description: string };
         Returns: number;
       };
+      set_chat_reaction: {
+        Args: { p_message_id: string; p_emoji: string | null };
+        Returns: Record<string, string>;
+      };
     };
     CompositeTypes: Record<string, never>;
     Enums: {

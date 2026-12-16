@@ -24,6 +24,17 @@ async function setUsername(username: string): Promise<ProfileActionState> {
   }
 
   const admin = createAdminClient();
+  // Username uniqueness (case-insensitive). No DB unique index yet because
+  // legacy duplicates exist; enforce clearly at claim time.
+  const { data: taken } = await admin
+    .from("users")
+    .select("id")
+    .ilike("username", username)
+    .neq("id", user.id)
+    .limit(1);
+  if (taken && taken.length > 0) {
+    return { error: "Username already taken. Please choose another." };
+  }
   const { data: existing } = await admin
     .from("users")
     .select("id")

@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { randomUUID } from "crypto";
 
 // ---------------------------------------------------------------------------
 // Shared helper: upsert user profile in the `users` table.
@@ -164,27 +163,12 @@ export async function signInWithPassword(
 // Method C: Guest Login — auto-generated credentials, instant access
 // ---------------------------------------------------------------------------
 export async function loginAsGuest(): Promise<{ error: string | null }> {
-  const uuid = randomUUID();
-  const guestEmail = `guest-${uuid}@guest.giveawayapp.com`;
-  // UUID + suffix → 40+ character cryptographically random password
-  const guestPassword = `${randomUUID()}-Gst!`;
-
-  const adminAuth = createAdminClient().auth;
-  const { error: createError } = await adminAuth.admin.createUser({
-    email: guestEmail,
-    password: guestPassword,
-    email_confirm: true,
-    user_metadata: { full_name: "Guest", is_guest: true },
-  });
-
-  if (createError) {
-    return { error: `Guest creation failed: ${createError.message}` };
-  }
-
+  // True anonymous sign-in: no fake email address, so Supabase never sends
+  // a confirmation email that bounces (guest.giveawayapp.com is not a real
+  // mailbox and bounced mail risks the project's email sending).
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: guestEmail,
-    password: guestPassword,
+  const { data, error } = await supabase.auth.signInAnonymously({
+    options: { data: { full_name: "Guest", is_guest: true } },
   });
 
   if (error) {
@@ -193,7 +177,8 @@ export async function loginAsGuest(): Promise<{ error: string | null }> {
 
   const user = data.user;
   if (user) {
-    await upsertProfile(user.id, user.email!, "Guest", null);
+    // Internal placeholder only in the profile table; never an auth email.
+    await upsertProfile(user.id, `guest-${user.id}@guest.giveawayapp.com`, "Guest", null);
   }
 
   revalidatePath("/", "layout");
