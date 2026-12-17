@@ -152,11 +152,17 @@ export async function loginAsGuest(redirectTo?: string): Promise<{ error: string
   // True anonymous sign-in: no fake email address, so Supabase never sends
   // a confirmation email that bounces (guest.giveawayapp.com is not a real
   // mailbox and bounced mail risks the project's email sending).
+  const supabase = await createClient();
+  // Two tabs opening a share link at once: the second tab must reuse the
+  // session the first one created, not mint another anonymous account.
+  const { data: { user: existing } } = await supabase.auth.getUser();
+  if (existing) {
+    redirect(redirectTo && /^\/(rooms|room)\//.test(redirectTo) ? redirectTo : "/");
+  }
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   if (!guestSignupLimiter.check(`guest:${ip}`).allowed) {
     return { error: "Too many guest accounts from this network. Try again later." };
   }
-  const supabase = await createClient();
   const { data, error } = await supabase.auth.signInAnonymously({
     options: { data: { full_name: "Guest", is_guest: true } },
   });
