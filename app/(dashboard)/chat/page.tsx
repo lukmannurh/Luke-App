@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Send, Reply, X, SmilePlus, ArrowDown, Globe } from "lucide-react";
+import { Send, X, ArrowDown, Globe } from "lucide-react";
 import { toast } from "sonner";
 import { LocalTime } from "@/components/shared/LocalTime";
 import { useTranslation } from "@/components/i18n/LanguageContext";
@@ -62,7 +62,9 @@ export default function GlobalChatPage() {
   const handlePointerDown = (msgId: string, e: React.PointerEvent) => {
     pressStart.current = { x: e.clientX, y: e.clientY };
     if (longPressTimer.current) clearTimeout(longPressTimer.current);
+    longPressedRef.current = false;
     longPressTimer.current = setTimeout(() => {
+      longPressedRef.current = true;
       setActivePopoverMsgId(msgId);
     }, 400);
   };
@@ -77,6 +79,7 @@ export default function GlobalChatPage() {
   const handlePointerUpOrLeave = () => {
     if (longPressTimer.current) clearTimeout(longPressTimer.current);
   };
+  const longPressedRef = useRef(false);
 
   const handleScroll = () => {
     if (!scrollRef.current) return;
@@ -216,7 +219,7 @@ export default function GlobalChatPage() {
       setMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, reactions: data as Record<string, string> } : m)));
     }
     if (error) {
-      toast.error("Reaction failed. It may need the latest database migration.");
+      toast.error("Reaction failed. Try again.");
       setMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, reactions: currentReactions } : m)));
     }
   }
@@ -228,11 +231,11 @@ export default function GlobalChatPage() {
   }
 
   return (
-    <div className="flex flex-col w-full h-[calc(100dvh-11.5rem-env(safe-area-inset-bottom,0px))] min-h-[320px] relative bg-background -mx-2 px-2 sm:-mx-4 sm:px-4">
+    <div className="relative left-1/2 flex h-[calc(100dvh-11.5rem-env(safe-area-inset-bottom,0px))] min-h-[320px] w-screen max-w-3xl -translate-x-1/2 flex-col bg-background">
       {/* Header */}
-      <div className="brutal shrink-0 bg-card p-3 sm:p-4 border-b-[3px] border-border z-10 sticky top-0 -mx-2 px-2 sm:-mx-4 sm:px-4">
-        <h1 className="flex items-center gap-2 font-display font-black text-xl sm:text-2xl leading-tight">
-          <Globe className="h-6 w-6 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+      <div className="z-10 shrink-0 border-b-[3px] border-border bg-card px-3 py-2 sm:px-4">
+        <h1 className="flex items-center gap-2 font-display font-black text-lg leading-tight">
+          <Globe className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
           {t("chatTitle")}
         </h1>
         <p className="text-xs font-bold text-muted-foreground mt-0.5 sm:mt-1">
@@ -244,7 +247,7 @@ export default function GlobalChatPage() {
       <div 
         ref={scrollRef} 
         onScroll={handleScroll}
-        className="flex-1 min-h-0 overflow-y-auto py-4 space-y-5 pb-4 scroll-smooth -mx-2 px-2 sm:-mx-4 sm:px-4"
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto scroll-smooth px-2 py-3 sm:px-4"
       >
         {isLoading ? (
           <div className="text-center font-bold text-muted-foreground mt-10 animate-pulse">{t("chatLoading")}</div>
@@ -285,91 +288,38 @@ export default function GlobalChatPage() {
                       {msg.users?.username || "Unknown"}
                     </span>
                   )}
-                  
-                  {parentMsg && (
-                    <div className="text-[10px] bg-black/5 dark:bg-white/10 px-2 py-1 rounded-md mb-1 w-full truncate border-l-2 border-black/20 font-medium">
-                      {t("chatReplyingTo")} <span className="font-bold">{parentMsg.users?.username}</span>: {parentMsg.message}
+
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Message actions"
+                    onClick={() => { if (!longPressedRef.current) setActivePopoverMsgId(activePopoverMsgId === msg.id ? null : msg.id); longPressedRef.current = false; }}
+                    onKeyDown={(e) => { if (e.key === "Enter") setActivePopoverMsgId(activePopoverMsgId === msg.id ? null : msg.id); }}
+                    onPointerDown={(e) => handlePointerDown(msg.id, e)}
+                    onPointerMove={handlePointerMove}
+                    onPointerCancel={handlePointerUpOrLeave}
+                    onPointerUp={handlePointerUpOrLeave}
+                    onPointerLeave={handlePointerUpOrLeave}
+                    onContextMenu={(e) => { if (window.matchMedia("(max-width: 768px)").matches) e.preventDefault(); }}
+                    className={`brutal cursor-pointer select-none px-3 py-2 text-sm font-medium ${isMe ? "rounded-2xl rounded-tr-sm bg-lime text-lime-foreground" : "rounded-2xl rounded-tl-sm bg-white text-zinc-900"}`}
+                    style={{ wordBreak: "break-word" }}
+                  >
+                    {parentMsg && (
+                      <div className="mb-1.5 truncate rounded-md border-l-[3px] border-black/40 bg-black/10 px-2 py-1 text-[11px] font-medium">
+                        <span className="font-bold">{parentMsg.users?.username}</span>: {parentMsg.message}
+                      </div>
+                    )}
+                    <LinkifiedText text={msg.message} />
+                  </div>
+                  {activePopoverMsgId === msg.id && currentUserId && (
+                    <div className={`mt-1.5 flex flex-wrap items-center gap-1 rounded-xl border-2 border-black bg-white p-1 text-zinc-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] ${isMe ? "justify-end" : "justify-start"}`}>
+                      {EMOJIS.map((emoji) => (
+                        <button key={emoji} onClick={() => toggleReaction(msg.id, msg.reactions || null, emoji)} aria-label={`React with ${emoji}`} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-lg hover:bg-zinc-200">{emoji}</button>
+                      ))}
+                      <button onClick={() => { setReplyingTo(msg); setActivePopoverMsgId(null); }} className="min-h-[44px] rounded-lg px-3 text-sm font-bold hover:bg-zinc-200">{t("chatReply")}</button>
+                      <button onClick={() => handleCopy(msg.message)} className="min-h-[44px] rounded-lg px-3 text-sm font-bold hover:bg-zinc-200">{t("chatCopy")}</button>
                     </div>
                   )}
-
-                  <div className="relative group flex items-center gap-2">
-                    {isMe && (
-                      <div className="opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
-                        <button onClick={() => setReplyingTo(msg)} className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800" aria-label="Reply">
-                          <Reply className="w-5 h-5 text-muted-foreground" />
-                        </button>
-                      </div>
-                    )}
-                    <div
-                      onPointerDown={(e) => handlePointerDown(msg.id, e)}
-                      onPointerMove={handlePointerMove}
-                      onPointerCancel={handlePointerUpOrLeave}
-                      onPointerUp={handlePointerUpOrLeave}
-                      onPointerLeave={handlePointerUpOrLeave}
-                      onContextMenu={(e) => {
-                        // Prevent native context menu on long press on mobile
-                        if (window.matchMedia("(max-width: 768px)").matches) {
-                          e.preventDefault();
-                        }
-                      }}
-                      className={`brutal px-3 py-2 text-sm font-medium relative select-none ${
-                        isMe ? "bg-lime text-lime-foreground rounded-2xl rounded-tr-sm" : "bg-white text-zinc-900 rounded-2xl rounded-tl-sm dark:text-zinc-900"
-                      }`}
-                      style={{ wordBreak: "break-word" }}
-                    >
-                      <LinkifiedText text={msg.message} />
-                      
-                      {/* Reactions Popover Button attached to bubble */}
-                      {currentUserId && (
-                        <button 
-                          onClick={() => setActivePopoverMsgId(activePopoverMsgId === msg.id ? null : msg.id)}
-                          aria-label="React to message"
-                          className={`absolute -bottom-3 ${isMe ? "-left-3" : "-right-3"} min-w-[44px] min-h-[44px] bg-white border border-black rounded-full flex items-center justify-center shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] opacity-70 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity z-10`}
-                        >
-                          <SmilePlus className="w-4 h-4 text-zinc-700" />
-                        </button>
-                      )}
-
-                      {/* Unified Popover Menu */}
-                      {activePopoverMsgId === msg.id && (
-                        <div className={`absolute -bottom-24 ${isMe ? "right-0 origin-top-right mx-2" : "left-0 origin-top-left mx-2"} bg-white border-2 border-black rounded-lg shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] p-2 flex flex-col gap-2 z-50 w-40 animate-in fade-in zoom-in duration-200`}>
-                          <div className="flex justify-between px-1">
-                            {EMOJIS.map((emoji) => (
-                              <button
-                                key={emoji}
-                                onClick={(e) => { e.stopPropagation(); toggleReaction(msg.id, msg.reactions || null, emoji); }}
-                                aria-label={`React with ${emoji}`}
-                                className="hover:bg-zinc-200 rounded min-w-[44px] min-h-[44px] text-lg transition-transform hover:scale-125"
-                              >
-                                {emoji}
-                              </button>
-                            ))}
-                          </div>
-                          <div className="h-[2px] w-full bg-border" />
-                          <button
-                            onClick={(e) => { e.stopPropagation(); setReplyingTo(msg); setActivePopoverMsgId(null); }}
-                            className="flex min-h-[44px] items-center gap-2 text-sm font-bold text-left px-2 py-1.5 hover:bg-zinc-100 rounded-md transition-colors"
-                          >
-                            {t("chatReply")}
-                          </button>
-                          <button
-                            onClick={(e) => { e.stopPropagation(); handleCopy(msg.message); }}
-                            className="flex min-h-[44px] items-center gap-2 text-sm font-bold text-left px-2 py-1.5 hover:bg-zinc-100 rounded-md transition-colors"
-                          >
-                            {t("chatCopy")}
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                    {!isMe && (
-                      <div className="opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
-                        <button onClick={() => setReplyingTo(msg)} className="p-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-800" aria-label="Reply">
-                          <Reply className="w-5 h-5 text-muted-foreground" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
                   <div className="flex items-center gap-2 mt-1">
                     <span className="text-[11px] font-bold text-muted-foreground">
                       <LocalTime iso={msg.created_at} format="timestamp" />
@@ -410,8 +360,8 @@ export default function GlobalChatPage() {
       )}
 
       {/* Input */}
-      <div className="sticky bottom-0 left-0 right-0 bg-background border-t-[3px] border-border z-20 -mx-2 px-2 sm:-mx-4 sm:px-4 pb-safe">
-        <div className="mb-3 px-3 pt-2">
+      <div className="sticky bottom-0 left-0 right-0 z-20 border-t-[3px] border-border bg-background pb-safe">
+        <div className="px-2 pt-2 sm:px-3">
           {replyingTo && (
             <div className="flex items-center justify-between bg-muted border-b border-border p-2 text-xs font-semibold text-foreground">
               <span>{t("chatReplyingTo")} {replyingTo.users?.username}</span>
@@ -420,7 +370,7 @@ export default function GlobalChatPage() {
               </button>
             </div>
           )}
-          <form onSubmit={handleSend} className="flex gap-2 p-2">
+          <form onSubmit={handleSend} className="flex gap-2 pb-2">
             <input
               type="text"
               value={newMessage}

@@ -10,7 +10,7 @@ import { Suspense } from "react";
 export const metadata: Metadata = {
   title: "Rooms: Luke App",
   description:
-    "Browse active community giveaway rooms, join one and pick your lucky number before the deadline.",
+    "Join a room and pick your number before the deadline.",
 };
 
 export const dynamic = "force-dynamic";
@@ -35,7 +35,7 @@ export default function RoomsPage() {
           Community Giveaways
         </span>
         <h1 className="mt-3 font-display text-2xl leading-tight tracking-tight">
-          Pick your lucky number. Win prizes.
+          Pick your number.
         </h1>
         <p className="mt-1 text-sm font-medium">Fair draws, every single time.</p>
         <Link

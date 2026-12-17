@@ -8,7 +8,7 @@ import { ArrowLeft, Gift, TriangleAlert } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Sign up: Luke App",
-  description: "Create an account to join and host fair, transparent giveaways.",
+  description: "Create an account to join and host giveaways.",
   robots: "noindex",
 };
 
