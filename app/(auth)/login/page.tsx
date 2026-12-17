@@ -18,12 +18,16 @@ interface LoginPageProps {
   searchParams: Promise<{ redirectedFrom?: string; error?: string }>;
 }
 
+function safeNext(p?: string): string {
+  return p && p.startsWith("/") && !p.startsWith("//") && !p.includes("\\") ? p : "/rooms";
+}
+
 export default async function LoginPage({ searchParams }: LoginPageProps) {
   const supabase = await createClient();
   const params = await searchParams;
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (user) redirect(params.redirectedFrom ?? "/rooms");
+  if (user) redirect(safeNext(params.redirectedFrom));
 
   const errorMessages: Record<string, string> = {
     no_code: "The sign-in link was invalid. Please try again.",
@@ -77,7 +81,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           )}
 
           {/* Google OAuth */}
-          <LoginButton redirectTo={params.redirectedFrom ?? "/rooms"} />
+          <LoginButton redirectTo={safeNext(params.redirectedFrom)} />
 
 
 
@@ -89,7 +93,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           </div>
 
           {/* Email */}
-          <EmailAuthForm redirectTo={params.redirectedFrom ?? "/rooms"} mode="signin" />
+          <EmailAuthForm redirectTo={safeNext(params.redirectedFrom)} mode="signin" />
 
           <p className="text-center text-sm font-bold">
             Don&apos;t have an account?{" "}

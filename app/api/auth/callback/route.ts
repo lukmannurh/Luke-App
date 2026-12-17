@@ -91,6 +91,7 @@ export async function GET(request: NextRequest) {
   }
 
   // Redirect to the intended page or home
-  const redirectTo = next.startsWith("/") ? `${origin}${next}` : origin;
+  const safe = next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/rooms";
+  const redirectTo = `${origin}${safe}`;
   return NextResponse.redirect(redirectTo);
 }
