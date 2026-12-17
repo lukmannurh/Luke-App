@@ -17,22 +17,27 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   const supabase = await createClient();
-  const { data: { session } } = await supabase.auth.getSession();
-  
-  let isAdmin = false;
-  let isGuest = false;
-  let username = null;
+  // Verified user, never getSession(): a stale cookie session must not
+  // trigger the username gate for a visitor who is not authenticated.
+  const { data: { user } } = await supabase.auth.getUser();
 
-  if (session?.user) {
-    isGuest = session.user.is_anonymous === true || session.user.user_metadata?.is_guest === true;
-    const { data, error: profileError } = await supabase.from('users').select('role, username').eq('id', session.user.id).maybeSingle();
-    const profile = data as { role: string, username: string } | null;
+  let isAdmin = false;
+  let needsUsername = false;
+
+  if (user) {
+    const { data, error: profileError } = await supabase.from('users').select('role, username').eq('id', user.id).maybeSingle();
+    const profile = data as { role: string, username: string | null } | null;
     isAdmin = profile?.role === 'admin';
-    username = profileError ? "__profile_unknown__" : profile?.username || null;
+    const username = profile?.username ?? null;
+    needsUsername =
+      !profileError &&
+      (!username ||
+        username.toLowerCase().includes("guest") ||
+        username.toLowerCase().includes("anonymous"));
   }
   return (
     <div className="flex min-h-dvh flex-col bg-background w-full max-w-full overflow-x-hidden relative">
-      <GuestOnboardingModal isGuest={isGuest} username={username} />
+      {user ? <GuestOnboardingModal needsUsername={needsUsername} /> : null}
       <Header />
       <main
         id="main-content"
