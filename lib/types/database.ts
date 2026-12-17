@@ -54,6 +54,7 @@ export type Database = {
           deadline: string;
           total_winners: number;
           prize_pool: number;
+          share_code: string;
           state: "active" | "drawing" | "finished";
           created_at: string;
           drawing_algorithm: string | null;
@@ -102,6 +103,8 @@ export type Database = {
           user_id: string;
           selected_number: number;
           joined_at: string;
+          device_hash: string | null;
+          ip_hash: string | null;
         };
         Insert: {
           id?: string;
@@ -109,6 +112,8 @@ export type Database = {
           user_id: string;
           selected_number: number;
           joined_at?: string;
+          device_hash?: string | null;
+          ip_hash?: string | null;
         };
         Update: Record<string, never>;
         Relationships: [
@@ -211,6 +216,18 @@ export type Database = {
             referencedColumns: ["id"];
           },
         ];
+      };
+      ewallet_bindings: {
+        Row: { number_hash: string; user_id: string; last_win_at: string | null; created_at: string };
+        Insert: { number_hash: string; user_id: string; last_win_at?: string | null; created_at?: string };
+        Update: { user_id?: string; last_win_at?: string | null };
+        Relationships: [];
+      };
+      prize_claims: {
+        Row: { id: string; room_id: string; winner_user_id: string; ewallet_type: string; ewallet_number: string; number_hash: string; owner_name: string; status: string; claimed_at: string; sent_at: string | null };
+        Insert: { id?: string; room_id: string; winner_user_id: string; ewallet_type: string; ewallet_number: string; number_hash: string; owner_name: string; status?: string; claimed_at?: string; sent_at?: string | null };
+        Update: { status?: string; sent_at?: string | null };
+        Relationships: [];
       };
     };
     Views: Record<string, never>;

@@ -9,6 +9,7 @@ import {
   validationError,
 } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
+import { createHash } from "crypto";
 
 interface RouteParams {
   params: Promise<{ id: string }>;
@@ -53,11 +54,17 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       });
     }
 
+    const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    const hash = (v: string) => createHash("sha256").update("luke:" + v).digest("hex");
+    // Admin client: direct participant inserts are revoked (migration 016)
+    // so the device check cannot be bypassed via the user API.
     const participant = await joinRoom(
-      supabase,
+      createAdminClient() as never,
       roomId,
       user.id,
-      parsed.data.selectedNumber
+      parsed.data.selectedNumber,
+      hash(parsed.data.deviceFingerprint),
+      hash(ip)
     );
 
     // Immediate participant count broadcast

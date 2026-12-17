@@ -88,6 +88,7 @@ export const joinRoomSchema = z.object({
   selectedNumber: z
     .number({ message: "Please select a valid number" })
     .int("Must be a whole number"),
+  deviceFingerprint: z.string().min(16).max(128),
 });
 
 export type JoinRoomInput = z.infer<typeof joinRoomSchema>;

@@ -44,7 +44,9 @@ export async function joinRoom(
   supabase: SupabaseDB,
   roomId: string,
   userId: string,
-  selectedNumber: number
+  selectedNumber: number,
+  deviceHash?: string,
+  ipHash?: string
 ): Promise<Participant> {
   // Step 1: Fetch the room
   const { data: room, error: roomError } = await supabase
@@ -107,7 +109,9 @@ export async function joinRoom(
       room_id: roomId,
       user_id: userId,
       selected_number: selectedNumber,
-    })
+      device_hash: deviceHash ?? null,
+      ip_hash: ipHash ?? null,
+    } as never)
     .select()
     .single();
 
@@ -115,6 +119,11 @@ export async function joinRoom(
     if (isUniqueConstraintError(insertError)) {
       // Determine which constraint was violated
       const detail = insertError.details ?? "";
+      if (detail.includes("device_hash") || insertError.message?.includes("participants_room_device_key")) {
+        throw conflictError(
+          "This device already has a participant in this room. One device, one entry."
+        );
+      }
       if (detail.includes("selected_number") || detail.includes("room_id, selected_number")) {
         throw conflictError(
           `Number ${selectedNumber} has just been taken by someone else. Please choose a different number.`

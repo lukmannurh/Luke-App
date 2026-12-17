@@ -34,6 +34,7 @@ export interface Room {
   deadline: string;
   total_winners: number;
   prize_pool: number;
+  share_code?: string;
   state: RoomState;
   created_at: string;
   // Drawing metadata (null until drawing executes)

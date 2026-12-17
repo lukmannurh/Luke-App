@@ -64,6 +64,7 @@ export async function proxy(request: NextRequest) {
     pathname === "/" ||         // Landing page — always public
     pathname === "/login" ||
     pathname === "/register" ||
+    pathname.startsWith("/room/") ||
     pathname === "/manifest.webmanifest" ||
     pathname === "/manifest.json" ||
     pathname === "/sw.js" ||

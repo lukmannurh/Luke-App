@@ -1,0 +1,18 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { loginAsGuest } from "@/app/(auth)/login/actions";
+export function AutoGuest({ roomId, title }: { roomId: string; title: string }) {
+  const [error, setError] = useState("");
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return; started.current = true;
+    loginAsGuest(`/rooms/${roomId}`).then((r) => { if (r?.error) setError(r.error); }).catch(() => {});
+  }, [roomId]);
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center px-4 text-center">
+      <h1 className="font-display text-2xl">{title}</h1>
+      <p className="mt-3 text-sm font-medium">{error || "Joining as guest… you will pick a username next."}</p>
+      {error && <a className="mt-4 font-bold underline" href="/login">Sign in instead</a>}
+    </main>
+  );
+}

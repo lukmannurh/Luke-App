@@ -148,7 +148,7 @@ export async function signInWithPassword(
 // ---------------------------------------------------------------------------
 // Method C: Guest Login — auto-generated credentials, instant access
 // ---------------------------------------------------------------------------
-export async function loginAsGuest(): Promise<{ error: string | null }> {
+export async function loginAsGuest(redirectTo?: string): Promise<{ error: string | null }> {
   // True anonymous sign-in: no fake email address, so Supabase never sends
   // a confirmation email that bounces (guest.giveawayapp.com is not a real
   // mailbox and bounced mail risks the project's email sending).
@@ -172,5 +172,5 @@ export async function loginAsGuest(): Promise<{ error: string | null }> {
   }
 
   revalidatePath("/", "layout");
-  redirect("/");
+  redirect(redirectTo && /^\/(rooms|room)\//.test(redirectTo) ? redirectTo : "/");
 }

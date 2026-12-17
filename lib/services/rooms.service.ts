@@ -165,6 +165,7 @@ export async function getRooms(
     state: row.state as RoomState,
     created_at: row.created_at,
     prize_pool: row.prize_pool ?? 0,
+    share_code: (row as {share_code?: string}).share_code,
     participant_count: row.participants?.[0]?.count ?? 0,
   }));
 
@@ -239,6 +240,7 @@ export async function getRoomById(
     deadline: row.deadline,
     total_winners: row.total_winners,
     prize_pool: row.prize_pool ?? 0,
+    share_code: (row as {share_code?: string}).share_code,
     state: row.state as RoomState,
     created_at: row.created_at,
     drawing_algorithm: row.drawing_algorithm ?? null,

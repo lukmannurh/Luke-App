@@ -1,3 +1,6 @@
+"use client";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import Image from "next/image";
 import { Users } from "lucide-react";
 import type { ParticipantWithUser } from "@/lib/types";
@@ -5,6 +8,10 @@ import type { ParticipantWithUser } from "@/lib/types";
 interface ParticipantListProps {
   participants: ParticipantWithUser[];
   currentUserId?: string;
+  /** Host-only: participant id -> warning labels (shared device/IP). */
+  flags?: Record<string, string[]>;
+  roomId?: string;
+  isHost?: boolean;
   /** Optional max to show before collapsing — defaults to showing all */
   maxVisible?: number;
 }
@@ -18,7 +25,16 @@ export function ParticipantList({
   participants,
   currentUserId,
   maxVisible,
+  flags,
+  roomId,
+  isHost,
 }: ParticipantListProps) {
+  const router = useRouter();
+  async function kick(pid: string) {
+    const r = await fetch(`/api/rooms/${roomId}/participants/${pid}`, { method: "DELETE" });
+    if (!r.ok) { toast.error("Could not remove participant."); return; }
+    toast.success("Participant removed."); router.refresh();
+  }
   const visible = maxVisible ? participants.slice(0, maxVisible) : participants;
   const hidden = participants.length - visible.length;
 
@@ -101,6 +117,12 @@ export function ParticipantList({
                 )}
               </span>
 
+              {flags?.[p.id]?.map((f) => (
+                <span key={f} className="neo-badge text-xs font-bold" style={{ background: "#fecaca" }} title="Host-only signal">{f}</span>
+              ))}
+              {isHost && roomId && (
+                <button type="button" onClick={() => kick(p.id)} className="brutal-press-sm rounded-lg bg-pink px-2 py-1 text-xs font-bold" aria-label={`Remove ${p.user.username}`}>Remove</button>
+              )}
               {/* Selected number badge */}
               <span
                 className="neo-badge neo-badge-muted tabular-nums text-xs flex-shrink-0"

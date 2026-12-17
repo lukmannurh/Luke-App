@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import { Check, Clock, Dices, Users } from "lucide-react";
 import { NumberSelector } from "@/components/participants/NumberSelector";
+import { deviceFingerprint } from "@/lib/device-fingerprint";
 import { ParticipantList } from "@/components/participants/ParticipantList";
 import { CountdownTimer } from "@/components/drawing/CountdownTimer";
 import { ForceDrawButton } from "@/components/drawing/ForceDrawButton";
@@ -42,6 +43,7 @@ interface RoomDetailClientProps {
   room: RoomDetail;
   currentUserId: string;
   takenNumbers: number[];
+  flags?: Record<string, string[]>;
 }
 
 interface TabSyncMessage {
@@ -64,6 +66,7 @@ export function RoomDetailClient({
   room,
   currentUserId,
   takenNumbers: initialTakenNumbers,
+  flags,
 }: RoomDetailClientProps) {
   const router = useRouter();
 
@@ -185,7 +188,7 @@ export function RoomDetailClient({
       const res = await fetch(`/api/rooms/${room.id}/join`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ selectedNumber }),
+        body: JSON.stringify({ selectedNumber, deviceFingerprint: await deviceFingerprint() }),
       });
 
       const data = await res.json();
@@ -381,6 +384,7 @@ export function RoomDetailClient({
           participants={room.participants}
           currentUserId={currentUserId}
           maxVisible={20}
+          flags={flags} roomId={room.id} isHost={currentUserId === room.host_id}
         />
       </section>
     </div>

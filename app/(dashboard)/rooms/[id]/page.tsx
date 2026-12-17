@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Coins, Crown, Gift, Users, Trophy, Clock } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { ShareRoomButton } from "@/components/rooms/ShareRoomButton";
+import { PrizeClaim } from "@/components/rooms/PrizeClaim";
 import { getRoomById } from "@/lib/services/rooms.service";
 import { WinnerDisplay } from "@/components/drawing/WinnerDisplay";
 import { ParticipantList } from "@/components/participants/ParticipantList";
@@ -46,6 +48,21 @@ export default async function RoomDetailPage({ params }: PageProps) {
 
   const currentUserId = authResult.data.user?.id ?? "";
   const isHost = currentUserId === room.host_id;
+  // Host-only dupe signals from device/IP hashes.
+  let flags: Record<string, string[]> | undefined;
+  if (isHost) {
+    const admin = createAdminClient();
+    const { data: rows } = await admin.from("participants").select("id,device_hash,ip_hash").eq("room_id", room.id);
+    const count = (k: "device_hash" | "ip_hash") => { const m = new Map<string, number>(); (rows ?? []).forEach((r) => { if (r[k]) m.set(r[k], (m.get(r[k]) ?? 0) + 1); }); return m; };
+    const dc = count("device_hash"), ic = count("ip_hash");
+    flags = {};
+    (rows ?? []).forEach((r) => {
+      const f: string[] = [];
+      if (r.device_hash && (dc.get(r.device_hash) ?? 0) > 1) f.push("same device");
+      if (r.ip_hash && (ic.get(r.ip_hash) ?? 0) > 1) f.push("same network");
+      if (f.length) flags![r.id] = f;
+    });
+  }
   const takenNumbers = room.participants.map((p) => p.selected_number);
 
   // Accent colour from room id
@@ -107,6 +124,9 @@ export default async function RoomDetailPage({ params }: PageProps) {
           />
         </div>
 
+        {isHost && room.share_code && (
+          <div className="mt-4"><ShareRoomButton shareCode={room.share_code} /></div>
+        )}
         {/* Host delete action */}
         {isHost && room.state === "active" && (
           <div className="mt-4">
@@ -150,7 +170,9 @@ export default async function RoomDetailPage({ params }: PageProps) {
               <ParticipantList
                 participants={room.participants}
                 currentUserId={currentUserId}
+                flags={flags} roomId={room.id} isHost={isHost}
               />
+              <PrizeClaim roomId={room.id} isHost={isHost} isWinner={room.winners.some((w) => w.user_id === currentUserId)} />
             </div>
           </section>
         </>
@@ -160,6 +182,7 @@ export default async function RoomDetailPage({ params }: PageProps) {
           room={room}
           currentUserId={currentUserId}
           takenNumbers={takenNumbers}
+          flags={flags}
         />
       )}
     </>
