@@ -171,7 +171,13 @@ async function broadcastDrawingEvents(
  * 
  * @param supabaseAdmin - The admin/service-role client
  */
+let lastSweepAt = 0;
 export async function resolveExpiredRooms(supabaseAdmin: SupabaseDB): Promise<void> {
+  // Page renders used to sweep on every load (extra US -> Singapore query).
+  // Once per 30s per instance is enough; cron and the room page still
+  // resolve a specific room exactly at its deadline.
+  if (Date.now() - lastSweepAt < 30_000) return;
+  lastSweepAt = Date.now();
   try {
     const { data: expiredRoomsRaw, error } = await supabaseAdmin
       .from("rooms")

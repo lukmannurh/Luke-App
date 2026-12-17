@@ -222,17 +222,42 @@ export default function GlobalChatPage() {
     setReplyingTo(null);
     if (inputRef.current) inputRef.current.style.height = "auto";
 
-    const { error } = await supabase
+    // Optimistic: show instantly, swap in the real row, roll back on error.
+    const tempId = `temp-${Date.now()}`;
+    const mine = [...messages].reverse().find((m) => m.user_id === currentUserId);
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: tempId,
+        user_id: currentUserId,
+        message: msgText,
+        created_at: new Date().toISOString(),
+        parent_id: parentId,
+        reactions: null,
+        users: mine?.users ?? null,
+      },
+    ]);
+
+    const { data: inserted, error } = await supabase
       .from("global_chat")
       .insert({
         user_id: currentUserId,
         message: msgText,
         parent_id: parentId
-      });
+      })
+      .select("id, user_id, message, created_at, parent_id, reactions")
+      .single();
 
-    if (error) {
+    if (error || !inserted) {
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
       toast.error("Failed to send message.");
       setNewMessage(msgText);
+    } else {
+      setMessages((prev) => {
+        const withoutTemp = prev.filter((m) => m.id !== tempId);
+        if (withoutTemp.find((m) => m.id === inserted.id)) return withoutTemp;
+        return [...withoutTemp, { ...(inserted as ChatMessage), users: mine?.users ?? null }];
+      });
     }
   }
 

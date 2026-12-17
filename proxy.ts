@@ -13,6 +13,23 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  const { pathname } = request.nextUrl;
+  const hasSessionCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
+  const alwaysPublic =
+    pathname === "/manifest.webmanifest" ||
+    pathname === "/manifest.json" ||
+    pathname === "/sw.js" ||
+    pathname.startsWith("/api/cron") ||
+    pathname.startsWith("/_next") ||
+    pathname.startsWith("/favicon");
+  // No session cookie on a public page: nothing to refresh or verify.
+  // Saves a US -> Singapore Auth round trip for every signed-out visit.
+  if (alwaysPublic || (!hasSessionCookie && ["/", "/login", "/register"].includes(pathname))) {
+    return NextResponse.next();
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -41,8 +58,6 @@ export async function proxy(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  const { pathname } = request.nextUrl;
 
   // Define public routes — everything else requires auth
   const isPublicRoute =

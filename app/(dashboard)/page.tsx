@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Plus } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { getVerifiedUser } from "@/lib/supabase/request";
 import { Hero } from "@/components/landing/Hero";
 import { BentoFeatures } from "@/components/landing/BentoFeatures";
 
@@ -19,10 +19,7 @@ export const dynamic = "force-dynamic";
  * This is deliberately NOT protected by middleware so anyone can see it.
  */
 export default async function HomePage() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getVerifiedUser();
 
   // Authenticated users go straight to the room browser
   if (user) {

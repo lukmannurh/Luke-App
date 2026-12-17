@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { getVerifiedUser } from "@/lib/supabase/request";
 import { UpdateUsernameForm } from "@/components/profile/UpdateUsernameForm";
 import { UpdatePasswordForm } from "@/components/profile/UpdatePasswordForm";
 import { AvatarUpload } from "@/components/profile/AvatarUpload";
@@ -19,7 +20,7 @@ export const dynamic = "force-dynamic";
 
 export default async function ProfilePage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getVerifiedUser();
   if (!user) redirect("/login");
 
   // Fetch all user data in parallel

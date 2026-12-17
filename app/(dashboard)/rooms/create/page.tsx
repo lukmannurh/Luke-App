@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, Coins, Gift } from "lucide-react";
 import { CreateRoomForm } from "@/components/rooms/CreateRoomForm";
 import { createClient } from "@/lib/supabase/server";
+import { getVerifiedUser } from "@/lib/supabase/request";
 import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
@@ -17,7 +18,7 @@ export const dynamic = "force-dynamic";
  */
 export default async function CreateRoomPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await getVerifiedUser();
   if (!user) redirect("/login");
 
   const { data: profileData } = await supabase

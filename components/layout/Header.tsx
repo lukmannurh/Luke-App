@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { createClient } from "@/lib/supabase/server";
-import type { User } from "@/lib/types";
+import { getMyProfile } from "@/lib/supabase/request";
 import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
 import { UserMenu } from "@/components/auth/UserMenu";
 import { cookies } from "next/headers";
@@ -18,20 +17,7 @@ export async function Header() {
   const language = (localeCookie?.value === "id" ? "id" : "en") as Language;
   const t = (key: keyof typeof dictionaries.en) => dictionaries[language][key] || dictionaries.en[key] || key;
 
-  const supabase = await createClient();
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-
-  let profile: User | null = null;
-  if (session?.user) {
-    const { data } = await supabase
-      .from("users")
-      .select("id, username, avatar_url, created_at, credits, role")
-      .eq("id", session.user.id)
-      .single();
-    profile = data as User | null;
-  }
+  const profile = await getMyProfile();
 
   return (
     <header className="fixed top-0 left-0 right-0 w-full z-50 border-b-[3px] border-border bg-background">

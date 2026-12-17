@@ -1,7 +1,7 @@
 import { Header } from "@/components/layout/Header";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { GuestOnboardingModal } from "@/components/profile/GuestOnboardingModal";
-import { createClient } from "@/lib/supabase/server";
+import { getMyProfile, getVerifiedUser } from "@/lib/supabase/request";
 
 // Layout fetches user profile via Supabase cookies — must be dynamic
 export const dynamic = "force-dynamic";
@@ -16,25 +16,17 @@ export default async function DashboardLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const supabase = await createClient();
-  // Verified user, never getSession(): a stale cookie session must not
-  // trigger the username gate for a visitor who is not authenticated.
-  const { data: { user } } = await supabase.auth.getUser();
+  // One verified-user + profile fetch per request, shared with Header/page.
+  const [user, profile] = await Promise.all([getVerifiedUser(), getMyProfile()]);
 
-  let isAdmin = false;
-  let needsUsername = false;
-
-  if (user) {
-    const { data, error: profileError } = await supabase.from('users').select('role, username').eq('id', user.id).maybeSingle();
-    const profile = data as { role: string, username: string | null } | null;
-    isAdmin = profile?.role === 'admin';
-    const username = profile?.username ?? null;
-    needsUsername =
-      !profileError &&
-      (!username ||
-        username.toLowerCase().includes("guest") ||
-        username.toLowerCase().includes("anonymous"));
-  }
+  const isAdmin = profile?.role === 'admin';
+  const username = profile?.username ?? null;
+  const needsUsername =
+    !!user &&
+    !!profile &&
+    (!username ||
+      username.toLowerCase().includes("guest") ||
+      username.toLowerCase().includes("anonymous"));
   return (
     <div className="flex min-h-dvh flex-col bg-background w-full max-w-full overflow-x-hidden relative">
       {user ? <GuestOnboardingModal needsUsername={needsUsername} /> : null}
