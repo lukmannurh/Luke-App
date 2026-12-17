@@ -18,10 +18,12 @@ async function ctx(id: string) {
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params; const c = await ctx(id);
   if (!c?.room) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  let q = c.admin.from("prize_claims").select("id,winner_user_id,ewallet_type,ewallet_number,owner_name,status,claimed_at,sent_at").eq("room_id", id);
+  let q = c.admin.from("prize_claims").select("id,winner_user_id,ewallet_type,ewallet_number,owner_name,name_flag,status,claimed_at,sent_at").eq("room_id", id);
   if (!(c.isAdmin || c.room.host_id === c.user.id)) q = q.eq("winner_user_id", c.user.id);
   const { data } = await q;
-  return NextResponse.json({ claims: data ?? [] });
+  const hostView = c.isAdmin || c.room.host_id === c.user.id;
+  const claims = (data ?? []).map((cl: Record<string, unknown>) => hostView ? cl : { ...cl, name_flag: null });
+  return NextResponse.json({ claims });
 }
 
 /** POST: winner claims with e-wallet. One number = one account, one win/30d. */
@@ -34,21 +36,24 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const owner = String(body.ownerName ?? "").trim();
   if (!["DANA", "OVO", "GoPay", "ShopeePay"].includes(type) || !/^08\d{8,13}$/.test(number) || owner.length < 3)
     return NextResponse.json({ error: { message: "Enter a valid e-wallet type, number (08…) and owner name." } }, { status: 400 });
-  const { data: win } = await c.admin.from("winners").select("id").eq("room_id", id).eq("user_id", c.user.id).maybeSingle();
-  if (!win) return NextResponse.json({ error: { message: "Only a winner of this room can claim." } }, { status: 403 });
-  const nh = hash(number);
-  const { data: binding } = await c.admin.from("ewallet_bindings").select("user_id,last_win_at").eq("number_hash", nh).maybeSingle();
-  if (binding && binding.user_id !== c.user.id)
-    return NextResponse.json({ error: { message: "This e-wallet number is already bound to another account." } }, { status: 409 });
-  if (binding?.last_win_at && Date.now() - new Date(binding.last_win_at).getTime() < 30 * 864e5)
-    return NextResponse.json({ error: { message: "This e-wallet already won within the last 30 days." } }, { status: 409 });
-  const { data: claim, error } = await c.admin.from("prize_claims").insert({
-    room_id: id, winner_user_id: c.user.id, ewallet_type: type,
-    ewallet_number: number, number_hash: nh, owner_name: owner,
-  }).select().single();
-  if (error) return NextResponse.json({ error: { message: "You have already claimed for this room." } }, { status: 409 });
-  await c.admin.from("ewallet_bindings").upsert({ number_hash: nh, user_id: c.user.id, last_win_at: new Date().toISOString() });
-  return NextResponse.json({ claim }, { status: 201 });
+  const { data: result, error } = await c.admin.rpc("claim_prize_tx", {
+    p_room_id: id, p_user_id: c.user.id, p_type: type, p_number: number,
+    p_number_hash: hash(number), p_owner_name: owner,
+  });
+  if (error || !result) return NextResponse.json({ error: { message: "Claim failed." } }, { status: 500 });
+  if (!result.ok) {
+    const map: Record<string, [number, string]> = {
+      invalid_name: [400, "Enter the e-wallet owner name."],
+      not_winner: [403, "Only a winner of this room can claim."],
+      already_claimed: [409, "You have already claimed for this room."],
+      number_bound: [409, "This e-wallet number is already bound to another account."],
+      number_recent_win: [409, "This e-wallet already won within the last 30 days."],
+      name_recent_win: [409, "This e-wallet owner name already won within the last 30 days. One owner name can only win once per 30 days."],
+    };
+    const [status, message] = map[result.code ?? ""] ?? [409, "Claim rejected."];
+    return NextResponse.json({ error: { message } }, { status });
+  }
+  return NextResponse.json({ claim: result.claim }, { status: 201 });
 }
 
 /** PATCH: host/admin marks sent or cancels a claim. */
@@ -63,5 +68,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     .update({ status, sent_at: status === "sent" ? new Date().toISOString() : null })
     .eq("id", body.claimId).eq("room_id", id).select().single();
   if (error) return NextResponse.json({ error: { message: "Update failed." } }, { status: 500 });
+  if (status === "cancelled")
+    await c.admin.from("ewallet_name_wins").update({ last_win_at: null }).eq("claim_id", body.claimId);
   return NextResponse.json({ claim: data });
 }

@@ -224,9 +224,15 @@ export type Database = {
         Relationships: [];
       };
       prize_claims: {
-        Row: { id: string; room_id: string; winner_user_id: string; ewallet_type: string; ewallet_number: string; number_hash: string; owner_name: string; status: string; claimed_at: string; sent_at: string | null };
+        Row: { id: string; room_id: string; winner_user_id: string; ewallet_type: string; ewallet_number: string; number_hash: string; owner_name: string; owner_name_norm: string | null; name_flag: string | null; status: string; claimed_at: string; sent_at: string | null };
         Insert: { id?: string; room_id: string; winner_user_id: string; ewallet_type: string; ewallet_number: string; number_hash: string; owner_name: string; status?: string; claimed_at?: string; sent_at?: string | null };
         Update: { status?: string; sent_at?: string | null };
+        Relationships: [];
+      };
+      ewallet_name_wins: {
+        Row: { name_norm: string; user_id: string | null; claim_id: string | null; last_win_at: string | null; created_at: string };
+        Insert: { name_norm: string; user_id?: string | null; claim_id?: string | null; last_win_at?: string | null; created_at?: string };
+        Update: { user_id?: string | null; claim_id?: string | null; last_win_at?: string | null };
         Relationships: [];
       };
     };
@@ -256,6 +262,10 @@ export type Database = {
           total_winners: number; total_credits: number; prizes_given: number;
           growth: { day: string; users: number; rooms: number }[];
         };
+      };
+      claim_prize_tx: {
+        Args: { p_room_id: string; p_user_id: string; p_type: string; p_number: string; p_number_hash: string; p_owner_name: string };
+        Returns: { ok: boolean; code?: string; claim?: Record<string, unknown> };
       };
       set_chat_reaction: {
         Args: { p_message_id: string; p_emoji: string | null };

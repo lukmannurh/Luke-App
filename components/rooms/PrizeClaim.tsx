@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
-type Claim = { id: string; winner_user_id: string; ewallet_type: string; ewallet_number: string; owner_name: string; status: string };
+type Claim = { id: string; winner_user_id: string; ewallet_type: string; ewallet_number: string; owner_name: string; name_flag?: string | null; status: string };
 
 export function PrizeClaim({ roomId, isWinner, isHost }: { roomId: string; isWinner: boolean; isHost: boolean }) {
   const router = useRouter();
@@ -31,7 +31,7 @@ export function PrizeClaim({ roomId, isWinner, isHost }: { roomId: string; isWin
       <h2 className="font-display text-lg">E-wallet prize</h2>
       {isWinner && !mine && (
         <form onSubmit={submit} className="mt-3 flex flex-col gap-3">
-          <p className="text-sm font-medium">You won. Enter the e-wallet that should receive the prize. One number can only be bound to one account and win once per 30 days.</p>
+          <p className="text-sm font-medium">You won. Enter the e-wallet that should receive the prize. One number and one owner name can only win once per 30 days.</p>
           <select value={type} onChange={(e) => setType(e.target.value)} className="brutal min-h-[48px] rounded-xl bg-card px-3 text-base" aria-label="E-wallet type">
             {["DANA", "OVO", "GoPay", "ShopeePay"].map((t) => <option key={t}>{t}</option>)}
           </select>
@@ -44,7 +44,7 @@ export function PrizeClaim({ roomId, isWinner, isHost }: { roomId: string; isWin
         <ul className="mt-3 space-y-2">
           {claims.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-2 text-sm font-medium">
-              <span>{c.ewallet_type} {isHost ? c.ewallet_number : c.ewallet_number.replace(/(\d{4})\d+(\d{3})/, "$1••••$2")} · {c.owner_name} · <b>{c.status}</b></span>
+              <span>{c.ewallet_type} {isHost ? c.ewallet_number : c.ewallet_number.replace(/(\d{4})\d+(\d{3})/, "$1••••$2")} · {c.owner_name} · <b>{c.status}</b>{isHost && c.name_flag ? <> · <b className="text-red-600">⚠ similar owner name to a recent winner: {c.name_flag.replace("similar_name:", "")}</b></> : null}</span>
               {isHost && c.status === "claimed" && (<>
                 <button className="brutal-press-sm rounded-lg bg-lime px-2 py-1 font-bold text-lime-foreground" onClick={() => mark(c.id, "sent")}>Mark sent</button>
                 <button className="brutal-press-sm rounded-lg bg-pink px-2 py-1 font-bold" onClick={() => mark(c.id, "cancelled")}>Cancel</button>
