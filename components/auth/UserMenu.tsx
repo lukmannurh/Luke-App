@@ -6,6 +6,7 @@ import { useState } from "react";
 import Image from "next/image";
 import { ChevronDown, History, Home, LoaderCircle, LogOut, UserRound } from "lucide-react";
 import { useTranslation } from "@/components/i18n/LanguageContext";
+import { InstallMenuItem } from "@/components/ui/InstallMenuItem";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -127,6 +128,8 @@ export function UserMenu({ user }: UserMenuProps) {
             {t("drawingHistory")}
           </Link>
         </DropdownMenuItem>
+
+        <InstallMenuItem label={t("downloadApk")} />
 
         <DropdownMenuSeparator className="border-t-2 border-[var(--color-border)]" />
 

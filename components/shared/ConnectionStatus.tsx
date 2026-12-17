@@ -41,7 +41,7 @@ export function ConnectionStatus({ roomId }: ConnectionStatusProps) {
 
   return (
     <div
-      className="inline-flex items-center gap-1.5 px-2 py-1 border border-[var(--color-border)]"
+      className="relative z-10 inline-flex shrink-0 items-center gap-1.5 rounded-md border-2 border-[var(--color-border)] bg-card px-2.5 py-1 shadow-[2px_2px_0px_var(--color-border)]"
       role="status"
       aria-label={`Realtime: ${label}`}
       title={`Realtime: ${label}`}

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Home, History, User, ShieldAlert, MessageCircle } from "lucide-react";
-import { InstallPWA } from "@/components/ui/InstallPWA";
 import { createClient } from "@/lib/supabase/client";
 
 import { useTranslation } from "@/components/i18n/LanguageContext";
@@ -93,11 +92,6 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
             active={pathname.startsWith("/admin")}
           />
         )}
-        
-        {/* PWA Install Button inline on mobile */}
-        <div className="absolute -top-12 right-4">
-          <InstallPWA />
-        </div>
       </div>
     </nav>
   );

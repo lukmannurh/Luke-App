@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Play, TriangleAlert } from "lucide-react";
+import { Check, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
 
 interface ForceDrawButtonProps {
@@ -108,7 +108,6 @@ export function ForceDrawButton({ room, currentUserId }: ForceDrawButtonProps) {
           </>
         ) : (
           <>
-            <Play className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
             Draw now
           </>
         )}
