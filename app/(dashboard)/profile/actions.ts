@@ -127,6 +127,11 @@ export async function updateAvatarUrl(avatarUrl: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
+  let host = "";
+  try { host = new URL(avatarUrl).hostname; } catch { return { error: "Invalid avatar URL." }; }
+  if (avatarUrl.length > 500 || !(host.endsWith(".supabase.co") || host.endsWith(".googleusercontent.com"))) {
+    return { error: "Invalid avatar URL." };
+  }
 
   const { data: updated, error } = await supabase.from("users")
     .update({ avatar_url: avatarUrl })

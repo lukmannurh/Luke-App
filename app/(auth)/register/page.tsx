@@ -18,12 +18,16 @@ interface RegisterPageProps {
   searchParams: Promise<{ redirectedFrom?: string; error?: string }>;
 }
 
+function safeNext(p?: string): string {
+  return p && p.startsWith("/") && !p.startsWith("//") && !p.includes("\\") ? p : "/rooms";
+}
+
 export default async function RegisterPage({ searchParams }: RegisterPageProps) {
   const supabase = await createClient();
   const params = await searchParams;
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (user) redirect(params.redirectedFrom ?? "/rooms");
+  if (user) redirect(safeNext(params.redirectedFrom));
 
   const errorMessages: Record<string, string> = {
     no_code: "The sign-up link was invalid. Please try again.",
@@ -77,7 +81,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
           )}
 
           {/* Google OAuth */}
-          <LoginButton redirectTo={params.redirectedFrom ?? "/rooms"} />
+          <LoginButton redirectTo={safeNext(params.redirectedFrom)} />
 
           {/* Divider */}
           <div className="flex items-center gap-3" aria-hidden="true">
@@ -87,7 +91,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
           </div>
 
           {/* Email */}
-          <EmailAuthForm redirectTo={params.redirectedFrom ?? "/rooms"} mode="signup" />
+          <EmailAuthForm redirectTo={safeNext(params.redirectedFrom)} mode="signup" />
 
           <p className="text-center text-sm font-bold">
             Already have an account?{" "}
