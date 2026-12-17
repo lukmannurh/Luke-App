@@ -2,9 +2,8 @@
 
 import { useEffect, useState, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { Send, X, ArrowDown, Globe } from "lucide-react";
+import { Send, X, ArrowDown, Globe, Reply, Copy } from "lucide-react";
 import { toast } from "sonner";
-import { LocalTime } from "@/components/shared/LocalTime";
 import { useTranslation } from "@/components/i18n/LanguageContext";
 
 type ChatMessage = {
@@ -33,7 +32,7 @@ function LinkifiedText({ text }: { text: string }) {
             href={part}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-blue-600 dark:text-blue-400 underline font-semibold break-all"
+            className="text-blue-700 dark:text-sky-300 underline break-all"
           >
             {part}
           </a>
@@ -45,6 +44,28 @@ function LinkifiedText({ text }: { text: string }) {
   );
 }
 
+function sameDay(a: Date, b: Date) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+function dayLabel(iso: string, lang: string) {
+  const d = new Date(iso);
+  const now = new Date();
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (sameDay(d, now)) return lang === "id" ? "Hari ini" : "Today";
+  if (sameDay(d, yesterday)) return lang === "id" ? "Kemarin" : "Yesterday";
+  return d.toLocaleDateString(lang === "id" ? "id-ID" : "en-US", {
+    day: "numeric",
+    month: "short",
+    year: d.getFullYear() === now.getFullYear() ? undefined : "numeric",
+  });
+}
+
+function timeLabel(iso: string) {
+  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+}
+
 export default function GlobalChatPage() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState("");
@@ -54,11 +75,13 @@ export default function GlobalChatPage() {
   const [activePopoverMsgId, setActivePopoverMsgId] = useState<string | null>(null);
   const [showScrollArrow, setShowScrollArrow] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
   const supabase = createClient();
-  const { t } = useTranslation();
+  const { t, language } = useTranslation();
 
   const pressStart = useRef<{ x: number; y: number } | null>(null);
+  const longPressedRef = useRef(false);
   const handlePointerDown = (msgId: string, e: React.PointerEvent) => {
     pressStart.current = { x: e.clientX, y: e.clientY };
     if (longPressTimer.current) clearTimeout(longPressTimer.current);
@@ -75,27 +98,41 @@ export default function GlobalChatPage() {
       handlePointerUpOrLeave();
     }
   };
-
   const handlePointerUpOrLeave = () => {
     if (longPressTimer.current) clearTimeout(longPressTimer.current);
   };
-  const longPressedRef = useRef(false);
 
+  const nearBottomRef = useRef(true);
   const handleScroll = () => {
     if (!scrollRef.current) return;
     const { scrollTop, scrollHeight, clientHeight } = scrollRef.current;
     nearBottomRef.current = scrollHeight - scrollTop - clientHeight < 120;
     setShowScrollArrow(scrollHeight - scrollTop - clientHeight > 300);
+    setActivePopoverMsgId(null);
   };
 
   const scrollToBottom = () => {
     if (scrollRef.current) {
-      scrollRef.current.scrollTo({
-        top: scrollRef.current.scrollHeight,
-        behavior: "smooth",
-      });
+      scrollRef.current.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" });
     }
   };
+
+  // Close the action bar on outside tap or Escape.
+  useEffect(() => {
+    if (!activePopoverMsgId) return;
+    const onDown = (e: PointerEvent) => {
+      if (!(e.target as HTMLElement).closest("[data-chat-actions]")) setActivePopoverMsgId(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setActivePopoverMsgId(null);
+    };
+    document.addEventListener("pointerdown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [activePopoverMsgId]);
 
   useEffect(() => {
     async function loadData() {
@@ -166,7 +203,6 @@ export default function GlobalChatPage() {
     };
   }, [supabase]);
 
-  const nearBottomRef = useRef(true);
   useEffect(() => {
     const el = scrollRef.current;
     if (el && nearBottomRef.current) {
@@ -174,27 +210,29 @@ export default function GlobalChatPage() {
     }
   }, [messages]);
 
-  async function handleSend(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleSend(e?: React.FormEvent) {
+    e?.preventDefault();
     if (!newMessage.trim() || !currentUserId) return;
 
     const msgText = newMessage.trim();
     const parentId = replyingTo?.id || null;
-    
-    setNewMessage(""); 
+    nearBottomRef.current = true;
+
+    setNewMessage("");
     setReplyingTo(null);
+    if (inputRef.current) inputRef.current.style.height = "auto";
 
     const { error } = await supabase
       .from("global_chat")
-      .insert({ 
-        user_id: currentUserId, 
+      .insert({
+        user_id: currentUserId,
         message: msgText,
         parent_id: parentId
       });
 
     if (error) {
       toast.error("Failed to send message.");
-      setNewMessage(msgText); // revert
+      setNewMessage(msgText);
     }
   }
 
@@ -231,116 +269,160 @@ export default function GlobalChatPage() {
   }
 
   return (
-    <div className="relative left-1/2 flex h-[calc(100dvh-11.5rem-env(safe-area-inset-bottom,0px))] min-h-[320px] w-screen max-w-3xl -translate-x-1/2 flex-col bg-background">
-      {/* Header */}
-      <div className="z-10 shrink-0 border-b-[3px] border-border bg-card px-3 py-2 sm:px-4">
-        <h1 className="flex items-center gap-2 font-display font-black text-lg leading-tight">
-          <Globe className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-          {t("chatTitle")}
-        </h1>
-        <p className="text-xs font-bold text-muted-foreground mt-0.5 sm:mt-1">
-          {t("chatSubtitle")}
-        </p>
+    <div className="relative left-1/2 flex h-[calc(100dvh-13rem-env(safe-area-inset-bottom,0px))] min-h-[320px] w-screen max-w-3xl -translate-x-1/2 flex-col bg-[#ece5dd] dark:bg-[#0b141a]">
+      {/* One-line chat header, solid, never overlaps messages */}
+      <div className="z-10 flex shrink-0 items-center gap-2 border-b border-black/10 bg-card px-3 py-2 dark:border-white/10 sm:px-4">
+        <Globe className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+        <h1 className="truncate text-[15px] font-bold leading-tight">{t("chatTitle")}</h1>
+        <span className="truncate text-xs text-muted-foreground">{t("chatSubtitle")}</span>
       </div>
 
       {/* Messages */}
-      <div 
-        ref={scrollRef} 
+      <div
+        ref={scrollRef}
         onScroll={handleScroll}
-        className="min-h-0 flex-1 space-y-4 overflow-y-auto scroll-smooth px-2 py-3 sm:px-4"
+        className="min-h-0 flex-1 overflow-y-auto px-2 py-3 sm:px-4"
       >
         {isLoading ? (
-          <div className="text-center font-bold text-muted-foreground mt-10 animate-pulse">{t("chatLoading")}</div>
+          <div className="mt-10 text-center text-sm font-semibold text-muted-foreground animate-pulse">{t("chatLoading")}</div>
         ) : messages.length === 0 ? (
-          <div className="flex h-full items-center justify-center text-center font-bold text-muted-foreground px-6">{t("chatEmpty")}</div>
+          <div className="flex h-full items-center justify-center px-6 text-center text-sm font-semibold text-muted-foreground">{t("chatEmpty")}</div>
         ) : (
-          messages.map((msg) => {
+          messages.map((msg, idx) => {
             const isMe = msg.user_id === currentUserId;
-            
-            // Render Avatar Logic
-            const avatarContent = msg.users?.avatar_url ? (
-              // eslint-disable-next-line @next/next/no-img-element -- user avatar on Supabase Storage; lazy + fixed box
-              <img src={msg.users.avatar_url} alt="" loading="lazy" className="w-full h-full object-cover" />
-            ) : (
-              <span>{msg.users?.username.charAt(0).toUpperCase() || "?"}</span>
-            );
+            const prev = messages[idx - 1];
+            const msgDate = new Date(msg.created_at);
+            const showDay = !prev || !sameDay(new Date(prev.created_at), msgDate);
+            const grouped =
+              !!prev &&
+              prev.user_id === msg.user_id &&
+              !showDay &&
+              msgDate.getTime() - new Date(prev.created_at).getTime() < 5 * 60 * 1000;
 
-            // Group reactions
             const groupedReactions = Object.values(msg.reactions || {}).reduce((acc, emoji) => {
               acc[emoji] = (acc[emoji] || 0) + 1;
               return acc;
             }, {} as Record<string, number>);
+            const hasReactions = Object.keys(groupedReactions).length > 0;
 
-            // Find parent message if reply
             const parentMsg = msg.parent_id ? messages.find((m) => m.id === msg.parent_id) : null;
 
             return (
-              <div key={msg.id} className={`flex w-full gap-2 ${isMe ? "justify-end" : "justify-start"}`}>
-                {!isMe && (
-                  <div className="w-8 h-8 mt-4 rounded-full border border-black shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] bg-zinc-200 flex items-center justify-center font-black text-xs shrink-0 overflow-hidden">
-                    {avatarContent}
+              <div key={msg.id}>
+                {showDay && (
+                  <div className="my-3 flex justify-center">
+                    <span className="rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-zinc-600 shadow-sm dark:bg-[#182229] dark:text-zinc-300">
+                      {dayLabel(msg.created_at, language)}
+                    </span>
                   </div>
                 )}
-                
-                <div className={`flex flex-col w-full max-w-[85%] sm:max-w-[70%] ${isMe ? "items-end" : "items-start"}`}>
-                  {!isMe && (
-                    <span className="text-xs font-bold text-muted-foreground mb-1 ml-1">
-                      {msg.users?.username || "Unknown"}
-                    </span>
-                  )}
+                <div className={`flex w-full gap-1.5 ${isMe ? "justify-end" : "justify-start"} ${grouped ? "mt-0.5" : "mt-2.5"} ${hasReactions ? "mb-3" : ""}`}>
+                  {!isMe &&
+                    (grouped ? (
+                      <div className="w-7 shrink-0" aria-hidden="true" />
+                    ) : (
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-zinc-300 text-[11px] font-bold text-zinc-700 dark:bg-zinc-700 dark:text-zinc-100">
+                        {msg.users?.avatar_url ? (
+                          // eslint-disable-next-line @next/next/no-img-element -- user avatar on Supabase Storage; lazy + fixed box
+                          <img src={msg.users.avatar_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                        ) : (
+                          <span>{msg.users?.username.charAt(0).toUpperCase() || "?"}</span>
+                        )}
+                      </div>
+                    ))}
 
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    aria-label="Message actions"
-                    onClick={() => { if (!longPressedRef.current) setActivePopoverMsgId(activePopoverMsgId === msg.id ? null : msg.id); longPressedRef.current = false; }}
-                    onKeyDown={(e) => { if (e.key === "Enter") setActivePopoverMsgId(activePopoverMsgId === msg.id ? null : msg.id); }}
-                    onPointerDown={(e) => handlePointerDown(msg.id, e)}
-                    onPointerMove={handlePointerMove}
-                    onPointerCancel={handlePointerUpOrLeave}
-                    onPointerUp={handlePointerUpOrLeave}
-                    onPointerLeave={handlePointerUpOrLeave}
-                    onContextMenu={(e) => { if (window.matchMedia("(max-width: 768px)").matches) e.preventDefault(); }}
-                    className={`brutal cursor-pointer select-none px-3 py-2 text-sm font-medium ${isMe ? "rounded-2xl rounded-tr-sm bg-lime text-lime-foreground" : "rounded-2xl rounded-tl-sm bg-white text-zinc-900"}`}
-                    style={{ wordBreak: "break-word" }}
-                  >
-                    {parentMsg && (
-                      <div className="mb-1.5 truncate rounded-md border-l-[3px] border-black/40 bg-black/10 px-2 py-1 text-[11px] font-medium">
-                        <span className="font-bold">{parentMsg.users?.username}</span>: {parentMsg.message}
+                  <div className={`relative max-w-[82%] sm:max-w-[65%] ${isMe ? "" : ""}`}>
+                    <div
+                      tabIndex={0}
+                      aria-label="Message actions"
+                      onClick={() => { if (!longPressedRef.current) setActivePopoverMsgId(activePopoverMsgId === msg.id ? null : msg.id); longPressedRef.current = false; }}
+                      onKeyDown={(e) => { if (e.key === "Enter") setActivePopoverMsgId(activePopoverMsgId === msg.id ? null : msg.id); }}
+                      onPointerDown={(e) => handlePointerDown(msg.id, e)}
+                      onPointerMove={handlePointerMove}
+                      onPointerCancel={handlePointerUpOrLeave}
+                      onPointerUp={handlePointerUpOrLeave}
+                      onPointerLeave={handlePointerUpOrLeave}
+                      onContextMenu={(e) => { if (window.matchMedia("(max-width: 768px)").matches) e.preventDefault(); }}
+                      className={`rounded-xl px-2.5 py-1.5 text-[15px] leading-snug shadow-sm ${
+                        isMe
+                          ? "rounded-tr-sm bg-[#d9fdd3] text-zinc-900 dark:bg-[#005c4b] dark:text-white"
+                          : "rounded-tl-sm bg-white text-zinc-900 dark:bg-[#202c33] dark:text-zinc-50"
+                      }`}
+                      style={{ wordBreak: "break-word" }}
+                    >
+                      {!isMe && !grouped && (
+                        <div className="mb-0.5 text-xs font-bold text-teal-700 dark:text-teal-300">
+                          {msg.users?.username || "Unknown"}
+                        </div>
+                      )}
+                      {parentMsg && (
+                        <div className={`mb-1 rounded-md border-l-4 px-2 py-1 text-xs ${isMe ? "border-teal-600 bg-black/5 dark:bg-black/20" : "border-teal-600 bg-zinc-100 dark:bg-black/25"}`}>
+                          <div className="font-bold text-teal-700 dark:text-teal-300">{parentMsg.users?.username}</div>
+                          <div className="truncate opacity-80">{parentMsg.message}</div>
+                        </div>
+                      )}
+                      <span className="whitespace-pre-wrap">
+                        <LinkifiedText text={msg.message} />
+                      </span>
+                      <span className={`float-right ml-2 mt-2 text-[10px] leading-none ${isMe ? "text-zinc-500 dark:text-zinc-300" : "text-zinc-400 dark:text-zinc-400"}`}>
+                        {timeLabel(msg.created_at)}
+                      </span>
+                    </div>
+
+                    {hasReactions && (
+                      <div className={`absolute -bottom-3 ${isMe ? "right-1" : "left-1"} flex gap-1`}>
+                        {Object.entries(groupedReactions).map(([emoji, count]) => (
+                          <button
+                            key={emoji}
+                            onClick={() => toggleReaction(msg.id, msg.reactions || null, emoji)}
+                            aria-label={`React with ${emoji}`}
+                            className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs shadow dark:bg-[#202c33] dark:text-zinc-100 ${
+                              msg.reactions?.[currentUserId!] === emoji
+                                ? "bg-teal-100 ring-1 ring-teal-600 dark:bg-teal-900"
+                                : "bg-white"
+                            }`}
+                          >
+                            {emoji}
+                            {count > 1 && <span className="font-semibold">{count}</span>}
+                          </button>
+                        ))}
                       </div>
                     )}
-                    <LinkifiedText text={msg.message} />
-                  </div>
-                  {activePopoverMsgId === msg.id && currentUserId && (
-                    <div className={`mt-1.5 flex flex-wrap items-center gap-1 rounded-xl border-2 border-black bg-white p-1 text-zinc-900 shadow-[3px_3px_0px_0px_rgba(0,0,0,1)] ${isMe ? "justify-end" : "justify-start"}`}>
-                      {EMOJIS.map((emoji) => (
-                        <button key={emoji} onClick={() => toggleReaction(msg.id, msg.reactions || null, emoji)} aria-label={`React with ${emoji}`} className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-lg hover:bg-zinc-200">{emoji}</button>
-                      ))}
-                      <button onClick={() => { setReplyingTo(msg); setActivePopoverMsgId(null); }} className="min-h-[44px] rounded-lg px-3 text-sm font-bold hover:bg-zinc-200">{t("chatReply")}</button>
-                      <button onClick={() => handleCopy(msg.message)} className="min-h-[44px] rounded-lg px-3 text-sm font-bold hover:bg-zinc-200">{t("chatCopy")}</button>
-                    </div>
-                  )}
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className="text-[11px] font-bold text-muted-foreground">
-                      <LocalTime iso={msg.created_at} format="timestamp" />
-                    </span>
-                  </div>
-                  
-                  {Object.keys(groupedReactions).length > 0 && (
-                    <div className={`flex gap-1 mt-1 flex-wrap ${isMe ? "justify-end" : "justify-start"}`}>
-                      {Object.entries(groupedReactions).map(([emoji, count]) => (
-                        <button 
-                          key={emoji} 
-                          onClick={() => toggleReaction(msg.id, msg.reactions || null, emoji)}
-                          className={`bg-zinc-100 text-zinc-900 border border-black rounded-md px-1.5 py-0.5 text-xs inline-flex items-center gap-1 shadow-[1px_1px_0px_0px_rgba(0,0,0,1)] hover:bg-zinc-200 ${
-                            msg.reactions?.[currentUserId!] === emoji ? "bg-zinc-300" : ""
-                          }`}
+
+                    {activePopoverMsgId === msg.id && currentUserId && (
+                      <div
+                        data-chat-actions
+                        className={`absolute -top-12 z-30 flex items-center rounded-full bg-white p-0.5 shadow-lg ring-1 ring-black/10 dark:bg-[#233138] dark:ring-white/10 ${isMe ? "right-0" : "left-0"}`}
+                      >
+                        {EMOJIS.map((emoji) => (
+                          <button
+                            key={emoji}
+                            onClick={() => toggleReaction(msg.id, msg.reactions || null, emoji)}
+                            aria-label={`React with ${emoji}`}
+                            className="flex h-11 w-11 items-center justify-center rounded-full text-xl hover:bg-zinc-100 dark:hover:bg-white/10"
+                          >
+                            {emoji}
+                          </button>
+                        ))}
+                        <button
+                          onClick={() => { setReplyingTo(msg); setActivePopoverMsgId(null); inputRef.current?.focus(); }}
+                          aria-label={t("chatReply")}
+                          title={t("chatReply")}
+                          className="flex h-11 w-11 items-center justify-center rounded-full text-zinc-700 hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-white/10"
                         >
-                          {emoji} <span className="font-bold">{count}</span>
+                          <Reply className="h-5 w-5" aria-hidden="true" />
                         </button>
-                      ))}
-                    </div>
-                  )}
+                        <button
+                          onClick={() => handleCopy(msg.message)}
+                          aria-label={t("chatCopy")}
+                          title={t("chatCopy")}
+                          className="flex h-11 w-11 items-center justify-center rounded-full text-zinc-700 hover:bg-zinc-100 dark:text-zinc-100 dark:hover:bg-white/10"
+                        >
+                          <Copy className="h-5 w-5" aria-hidden="true" />
+                        </button>
+                      </div>
+                    )}
+                  </div>
                 </div>
               </div>
             );
@@ -348,49 +430,60 @@ export default function GlobalChatPage() {
         )}
       </div>
 
-      {/* Floating Scroll to Bottom Arrow */}
       {showScrollArrow && (
         <button
           onClick={scrollToBottom}
-          className="absolute bottom-24 right-4 z-30 brutal flex w-12 h-12 items-center justify-center rounded-full bg-white border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] text-black hover:bg-zinc-100"
+          className="absolute bottom-20 right-3 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-white text-zinc-700 shadow-md ring-1 ring-black/10 dark:bg-[#202c33] dark:text-zinc-100"
           aria-label="Scroll to bottom"
         >
-          <ArrowDown className="h-6 w-6" />
+          <ArrowDown className="h-5 w-5" />
         </button>
       )}
 
-      {/* Input */}
-      <div className="sticky bottom-0 left-0 right-0 z-20 border-t-[3px] border-border bg-background pb-safe">
-        <div className="px-2 pt-2 sm:px-3">
-          {replyingTo && (
-            <div className="flex items-center justify-between bg-muted border-b border-border p-2 text-xs font-semibold text-foreground">
-              <span>{t("chatReplyingTo")} {replyingTo.users?.username}</span>
-              <button onClick={() => setReplyingTo(null)} aria-label="Cancel reply" className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-zinc-200 rounded-full">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-          <form onSubmit={handleSend} className="flex gap-2 pb-2">
-            <input
-              type="text"
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              placeholder={currentUserId ? t("chatPlaceholder") : t("chatSignInPrompt")}
-              disabled={!currentUserId}
-              aria-label={t("chatPlaceholder")}
-              className="brutal flex-1 min-w-0 min-h-[48px] rounded-xl px-3 py-2 text-base font-medium focus:outline-none focus:ring-2 focus:ring-primary disabled:opacity-50"
-              maxLength={500}
-            />
-            <button
-              type="submit"
-              disabled={!currentUserId || !newMessage.trim()}
-              className="brutal-press flex items-center justify-center rounded-xl bg-primary text-primary-foreground w-12 h-12 flex-shrink-0 disabled:opacity-50 disabled:pointer-events-none"
-              aria-label="Send message"
-            >
-              <Send className="w-5 h-5" strokeWidth={2.5} />
+      {/* Composer */}
+      <div className="z-20 shrink-0 bg-[#ece5dd] px-2 pb-2 pt-1 dark:bg-[#0b141a] sm:px-3">
+        {replyingTo && (
+          <div className="mb-1 flex items-center justify-between rounded-lg border-l-4 border-teal-600 bg-white px-2.5 py-1.5 text-xs dark:bg-[#202c33]">
+            <span className="min-w-0 truncate">
+              <span className="font-bold text-teal-700 dark:text-teal-300">{t("chatReplyingTo")} {replyingTo.users?.username}</span>
+              <span className="block truncate opacity-75">{replyingTo.message}</span>
+            </span>
+            <button onClick={() => setReplyingTo(null)} aria-label="Cancel reply" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-zinc-100 dark:hover:bg-white/10">
+              <X className="h-4 w-4" />
             </button>
-          </form>
-        </div>
+          </div>
+        )}
+        <form onSubmit={handleSend} className="flex items-end gap-2">
+          <textarea
+            ref={inputRef}
+            rows={1}
+            value={newMessage}
+            onChange={(e) => {
+              setNewMessage(e.target.value);
+              e.target.style.height = "auto";
+              e.target.style.height = Math.min(e.target.scrollHeight, 120) + "px";
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey && window.matchMedia("(pointer: fine)").matches) {
+                e.preventDefault();
+                handleSend();
+              }
+            }}
+            placeholder={currentUserId ? t("chatPlaceholder") : t("chatSignInPrompt")}
+            disabled={!currentUserId}
+            aria-label={t("chatPlaceholder")}
+            className="max-h-[120px] min-h-[44px] min-w-0 flex-1 resize-none rounded-3xl bg-white px-4 py-2.5 text-base text-zinc-900 shadow-sm outline-none placeholder:text-zinc-400 focus:ring-2 focus:ring-teal-600 disabled:opacity-50 dark:bg-[#202c33] dark:text-zinc-50 dark:placeholder:text-zinc-400"
+            maxLength={500}
+          />
+          <button
+            type="submit"
+            disabled={!currentUserId || !newMessage.trim()}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#00a884] text-white shadow-sm disabled:opacity-40"
+            aria-label="Send message"
+          >
+            <Send className="h-5 w-5" strokeWidth={2.5} />
+          </button>
+        </form>
       </div>
     </div>
   );
