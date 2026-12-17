@@ -23,6 +23,7 @@ import {
   internalError,
 } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
+import { fetchPublicProfiles, profileOrUnknown } from "@/lib/public-profiles";
 
 type SupabaseDB = SupabaseClient<Database>;
 
@@ -128,8 +129,7 @@ export async function getRooms(
     .select(
       `
       id, host_id, title, description, min_number, max_number,
-      deadline, total_winners, prize_pool, state, created_at,
-      host:users!rooms_host_id_fkey(id, username, avatar_url),
+      deadline, total_winners, prize_pool, state, created_at, share_code,
       participants(count)
     `,
       { count: "exact" }
@@ -148,14 +148,11 @@ export async function getRooms(
     throw internalError("Failed to load rooms.");
   }
 
+  const hosts = await fetchPublicProfiles(supabase, (data ?? []).map((r) => r.host_id));
   const rooms: RoomListItem[] = (data ?? []).map((row) => ({
     id: row.id,
     host_id: row.host_id,
-    host: {
-      id: row.host?.id ?? row.host_id,
-      username: row.host?.username ?? "Unknown",
-      avatar_url: row.host?.avatar_url ?? null,
-    },
+    host: profileOrUnknown(hosts, row.host_id),
     title: row.title,
     description: row.description,
     min_number: row.min_number,
@@ -203,15 +200,8 @@ export async function getRoomById(
     .select(
       `
       *,
-      host:users!rooms_host_id_fkey(id, username, avatar_url),
-      participants(
-        id, room_id, user_id, selected_number, joined_at,
-        user:users(id, username, avatar_url)
-      ),
-      winners(
-        id, room_id, user_id, selected_number, sequence, selected_at,
-        user:users(id, username, avatar_url)
-      )
+      participants(id, room_id, user_id, selected_number, joined_at),
+      winners(id, room_id, user_id, selected_number, sequence, selected_at)
     `
     )
     .eq("id", roomId)
@@ -224,15 +214,16 @@ export async function getRoomById(
   }
 
   const row = room;
+  const profiles = await fetchPublicProfiles(supabase, [
+    row.host_id,
+    ...(row.participants ?? []).map((p) => p.user_id),
+    ...(row.winners ?? []).map((w) => w.user_id),
+  ]);
 
   return {
     id: row.id,
     host_id: row.host_id,
-    host: {
-      id: row.host?.id ?? row.host_id,
-      username: row.host?.username ?? "Unknown",
-      avatar_url: row.host?.avatar_url ?? null,
-    },
+    host: profileOrUnknown(profiles, row.host_id),
     title: row.title,
     description: row.description,
     min_number: row.min_number,
@@ -253,11 +244,7 @@ export async function getRoomById(
       user_id: p.user_id,
       selected_number: p.selected_number,
       joined_at: p.joined_at,
-      user: {
-        id: p.user?.id ?? p.user_id,
-        username: p.user?.username ?? "Unknown",
-        avatar_url: p.user?.avatar_url ?? null,
-      },
+      user: profileOrUnknown(profiles, p.user_id),
     })),
     winners: (row.winners ?? []).map((w) => ({
       id: w.id,
@@ -266,11 +253,7 @@ export async function getRoomById(
       selected_number: w.selected_number,
       sequence: w.sequence,
       selected_at: w.selected_at,
-      user: {
-        id: w.user?.id ?? w.user_id,
-        username: w.user?.username ?? "Unknown",
-        avatar_url: w.user?.avatar_url ?? null,
-      },
+      user: profileOrUnknown(profiles, w.user_id),
     })),
     participant_count: (row.participants ?? []).length,
   };
