@@ -1,44 +1,39 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
-import { getMyProfile } from "@/lib/supabase/request";
 import { ThemeToggleButton } from "@/components/theme/ThemeToggleButton";
 import { UserMenu } from "@/components/auth/UserMenu";
-import { cookies } from "next/headers";
-import { dictionaries, Language } from "@/lib/i18n/dictionaries";
+import { useTranslation } from "@/components/i18n/LanguageContext";
+import { useMySession } from "@/lib/use-my-profile";
 
 /**
- * AppHeader — Lovable-style sticky header.
- * Shows: Giveaway App logo | coin balance + theme toggle (right side).
- * Server Component: fetches user/profile for coin display.
+ * AppHeader — client component. Profile/credits read browser -> Supabase
+ * Singapore (cached across tabs) so the dashboard layout shell is static
+ * and tab navigation never waits on the Vercel US function.
  */
-export async function Header() {
-  const cookieStore = await cookies();
-  const localeCookie = cookieStore.get("NEXT_LOCALE");
-  const language = (localeCookie?.value === "id" ? "id" : "en") as Language;
-  const t = (key: keyof typeof dictionaries.en) => dictionaries[language][key] || dictionaries.en[key] || key;
-
-  const profile = await getMyProfile();
+export function Header() {
+  const { t } = useTranslation();
+  const { data } = useMySession();
+  const profile = data?.profile ?? null;
 
   return (
     <header className="fixed top-0 left-0 right-0 w-full z-50 border-b-[3px] border-border bg-background">
       <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 py-3">
-        {/* Logo */}
         <Link href="/rooms" className="flex items-center gap-2" id="header-logo" aria-label="Luke App home">
           <Image src="/icon.svg" alt="Luke App" width={40} height={40} className="flex-shrink-0" />
           <span className="font-display text-lg leading-none tracking-tight whitespace-nowrap">Luke App</span>
         </Link>
-
-        {/* Right: coin balance + theme */}
         <div className="flex items-center gap-2 pr-2">
           {profile && (
             <span className="brutal flex items-center font-bold px-3 py-1 rounded-xl bg-coin text-sm text-coin-foreground whitespace-nowrap">
-              {Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(profile.credits)} {t("credits")}
+              {Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 }).format(profile.credits)} {t("credits")}
             </span>
           )}
           <ThemeToggleButton />
           {profile ? (
             <UserMenu user={profile} />
-          ) : (
+          ) : data && !data.userId ? (
             <Link
               href="/login"
               id="header-signin"
@@ -46,6 +41,8 @@ export async function Header() {
             >
               {t("signIn")}
             </Link>
+          ) : (
+            <span className="h-11 w-11 animate-pulse rounded-xl bg-muted" aria-hidden="true" />
           )}
         </div>
       </div>
