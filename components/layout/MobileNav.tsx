@@ -53,7 +53,7 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
       className="fixed bottom-0 left-0 right-0 w-full z-50 border-t-[3px] border-border bg-background pb-safe"
       aria-label="Mobile navigation"
     >
-      <div className="mx-auto flex max-w-md items-end justify-between gap-1 px-2 py-2 relative">
+      <div className="relative mx-auto flex max-w-md items-stretch justify-between gap-1 px-1.5 py-1.5">
         <NavTab
           href={navItems[0].href}
           label={t(navItems[0].labelKey)}
@@ -117,15 +117,16 @@ function NavTab({
       href={href}
       prefetch={true}
       id={id}
-      className={`relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1 font-display text-[11px] transition-all ${
-        active 
-          ? "bg-primary border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] text-primary-foreground px-1" 
-          : "bg-transparent text-muted-foreground hover:text-foreground border-2 border-transparent px-1"
+      className={`relative flex min-h-[60px] min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 font-display text-xs leading-none [-webkit-tap-highlight-color:transparent] transition-[transform,background-color,color,box-shadow] duration-75 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.94] ${
+        active
+          ? "border-2 border-black bg-primary text-primary-foreground shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:shadow-none"
+          : "border-2 border-transparent bg-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground active:bg-muted active:text-foreground"
       }`}
       aria-current={active ? "page" : undefined}
+      aria-label={label}
     >
-      <Icon className="h-6 w-6" strokeWidth={active ? 2.5 : 2} />
-      {label}
+      <Icon className="pointer-events-none h-[26px] w-[26px] shrink-0" strokeWidth={active ? 2.5 : 2} />
+      <span className="pointer-events-none max-w-full truncate">{label}</span>
       {badge && (
         <span aria-label="Unread messages" className="absolute top-1 right-2 h-3 w-3 rounded-full bg-[#FF4500] border-2 border-black"></span>
       )}
