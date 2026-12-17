@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { cacheGet, cacheSet } from "@/lib/client-cache";
+import { fetchPublicProfiles, profileOrUnknown } from "@/lib/public-profiles";
 import { Send, X, ArrowDown, Globe, Reply, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "@/components/i18n/LanguageContext";
@@ -67,17 +69,17 @@ function timeLabel(iso: string) {
 }
 
 export default function GlobalChatPage() {
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => cacheGet<ChatMessage[]>("chat-messages") ?? []);
   const [newMessage, setNewMessage] = useState("");
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => !cacheGet("chat-messages"));
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
   const [activePopoverMsgId, setActivePopoverMsgId] = useState<string | null>(null);
   const [showScrollArrow, setShowScrollArrow] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const longPressTimer = useRef<NodeJS.Timeout | null>(null);
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const { t, language } = useTranslation();
 
   const pressStart = useRef<{ x: number; y: number } | null>(null);
@@ -141,19 +143,19 @@ export default function GlobalChatPage() {
 
       const { data, error } = await supabase
         .from("global_chat")
-        .select(`
-          id, user_id, message, created_at, parent_id, reactions,
-          users:user_id(username, avatar_url)
-        `)
+        .select("id, user_id, message, created_at, parent_id, reactions")
         .order("created_at", { ascending: false })
         .limit(100);
 
       if (!error && data) {
+        const profiles = await fetchPublicProfiles(supabase, data.map((m) => m.user_id));
         const formatted = data.map((msg) => ({
           ...msg,
-          users: Array.isArray(msg.users) ? msg.users[0] : msg.users
+          users: profileOrUnknown(profiles, msg.user_id),
         }));
-        setMessages((formatted as ChatMessage[]).reverse());
+        const ordered = (formatted as ChatMessage[]).reverse();
+        cacheSet("chat-messages", ordered);
+        setMessages(ordered);
       } else if (error) {
         console.error("fetchMessages error:", error);
       }
@@ -168,16 +170,13 @@ export default function GlobalChatPage() {
         { event: "*", schema: "public", table: "global_chat" },
         async (payload) => {
           if (payload.eventType === "INSERT") {
-            const { data: userData } = await supabase
-              .from("users")
-              .select("username, avatar_url")
-              .eq("id", payload.new.user_id)
-              .single();
+            const profiles = await fetchPublicProfiles(supabase, [payload.new.user_id]);
+            const userData = profileOrUnknown(profiles, payload.new.user_id);
 
             const newMsg = {
               ...payload.new,
-              users: userData || { username: "Unknown" }
-            } as ChatMessage;
+              users: userData
+            } as unknown as ChatMessage;
 
             setMessages((prev) => {
               if (prev.find((m) => m.id === newMsg.id)) return prev;
