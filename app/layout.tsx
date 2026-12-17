@@ -57,6 +57,8 @@ export const metadata: Metadata = {
   },
 };
 
+export const preferredRegion = "sin1";
+
 export const viewport = {
   width: "device-width",
   initialScale: 1,
