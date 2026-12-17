@@ -6,7 +6,16 @@ export function AutoGuest({ roomId, title }: { roomId: string; title: string }) 
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return; started.current = true;
-    loginAsGuest(`/rooms/${roomId}`).then((r) => { if (r?.error) setError(r.error); }).catch(() => {});
+    loginAsGuest(`/rooms/${roomId}`)
+      .then((r) => { if (r?.error) setError(r.error); })
+      .catch((e: unknown) => {
+        // Server-action redirect throws internally; anything else is a
+        // real failure and must not leave the visitor on "Joining…".
+        const digest = (e as { digest?: string })?.digest ?? "";
+        if (!digest.startsWith("NEXT_REDIRECT")) {
+          setError("Could not join as guest. Check your connection and reload this link.");
+        }
+      });
   }, [roomId]);
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center px-4 text-center">
