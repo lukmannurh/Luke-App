@@ -8,8 +8,6 @@ import { ServiceWorkerUpdate } from "@/components/pwa/ServiceWorkerUpdate";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { LanguageProvider } from "@/components/i18n/LanguageContext";
-import { cookies } from "next/headers";
-import { Language } from "@/lib/i18n/dictionaries";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -72,14 +70,11 @@ export const viewport = {
   ],
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const cookieStore = await cookies();
-  const localeCookie = cookieStore.get("NEXT_LOCALE");
-  const initialLang = (localeCookie?.value === "id" ? "id" : "en") as Language;
 
   return (
     <html lang="en" className={cn(spaceGrotesk.variable, archivoBlack.variable, "w-full max-w-full overflow-x-hidden")} suppressHydrationWarning>
@@ -92,7 +87,7 @@ export default async function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <LanguageProvider initialLanguage={initialLang}>
+          <LanguageProvider>
             {/* Skip to main content — first focusable element for keyboard/screen reader users */}
             <a href="#main-content" className="skip-to-content sr-only focus:not-sr-only">
               Skip to main content
