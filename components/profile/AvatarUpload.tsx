@@ -42,7 +42,7 @@ export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string
       // 2. Upload to Supabase Storage
       const supabase = createClient();
       const fileExt = compressedFile.type === 'image/png' ? 'png' : compressedFile.type === 'image/webp' ? 'webp' : 'jpg';
-      const fileName = `${userId}/avatar-${Date.now()}.${fileExt}`;
+      const fileName = `${userId}/avatar.${fileExt}`;
       
       const { error: uploadError } = await supabase.storage
         .from("avatars")
@@ -64,7 +64,11 @@ export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string
         throw new Error(result.error);
       }
 
-      setAvatar(publicUrl);
+      // Remove older avatar files so storage does not pile up.
+      const { data: oldFiles } = await supabase.storage.from("avatars").list(userId);
+      const stale = (oldFiles ?? []).map((f) => `${userId}/${f.name}`).filter((n) => n !== fileName);
+      if (stale.length > 0) await supabase.storage.from("avatars").remove(stale);
+      setAvatar(`${publicUrl}?v=${Date.now()}`);
       setSuccess("Avatar updated.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to upload avatar");
@@ -77,7 +81,7 @@ export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string
   };
 
   return (
-    <div className="neo-card p-6 flex flex-col gap-4 items-center sm:items-start sm:flex-row">
+    <div className="flex flex-col gap-4 items-center sm:items-start sm:flex-row">
       <div 
         className="w-24 h-24 rounded-full overflow-hidden border-4 border-[var(--color-border)] flex-shrink-0 flex items-center justify-center bg-[var(--color-muted)] relative"
         style={{ boxShadow: "var(--shadow-neo)" }}
@@ -91,7 +95,6 @@ export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string
       
       <div className="flex flex-col gap-3 flex-1 w-full text-center sm:text-left">
         <div>
-          <h2 className="text-xl font-black" style={{ fontFamily: "var(--font-display)" }}>Profile picture</h2>
           <p className="text-xs text-[var(--color-muted-foreground)] mt-1">JPG, PNG or WEBP, max 5MB. Compressed to about 100KB before upload.</p>
         </div>
         
@@ -111,6 +114,16 @@ export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string
           >
             {isUploading ? "Uploading…" : "Upload new avatar"}
           </label>
+          {avatar && (
+            <button type="button" disabled={isUploading} className="neo-btn self-center sm:self-start" onClick={async () => {
+              const supabase = createClient();
+              const { data: files } = await supabase.storage.from("avatars").list(userId);
+              if (files?.length) await supabase.storage.from("avatars").remove(files.map((f) => `${userId}/${f.name}`));
+              await updateAvatarUrl("");
+              setAvatar("");
+              setSuccess("Avatar removed.");
+            }}>Remove photo</button>
+          )}
         </div>
 
         {error && (

@@ -8,10 +8,7 @@ export function UpdateUsernameForm({ currentUsername }: { currentUsername: strin
   const [state, action, isPending] = useActionState(updateUsername, {});
 
   return (
-    <div className="neo-card p-6 flex flex-col gap-4">
-      <h2 className="text-xl font-black" style={{ fontFamily: "var(--font-display)" }}>
-        Update username
-      </h2>
+    <div className="flex flex-col gap-4">
       <form action={action} className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <label

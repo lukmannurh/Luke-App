@@ -17,6 +17,7 @@ export type Database = {
           id: string;
           email: string;
           username: string;
+          username_changed_at: string | null;
           avatar_url: string | null;
           created_at: string;
           credits: number;
@@ -26,6 +27,7 @@ export type Database = {
           id: string;
           email: string;
           username: string;
+          username_changed_at?: string | null;
           avatar_url?: string | null;
           created_at?: string;
           credits?: number;
@@ -34,6 +36,7 @@ export type Database = {
         Update: {
           email?: string;
           username?: string;
+          username_changed_at?: string | null;
           avatar_url?: string | null;
           credits?: number;
           role?: string;

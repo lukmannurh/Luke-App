@@ -7,13 +7,16 @@ import { updatePassword } from "@/app/(dashboard)/profile/actions";
 export function UpdatePasswordForm() {
   const [state, action, isPending] = useActionState(updatePassword, {});
   const [showPassword, setShowPassword] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const strength = [newPassword.length >= 8, /[a-z]/.test(newPassword) && /[A-Z]/.test(newPassword), /\d/.test(newPassword), /[^a-zA-Z0-9]/.test(newPassword)].filter(Boolean).length;
 
   return (
-    <div className="neo-card p-6 flex flex-col gap-4">
-      <h2 className="text-xl font-black" style={{ fontFamily: "var(--font-display)" }}>
-        Update password
-      </h2>
+    <div className="flex flex-col gap-4">
       <form action={action} className="flex flex-col gap-3">
+        <div className="flex flex-col gap-1">
+          <label htmlFor="current-password-input" className="text-xs font-black uppercase tracking-wide" style={{ fontFamily: "var(--font-display)" }}>Current password</label>
+          <input id="current-password-input" name="currentPassword" type={showPassword ? "text" : "password"} required autoComplete="current-password" disabled={isPending} className="w-full px-3 py-3 text-base font-medium border-3 border-[var(--color-border)] bg-[var(--color-background)] outline-none focus:ring-2 focus:ring-[var(--color-primary)]" style={{ boxShadow: "2px 2px 0px var(--color-border)", minHeight: "44px" }} />
+        </div>
         <div className="flex flex-col gap-1">
           <label
             htmlFor="new-password-input"
@@ -25,7 +28,7 @@ export function UpdatePasswordForm() {
           <div className="relative">
             <input
               id="new-password-input"
-              name="newPassword"
+              name="newPassword" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)}
               type={showPassword ? "text" : "password"}
               required
               minLength={8}
@@ -51,6 +54,13 @@ export function UpdatePasswordForm() {
           </div>
         </div>
 
+        <div className="flex flex-col gap-1">
+          <label htmlFor="confirm-password-input" className="text-xs font-black uppercase tracking-wide" style={{ fontFamily: "var(--font-display)" }}>Confirm new password</label>
+          <input id="confirm-password-input" name="confirmPassword" type={showPassword ? "text" : "password"} required minLength={8} autoComplete="new-password" disabled={isPending} className="w-full px-3 py-3 text-base font-medium border-3 border-[var(--color-border)] bg-[var(--color-background)] outline-none focus:ring-2 focus:ring-[var(--color-primary)]" style={{ boxShadow: "2px 2px 0px var(--color-border)", minHeight: "44px" }} />
+          <div className="mt-1 flex gap-1" aria-label={`Password strength ${strength} of 4`}>
+            {[0,1,2,3].map((i) => (<span key={i} className="h-2 flex-1 border border-[var(--color-border)]" style={{ background: i < strength ? "var(--color-lime)" : "transparent" }} />))}
+          </div>
+        </div>
         {state.error && (
           <div
             role="alert"

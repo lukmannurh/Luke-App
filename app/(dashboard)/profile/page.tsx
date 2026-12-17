@@ -44,6 +44,8 @@ export default async function ProfilePage() {
 
   const p = profile;
   const isGuest = user.is_anonymous === true || user.user_metadata?.is_guest === true;
+  const providers = (user.identities ?? []).map((i) => i.provider);
+  const hasPassword = !isGuest && providers.includes("email");
 
   return (
     <>
@@ -131,7 +133,15 @@ export default async function ProfilePage() {
           <div className="brutal rounded-2xl bg-card p-5 text-card-foreground">
             <h3 className="font-display text-base">Change Password</h3>
             <div className="mt-3">
+              {hasPassword ? (
               <UpdatePasswordForm />
+            ) : (
+              <p className="text-sm font-medium text-muted-foreground">
+                {isGuest
+                  ? "Guest accounts have no password. Sign in with email or Google to keep this account."
+                  : "You sign in with Google, so there is no password to change."}
+              </p>
+            )}
             </div>
           </div>
           <div className="brutal rounded-2xl bg-card p-5 text-card-foreground">
