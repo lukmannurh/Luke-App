@@ -228,7 +228,7 @@ export default function GlobalChatPage() {
   }
 
   return (
-    <div className="flex flex-col w-full h-[calc(100dvh-4rem)] relative bg-background -mx-2 px-2 sm:-mx-4 sm:px-4">
+    <div className="flex flex-col w-full h-[calc(100dvh-11.5rem-env(safe-area-inset-bottom,0px))] min-h-[320px] relative bg-background -mx-2 px-2 sm:-mx-4 sm:px-4">
       {/* Header */}
       <div className="brutal shrink-0 bg-card p-3 sm:p-4 border-b-[3px] border-border z-10 sticky top-0 -mx-2 px-2 sm:-mx-4 sm:px-4">
         <h1 className="flex items-center gap-2 font-display font-black text-xl sm:text-2xl leading-tight">
@@ -249,7 +249,7 @@ export default function GlobalChatPage() {
         {isLoading ? (
           <div className="text-center font-bold text-muted-foreground mt-10 animate-pulse">{t("chatLoading")}</div>
         ) : messages.length === 0 ? (
-          <div className="text-center font-bold text-muted-foreground mt-10">{t("chatEmpty")}</div>
+          <div className="flex h-full items-center justify-center text-center font-bold text-muted-foreground px-6">{t("chatEmpty")}</div>
         ) : (
           messages.map((msg) => {
             const isMe = msg.user_id === currentUserId;
@@ -413,7 +413,7 @@ export default function GlobalChatPage() {
       <div className="sticky bottom-0 left-0 right-0 bg-background border-t-[3px] border-border z-20 -mx-2 px-2 sm:-mx-4 sm:px-4 pb-safe">
         <div className="mb-3 px-3 pt-2">
           {replyingTo && (
-            <div className="flex items-center justify-between bg-zinc-100 border-b border-zinc-300 p-2 text-xs font-semibold text-zinc-700">
+            <div className="flex items-center justify-between bg-muted border-b border-border p-2 text-xs font-semibold text-foreground">
               <span>{t("chatReplyingTo")} {replyingTo.users?.username}</span>
               <button onClick={() => setReplyingTo(null)} aria-label="Cancel reply" className="min-w-[44px] min-h-[44px] flex items-center justify-center hover:bg-zinc-200 rounded-full">
                 <X className="w-4 h-4" />

@@ -115,10 +115,11 @@ function NavTab({
   return (
     <Link
       href={href}
+      prefetch={true}
       id={id}
       className={`relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl py-1 font-display text-[11px] transition-all ${
         active 
-          ? "bg-white border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] text-foreground px-1" 
+          ? "bg-primary border-2 border-black shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] text-primary-foreground px-1" 
           : "bg-transparent text-muted-foreground hover:text-foreground border-2 border-transparent px-1"
       }`}
       aria-current={active ? "page" : undefined}
