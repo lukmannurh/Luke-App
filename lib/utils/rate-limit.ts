@@ -130,3 +130,15 @@ export const usernameLimiter = createRateLimiter({
   interval: 60 * 60 * 1000,
   maxRequests: 10,
 });
+
+/** Email signup: 5 per hour per IP (each account gets 500 credits) */
+export const signupLimiter = createRateLimiter({
+  interval: 60 * 60 * 1000,
+  maxRequests: 5,
+});
+
+/** Password sign-in: 10 per 15 minutes per IP+email */
+export const signinLimiter = createRateLimiter({
+  interval: 15 * 60 * 1000,
+  maxRequests: 10,
+});

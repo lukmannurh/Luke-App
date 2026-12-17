@@ -1,6 +1,5 @@
 import { connection } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { sevenDayWindowStart } from "@/lib/utils/date";
 import nextDynamic from "next/dynamic";
 
 // Recharts is heavy; load it only on the admin route, after first paint.
@@ -23,83 +22,34 @@ export default async function AdminPage() {
   await supabaseAuth.auth.getUser(); // Ensures session is valid (middleware handles redirect)
 
 
-  // Initialize service role client for admin stats
+  // One aggregate RPC (migration 015): exact counts at any scale, no
+  // listUsers page cap and no whole-table sums in JS.
   const supabaseAdmin = createAdminClient();
-
-  // 1-4. Users Metrics
-  const { data: authUsers } = await supabaseAdmin.auth.admin.listUsers();
-  
-  let totalUsers = 0;
-  let guestUsers = 0;
-  let verifiedUsers = 0;
-
-  if (authUsers?.users) {
-    totalUsers = authUsers.users.length;
-    guestUsers = authUsers.users.filter((u) => u.is_anonymous === true || u.user_metadata?.is_guest === true).length;
-    verifiedUsers = totalUsers - guestUsers;
-  }
-  
+  const { data: stats } = await supabaseAdmin.rpc("admin_stats");
+  const totalUsers = stats?.total_users ?? 0;
+  const guestUsers = stats?.guest_users ?? 0;
+  const verifiedUsers = totalUsers - guestUsers;
   const guestRatio = totalUsers > 0 ? Math.round((guestUsers / totalUsers) * 100) : 0;
+  const activeRoomsCount = stats?.active_rooms ?? 0;
+  const completedRoomsCount = stats?.completed_rooms ?? 0;
+  const totalCredits = stats?.total_credits ?? 0;
+  const totalWinnersCount = stats?.total_winners ?? 0;
+  const totalPrizeDistributed = stats?.prizes_given ?? 0;
+  const overdueRoomsCount = stats?.overdue_rooms ?? 0;
 
-  // 5. Active Rooms
-  const { count: activeRoomsCount } = await supabaseAdmin
-    .from("rooms")
-    .select("*", { count: "exact", head: true })
-    .in("state", ["active", "drawing"]);
-
-  // 6. Completed Rooms
-  const { count: completedRoomsCount } = await supabaseAdmin
-    .from("rooms")
-    .select("*", { count: "exact", head: true })
-    .eq("state", "finished");
-
-  // 7. Credits Circulating
-  const { data: allProfiles } = await supabaseAdmin
-    .from("users")
-    .select("credits");
-  const totalCredits = allProfiles?.reduce((acc, curr) => acc + (curr.credits || 0), 0) || 0;
-
-  // 8. Total Winners
-  const { count: totalWinnersCount } = await supabaseAdmin
-    .from("winners")
-    .select("*", { count: "exact", head: true });
-
-  // 9. Total Prize Distributed
-  const { data: prizeTransactions } = await supabaseAdmin
-    .from("transactions")
-    .select("amount")
-    .eq("description", "Won Giveaway");
-  const totalPrizeDistributed = prizeTransactions?.reduce((acc, curr) => acc + (curr.amount || 0), 0) || 0;
-
-  // 10. System Health (Overdue Rooms)
-  const { count: overdueRoomsCount } = await supabaseAdmin
-    .from("rooms")
-    .select("*", { count: "exact", head: true })
-    .eq("state", "active")
-    .lte("deadline", new Date().toISOString());
-
-  // Chart Data Preparation
   const distributionData = [
     { name: "Verified Users", value: verifiedUsers, color: "var(--color-primary)" },
     { name: "Guest Users", value: guestUsers, color: "var(--color-muted-foreground)" },
   ];
 
-  // Real 7-day growth from created_at (no synthetic data).
-  const since = sevenDayWindowStart();
-  const [{ data: recentUsers }, { data: recentRooms }] = await Promise.all([
-    supabaseAdmin.from("users").select("created_at").gte("created_at", since.toISOString()),
-    supabaseAdmin.from("rooms").select("created_at").gte("created_at", since.toISOString()),
-  ]);
-  const growthData = Array.from({ length: 7 }).map((_, i) => {
-    const d = new Date(since);
-    d.setDate(d.getDate() + i);
-    const key = d.toISOString().slice(0, 10);
-    return {
-      name: d.toLocaleDateString("en-US", { weekday: "short" }),
-      users: (recentUsers ?? []).filter((u) => u.created_at.slice(0, 10) === key).length,
-      rooms: (recentRooms ?? []).filter((r) => r.created_at.slice(0, 10) === key).length,
-    };
-  });
+  const growthData = (stats?.growth ?? []).map((g) => ({
+    name: new Date(`${g.day}T00:00:00Z`).toLocaleDateString("en-US", {
+      weekday: "short",
+      timeZone: "UTC",
+    }),
+    users: g.users,
+    rooms: g.rooms,
+  }));
 
   return (
     <div className="flex flex-col gap-6">

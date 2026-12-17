@@ -231,6 +231,15 @@ export type Database = {
           winners: { user_id: string; username: string | null;
             avatar_url: string | null; selected_number: number; sequence: number }[] };
       };
+      admin_stats: {
+        Args: Record<string, never>;
+        Returns: {
+          total_users: number; guest_users: number; active_rooms: number;
+          completed_rooms: number; overdue_rooms: number;
+          total_winners: number; total_credits: number; prizes_given: number;
+          growth: { day: string; users: number; rooms: number }[];
+        };
+      };
       set_chat_reaction: {
         Args: { p_message_id: string; p_emoji: string | null };
         Returns: Record<string, string>;

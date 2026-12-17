@@ -4,53 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { headers } from "next/headers";
-import { guestSignupLimiter } from "@/lib/utils/rate-limit";
-
-// ---------------------------------------------------------------------------
-// Shared helper: upsert user profile in the `users` table.
-// Uses an untyped client (same pattern as /api/auth/callback) to avoid the
-// @supabase/supabase-js v2 generic collapse that turns Insert into never[].
-// ---------------------------------------------------------------------------
-async function upsertProfile(
-  userId: string,
-  email: string,
-  username: string,
-  avatarUrl: string | null
-) {
-  // Admin client on purpose: this runs right after sign-in inside the same
-  // server action, when the new session cookie is not yet in the request
-  // cookies. A cookie-based client here is anonymous and the profile insert
-  // silently fails RLS, leaving the user with no profile row at all.
-  // The caller has already verified the auth user server-side.
-  const supabase = createAdminClient();
-
-  // New users (guest, email, or OAuth) start with 500 free credits.
-  // ignoreDuplicates: an existing profile is NEVER overwritten here, so
-  // returning users keep their balance and claimed username.
-  const { data: inserted, error } = await supabase
-    .from("users")
-    .upsert(
-      { id: userId, email, username, avatar_url: avatarUrl, credits: 500 },
-      { onConflict: "id", ignoreDuplicates: true }
-    )
-    .select("id");
-
-  if (error) {
-    console.error("[auth] Failed to create user profile:", error.message);
-    return;
-  }
-
-  if (inserted && inserted.length > 0) {
-    // Brand-new profile: log the welcome bonus once.
-    const admin = createAdminClient();
-    await admin
-      .from("transactions")
-      .insert({ user_id: userId, amount: 500, description: "Welcome Bonus" });
-  } else if (avatarUrl) {
-    // Returning user: refresh avatar only, never credits or username.
-    await supabase.from("users").update({ avatar_url: avatarUrl }).eq("id", userId);
-  }
-}
+import { guestSignupLimiter, signupLimiter, signinLimiter } from "@/lib/utils/rate-limit";
+import { ensureProfile } from "@/lib/services/profile.service";
 
 // ---------------------------------------------------------------------------
 // Method B: Email & Password — SIGN UP (new account)
@@ -89,8 +44,12 @@ export async function signUp(
   ) {
     return { error: "Please use a real email address." };
   }
-  if (password.length < 8) {
-    return { error: "Password must be at least 8 characters." };
+  if (password.length < 8 || password.length > 128) {
+    return { error: "Password must be 8-128 characters." };
+  }
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  if (!signupLimiter.check(`signup:${ip}`).allowed) {
+    return { error: "Too many new accounts from this network. Try again later." };
   }
 
   const adminAuth = createAdminClient().auth;
@@ -126,7 +85,7 @@ export async function signUp(
       user.user_metadata?.name ??
       email.split("@")[0] ??
       "User";
-    await upsertProfile(user.id, user.email!, username, null);
+    await ensureProfile(user.id, user.email!, username, null);
   }
 
   revalidatePath("/", "layout");
@@ -145,6 +104,10 @@ export async function signInWithPassword(
 
   if (!email || !password) {
     return { error: "Email and password are required." };
+  }
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  if (!signinLimiter.check(`signin:${ip}:${email.toLowerCase()}`).allowed) {
+    return { error: "Too many sign-in attempts. Try again later." };
   }
 
   const supabase = await createClient();
@@ -170,7 +133,7 @@ export async function signInWithPassword(
       user.user_metadata?.name ??
       user.email?.split("@")[0] ??
       "User";
-    await upsertProfile(
+    await ensureProfile(
       user.id,
       user.email!,
       username,
@@ -205,7 +168,7 @@ export async function loginAsGuest(): Promise<{ error: string | null }> {
   const user = data.user;
   if (user) {
     // Internal placeholder only in the profile table; never an auth email.
-    await upsertProfile(user.id, `guest-${user.id}@guest.giveawayapp.com`, "Guest", null);
+    await ensureProfile(user.id, `guest-${user.id}@guest.giveawayapp.com`, "Guest", null);
   }
 
   revalidatePath("/", "layout");

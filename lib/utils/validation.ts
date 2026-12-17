@@ -36,6 +36,12 @@ export const createRoomSchema = z
         // while preventing false rejections due to transit time (~1–2s).
         (val) => new Date(val) > new Date(Date.now() + 4 * 60 * 1000),
         "Deadline must be at least 5 minutes in the future"
+      )
+      .refine(
+        // UI presets top out at 24 hours; cap API input at 48 hours so a
+        // room cannot lock the host's single active slot for years.
+        (val) => new Date(val) <= new Date(Date.now() + 48 * 60 * 60 * 1000),
+        "Deadline must be within 48 hours"
       ),
 
     totalWinners: z

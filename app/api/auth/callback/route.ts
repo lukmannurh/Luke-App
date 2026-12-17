@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { createAdminClient } from "@/lib/supabase/server";
+import { ensureProfile } from "@/lib/services/profile.service";
 
 /**
  * GET /api/auth/callback
@@ -63,32 +63,7 @@ export async function GET(request: NextRequest) {
     authUser.user_metadata?.picture ||
     null;
 
-  // New users start with 500 free credits. ignoreDuplicates: returning
-  // users keep their balance and claimed username untouched.
-  const { data: inserted, error: upsertError } = await supabase
-    .from("users")
-    .upsert(
-      {
-        id: authUser.id,
-        email: authUser.email!,
-        username,
-        avatar_url: avatarUrl,
-        credits: 500,
-      },
-      { onConflict: "id", ignoreDuplicates: true }
-    )
-    .select("id");
-
-  if (upsertError) {
-    console.error("[auth/callback] Failed to create user:", upsertError.message);
-  } else if (inserted && inserted.length > 0) {
-    const admin = createAdminClient();
-    await admin
-      .from("transactions")
-      .insert({ user_id: authUser.id, amount: 500, description: "Welcome Bonus" });
-  } else if (avatarUrl) {
-    await supabase.from("users").update({ avatar_url: avatarUrl }).eq("id", authUser.id);
-  }
+  await ensureProfile(authUser.id, authUser.email!, username, avatarUrl);
 
   // Redirect to the intended page or home
   const safe = next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/rooms";
