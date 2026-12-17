@@ -6,8 +6,10 @@ import type { Database } from "@/lib/types/database";
  * Uses the public anon key — respects RLS policies.
  */
 export function createClient() {
+  // Placeholder during static prerender without env (local build); real
+  // values are inlined by Vercel. No request is made during prerender.
   return createBrowserClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    process.env.NEXT_PUBLIC_SUPABASE_URL ?? "https://placeholder.supabase.co",
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "placeholder-anon-key"
   );
 }
