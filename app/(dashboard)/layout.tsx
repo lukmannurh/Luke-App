@@ -33,7 +33,7 @@ export default async function DashboardLayout({
       <Header />
       <main
         id="main-content"
-        className="animate-rise mx-auto w-full max-w-md flex-1 pt-24 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] px-4"
+        className="mx-auto w-full max-w-md flex-1 pt-24 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] px-4"
       >
         {children}
       </main>

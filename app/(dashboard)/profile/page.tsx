@@ -4,7 +4,13 @@ import { createClient } from "@/lib/supabase/server";
 import { getVerifiedUser } from "@/lib/supabase/request";
 import { UpdateUsernameForm } from "@/components/profile/UpdateUsernameForm";
 import { UpdatePasswordForm } from "@/components/profile/UpdatePasswordForm";
-import { AvatarUpload } from "@/components/profile/AvatarUpload";
+import nextDynamic from "next/dynamic";
+// Avatar upload pulls image-compression code; split it out of the profile
+// page's initial JS and load it after first paint.
+const AvatarUpload = nextDynamic(
+  () => import("@/components/profile/AvatarUpload").then((m) => m.AvatarUpload),
+  { loading: () => <div className="h-24 animate-pulse rounded-2xl bg-muted" aria-hidden="true" /> }
+);
 import { CreditHistory } from "@/components/profile/CreditHistory";
 import { StateBadge } from "@/components/rooms/RoomCard";
 import { formatDistanceToNow } from "date-fns";

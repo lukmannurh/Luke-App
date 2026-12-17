@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Home, History, User, ShieldAlert, MessageCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -22,6 +22,21 @@ const navItems = [
  */
 export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
   const pathname = usePathname();
+  const router = useRouter();
+  // Optimistic tab: highlight moves the instant a tab is tapped, without
+  // waiting for the server round trip to change the pathname.
+  const [pending, setPending] = useState<{ href: string; from: string } | null>(null);
+  const setPendingHref = (href: string) => setPending({ href, from: pathname });
+  const pendingHref = pending && pending.from === pathname ? pending.href : null;
+  // Prefetch every tab once idle so the first switch is already warm.
+  useEffect(() => {
+    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 300));
+    const handle = idle(() => {
+      for (const item of navItems) router.prefetch(item.href);
+    });
+    return () => { if (window.cancelIdleCallback) window.cancelIdleCallback(handle as number); };
+  }, [router]);
+  const shownPath = pendingHref ?? pathname;
   const { t } = useTranslation();
   const [hasUnread, setHasUnread] = useState(false);
   const supabase = createClient();
@@ -54,42 +69,42 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
       aria-label="Mobile navigation"
     >
       <div className="relative mx-auto flex max-w-md items-stretch justify-between gap-1 px-1.5 py-1.5">
-        <NavTab
+        <NavTab onNavigate={setPendingHref}
           href={navItems[0].href}
           label={t(navItems[0].labelKey)}
           Icon={navItems[0].icon}
           id={navItems[0].id}
-          active={pathname === "/rooms" || pathname.startsWith("/rooms/") && !pathname.startsWith("/rooms/history") && !pathname.startsWith("/rooms/create")}
+          active={shownPath === "/rooms" || shownPath.startsWith("/rooms/") && !shownPath.startsWith("/rooms/history") && !shownPath.startsWith("/rooms/create")}
         />
-        <NavTab
+        <NavTab onNavigate={setPendingHref}
           href={navItems[1].href}
           label={t(navItems[1].labelKey)}
           Icon={navItems[1].icon}
           id={navItems[1].id}
-          active={pathname === "/chat"}
+          active={shownPath === "/chat"}
           badge={hasUnread && pathname !== "/chat"}
         />
-        <NavTab
+        <NavTab onNavigate={setPendingHref}
           href={navItems[2].href}
           label={t(navItems[2].labelKey)}
           Icon={navItems[2].icon}
           id={navItems[2].id}
-          active={pathname.startsWith("/rooms/history")}
+          active={shownPath.startsWith("/rooms/history")}
         />
-        <NavTab
+        <NavTab onNavigate={setPendingHref}
           href={navItems[3].href}
           label={t(navItems[3].labelKey)}
           Icon={navItems[3].icon}
           id={navItems[3].id}
-          active={pathname.startsWith("/profile")}
+          active={shownPath.startsWith("/profile")}
         />
         {isAdmin && (
-          <NavTab
+          <NavTab onNavigate={setPendingHref}
             href={navItems[4].href}
             label={t(navItems[4].labelKey)}
             Icon={navItems[4].icon}
             id={navItems[4].id}
-            active={pathname.startsWith("/admin")}
+            active={shownPath.startsWith("/admin")}
           />
         )}
       </div>
@@ -104,6 +119,7 @@ function NavTab({
   id,
   active,
   badge,
+  onNavigate,
 }: {
   href: string;
   label: string;
@@ -111,11 +127,13 @@ function NavTab({
   id: string;
   active: boolean;
   badge?: boolean;
+  onNavigate: (href: string) => void;
 }) {
   return (
     <Link
       href={href}
       prefetch={true}
+      onClick={() => onNavigate(href)}
       id={id}
       className={`relative flex min-h-[60px] min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 font-display text-xs leading-none [-webkit-tap-highlight-color:transparent] transition-[transform,background-color,color,box-shadow] duration-75 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.94] ${
         active

@@ -13,12 +13,14 @@ import { Language } from "@/lib/i18n/dictionaries";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
+  display: "swap",
   variable: "--font-sans",
 });
 
 const archivoBlack = Archivo_Black({
   subsets: ["latin"],
   weight: "400",
+  display: "swap",
   variable: "--font-display",
 });
 

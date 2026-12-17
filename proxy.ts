@@ -30,6 +30,21 @@ export async function proxy(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // No session cookie on a protected route: redirect immediately instead
+  // of asking the Auth server about a session that cannot exist.
+  const publicPaths = ["/", "/login", "/register"];
+  if (
+    !hasSessionCookie &&
+    !publicPaths.includes(pathname) &&
+    !pathname.startsWith("/room/") &&
+    !pathname.startsWith("/api/auth")
+  ) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = "/login";
+    loginUrl.searchParams.set("redirectedFrom", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -53,11 +68,23 @@ export async function proxy(request: NextRequest) {
     }
   );
 
-  // IMPORTANT: Do not add any logic between createServerClient and getUser().
-  // Supabase refreshes the session token here.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Fast path: verify the JWT locally with cached JWKS (getClaims) instead
+  // of a US function -> Singapore Auth round trip on every navigation.
+  // Fall back to getUser() when claims are missing/expired so the session
+  // still refreshes exactly as before.
+  let user: { id: string } | null = null;
+  try {
+    const { data: claimsData } = await supabase.auth.getClaims();
+    if (claimsData?.claims?.sub) user = { id: claimsData.claims.sub };
+  } catch {
+    user = null;
+  }
+  if (!user) {
+    const {
+      data: { user: fetchedUser },
+    } = await supabase.auth.getUser();
+    user = fetchedUser;
+  }
 
   // Define public routes — everything else requires auth
   const isPublicRoute =

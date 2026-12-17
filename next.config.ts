@@ -9,6 +9,12 @@ const withSerwist = withSerwistInit({
 });
 
 const nextConfig: NextConfig = {
+  experimental: {
+    // Router cache: tab pages stay reusable for 30s, so switching back to a
+    // tab shows the previous data instantly and revalidates in background
+    // instead of a full US -> Singapore round trip on every tap.
+    staleTimes: { dynamic: 30, static: 180 },
+  },
   images: {
     remotePatterns: [
       {
