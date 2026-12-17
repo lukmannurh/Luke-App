@@ -6,22 +6,14 @@ import { claimUsername } from "@/app/(dashboard)/profile/actions";
 import { useTranslation } from "@/components/i18n/LanguageContext";
 
 export function GuestOnboardingModal({
-  isGuest,
-  username,
+  needsUsername,
 }: {
-  isGuest: boolean;
-  username: string | null;
+  // Computed server-side from a verified user; unauthenticated visitors
+  // never render this component.
+  needsUsername: boolean;
 }) {
   const router = useRouter();
   const { t } = useTranslation();
-  
-  // Needs a new username if it's a guest AND username is missing, or contains "guest" or "anonymous"
-  const needsUsername =
-    isGuest &&
-    username !== "__profile_unknown__" &&
-    (!username ||
-      username.toLowerCase().includes("guest") ||
-      username.toLowerCase().includes("anonymous"));
 
   const [dismissed, setDismissed] = useState(false);
   const isOpen = needsUsername && !dismissed;
