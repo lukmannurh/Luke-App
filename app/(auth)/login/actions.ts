@@ -59,7 +59,7 @@ export async function signUp(
   _prevState: { error: string | null },
   formData: FormData
 ): Promise<{ error: string | null }> {
-  const email = (formData.get("email") as string | null)?.trim();
+  const email = (formData.get("email") as string | null)?.trim().toLowerCase();
   const password = formData.get("password") as string | null;
 
   if (!email || !password) {
@@ -67,6 +67,27 @@ export async function signUp(
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { error: "Please enter a valid email address." };
+  }
+  // Block placeholder/fake domains: accounts on them can never receive mail,
+  // and bounced auth email risks the project's email sending privileges.
+  const domain = email.split("@")[1];
+  const blockedDomains = new Set([
+    "guest.giveawayapp.com",
+    "giveawayapp.com",
+    "example.com",
+    "example.org",
+    "example.net",
+    "test.com",
+    "localhost",
+  ]);
+  if (
+    blockedDomains.has(domain) ||
+    domain.endsWith(".local") ||
+    domain.endsWith(".invalid") ||
+    domain.endsWith(".test") ||
+    domain.endsWith(".example")
+  ) {
+    return { error: "Please use a real email address." };
   }
   if (password.length < 8) {
     return { error: "Password must be at least 8 characters." };
