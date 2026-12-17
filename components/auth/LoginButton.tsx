@@ -60,7 +60,7 @@ export function LoginButton({ redirectTo = "/" }: LoginButtonProps) {
         {isLoading ? (
           <>
             <span
-              className="inline-block w-5 h-5 border-3 border-white border-t-transparent rounded-full animate-spin"
+              className="inline-block w-5 h-5 border-3 border-current border-t-transparent rounded-full animate-spin"
               aria-hidden="true"
             />
             <span>Connecting to Google…</span>
