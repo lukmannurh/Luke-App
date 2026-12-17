@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Home, History, User, ShieldAlert, MessageCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { useMySession } from "@/lib/use-my-profile";
 
 import { useTranslation } from "@/components/i18n/LanguageContext";
 
@@ -20,7 +21,9 @@ const navItems = [
  * Lovable-style bottom navigation bar.
  * Uniform active states with Neobrutalist blocks.
  */
-export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
+export function MobileNav() {
+  const { data: session } = useMySession();
+  const isAdmin = session?.profile?.role === "admin";
   const pathname = usePathname();
   const router = useRouter();
   // Optimistic tab: highlight moves the instant a tab is tapped, without
@@ -39,7 +42,7 @@ export function MobileNav({ isAdmin = false }: { isAdmin?: boolean }) {
   const shownPath = pendingHref ?? pathname;
   const { t } = useTranslation();
   const [hasUnread, setHasUnread] = useState(false);
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
     // Subscribe to global chat
@@ -135,10 +138,10 @@ function NavTab({
       prefetch={true}
       onClick={() => onNavigate(href)}
       id={id}
-      className={`relative flex min-h-[60px] min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 font-display text-xs leading-none [-webkit-tap-highlight-color:transparent] transition-[transform,background-color,color,box-shadow] duration-75 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.94] ${
+      className={`relative flex min-h-[60px] min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 font-display text-xs leading-none [-webkit-tap-highlight-color:transparent] transition-transform duration-75 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.94] ${
         active
           ? "border-2 border-black bg-primary text-primary-foreground shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] active:shadow-none"
-          : "border-2 border-transparent bg-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground active:bg-muted active:text-foreground"
+          : "border-2 border-transparent bg-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground"
       }`}
       aria-current={active ? "page" : undefined}
       aria-label={label}
