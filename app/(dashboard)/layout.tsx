@@ -25,10 +25,10 @@ export default async function DashboardLayout({
 
   if (session?.user) {
     isGuest = session.user.is_anonymous === true || session.user.user_metadata?.is_guest === true;
-    const { data } = await supabase.from('users').select('role, username').eq('id', session.user.id).single();
+    const { data, error: profileError } = await supabase.from('users').select('role, username').eq('id', session.user.id).maybeSingle();
     const profile = data as { role: string, username: string } | null;
     isAdmin = profile?.role === 'admin';
-    username = profile?.username || null;
+    username = profileError ? "__profile_unknown__" : profile?.username || null;
   }
   return (
     <div className="flex min-h-dvh flex-col bg-background w-full max-w-full overflow-x-hidden relative">

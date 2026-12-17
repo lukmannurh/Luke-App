@@ -18,6 +18,7 @@ export function GuestOnboardingModal({
   // Needs a new username if it's a guest AND username is missing, or contains "guest" or "anonymous"
   const needsUsername =
     isGuest &&
+    username !== "__profile_unknown__" &&
     (!username ||
       username.toLowerCase().includes("guest") ||
       username.toLowerCase().includes("anonymous"));
