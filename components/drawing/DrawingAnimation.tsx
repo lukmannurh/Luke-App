@@ -51,8 +51,9 @@ export function DrawingAnimation({
   // Realtime subscription for winners
   useEffect(() => {
     const supabase = createClient();
+    void supabase.realtime.setAuth();
     const channel = supabase
-      .channel(`room:${roomId}`)
+      .channel(`room:${roomId}`, { config: { private: true } })
       .on("broadcast", { event: "winner_selected" }, ({ payload }) => {
         const newWinner = {
           sequence: payload.sequence,

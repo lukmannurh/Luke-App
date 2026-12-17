@@ -12,7 +12,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/types/database";
 import type { DrawingResult } from "@/lib/types";
-import { selectWinners } from "@/lib/utils/rng";
 import { internalError } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
 
@@ -51,190 +50,32 @@ export async function executeDrawing(
   roomId: string
 ): Promise<DrawingResult | null> {
   const drawingStartedAt = new Date().toISOString();
-
-  logger.info("[drawing.service] Starting drawing", { roomId });
-
-  // ── Step 1: Atomically transition active → drawing ──────────────
-  // The WHERE state='active' condition is the double-draw prevention lock.
-  // If another cron invocation or force-draw already set state='drawing',
-  // this UPDATE affects 0 rows and we return null (safe noop).
-  const { data: room, error: lockError } = await supabase
-    .from("rooms")
-    .update({
-      state: "drawing",
-      drawing_started_at: drawingStartedAt,
-    })
-    .eq("id", roomId)
-    .eq("state", "active") // ← optimistic lock
-    .select()
-    .single();
-
-  if (lockError) {
-    // PGRST116 = no rows matched (room was already drawing/finished or doesn't exist)
-    if (lockError.code === "PGRST116") {
-      logger.warn("[drawing.service] Drawing already in progress or room not found", { roomId });
-      return null; // safe noop
-    }
-    logger.error("[drawing.service] Lock error", lockError, { roomId });
-    throw internalError("Failed to start drawing.");
+  // One database transaction (migration 014): claim, winner selection,
+  // payout/refund and finish commit together or roll back together.
+  // A repeat call returns the recorded result and pays nothing again.
+  const { data, error } = await supabase.rpc("draw_room_tx", {
+    p_room_id: roomId,
+  });
+  if (error) {
+    if (error.message.includes("ROOM_NOT_FOUND")) return null;
+    logger.error("[drawing.service] draw_room_tx failed", error, { roomId });
+    throw internalError("Failed to run the drawing.");
   }
-
-  if (!room) {
-    logger.warn("[drawing.service] No room returned after lock", { roomId });
+  if (!data || data.status !== "drawn") {
+    logger.warn("[drawing.service] Drawing already done", { roomId });
     return null;
   }
-
-  // ── Step 2: Fetch participants ──────────────────────────────────
-  const { data: participants, error: participantsError } = await supabase
-    .from("participants")
-    .select("user_id, selected_number, users(email, username, avatar_url)")
-    .eq("room_id", roomId);
-
-  if (participantsError) {
-    logger.error("[drawing.service] Failed to fetch participants", participantsError, { roomId });
-    // Roll back to 'active' so the next cron/lazy sweep retries the draw
-    // instead of silently finishing the room and losing the prize pool.
-    await supabase
-      .from("rooms")
-      .update({ state: "active", drawing_started_at: null })
-      .eq("id", roomId)
-      .eq("state", "drawing");
-    throw internalError("Failed to fetch participants for drawing.");
-  }
-
-  // ── Step 3: Handle zero participants ───────────────────────────
-  if (!participants || participants.length === 0) {
-    logger.info("[drawing.service] No participants — marking finished", { roomId });
-    await supabase
-      .from("rooms")
-      .update({
-        state: "finished",
-        drawing_completed_at: new Date().toISOString(),
-        drawing_participant_count: 0,
-        drawing_algorithm: "crypto.randomInt",
-      })
-      .eq("id", roomId);
-
-    // Refund the host-funded prize pool: empty room, nobody won it.
-    const pool = room.prize_pool ?? 0;
-    if (room.host_id && pool > 0) {
-      await supabase.rpc("adjust_credits", {
-        p_user_id: room.host_id,
-        p_amount: pool,
-        p_description: "Refund: Empty Room",
-      });
-    }
-
-    await broadcastDrawingEvents(supabase, roomId, [], 0);
-
-    return {
-      roomId,
-      winners: [],
-      drawingStartedAt,
-      drawingCompletedAt: new Date().toISOString(),
-      participantCount: 0,
-      algorithm: "crypto.randomInt",
-    };
-  }
-
-  // ── Step 4: Select winners ─────────────────────────────────────
-  const winnerCount = Math.min(room.total_winners, participants.length);
-  const selected = selectWinners(participants, winnerCount);
-
-  logger.info("[drawing.service] Winners selected", {
-    roomId,
-    participantCount: participants.length,
-    winnerCount: selected.length,
-  });
-
-  // ── Step 5: Insert winners ──────────────────────────────────────
-  const winnerRecords = selected.map(({ winner, sequence }) => {
-    const userObj = Array.isArray(winner.users) ? winner.users[0] : winner.users;
-    const username = userObj?.username || userObj?.email?.split('@')[0] || "Lucky Winner";
-    
-    return {
-      room_id: roomId,
-      user_id: winner.user_id,
-      selected_number: winner.selected_number,
-      sequence,
-      // Add user details for broadcast (not inserted into winners table directly)
-      username,
-      avatar_url: userObj?.avatar_url || null,
-    };
-  });
-
-  const { error: winnersError } = await supabase
-    .from("winners")
-    .insert(
-      winnerRecords.map(w => ({
-        room_id: w.room_id,
-        user_id: w.user_id,
-        selected_number: w.selected_number,
-        sequence: w.sequence
-      }))
-    );
-
-  if (winnersError) {
-    logger.error("[drawing.service] Failed to insert winners", winnersError, { roomId });
-    // Winners insert is atomic, so nothing was recorded: roll back to
-    // 'active' for a clean retry instead of losing the prize pool.
-    await supabase
-      .from("rooms")
-      .update({ state: "active", drawing_started_at: null })
-      .eq("id", roomId)
-      .eq("state", "drawing");
-    throw internalError("Failed to record drawing results.");
-  }
-
-  // Distribute the host-funded prize pool (0 = winners get no credits).
-  // Remainder credits go one each to the earliest winners.
-  const pool = room.prize_pool ?? 0;
-  if (pool > 0 && winnerRecords.length > 0) {
-    const base = Math.floor(pool / winnerRecords.length);
-    const remainder = pool % winnerRecords.length;
-    for (let i = 0; i < winnerRecords.length; i++) {
-      const amount = base + (i < remainder ? 1 : 0);
-      if (amount <= 0) continue;
-      const w = winnerRecords[i];
-      await supabase.rpc("adjust_credits", {
-        p_user_id: w.user_id,
-        p_amount: amount,
-        p_description: "Won Giveaway",
-      });
-    }
-  }
-
-  // ── Step 6: Finalize room ───────────────────────────────────────
+  const winnerRecords: WinnerRecord[] = data.winners.map((w) => ({
+    room_id: roomId,
+    user_id: w.user_id,
+    selected_number: w.selected_number,
+    sequence: w.sequence,
+    username: w.username || "Lucky Winner",
+    avatar_url: w.avatar_url,
+  }));
   const drawingCompletedAt = new Date().toISOString();
-
-  const { error: finalizeError } = await supabase
-    .from("rooms")
-    .update({
-      state: "finished",
-      drawing_completed_at: drawingCompletedAt,
-      drawing_participant_count: participants.length,
-      drawing_algorithm: "crypto.randomInt",
-    })
-    .eq("id", roomId);
-
-  if (finalizeError) {
-    logger.error("[drawing.service] Failed to finalize room", finalizeError, { roomId });
-    // Winners are already in DB — the room state is the only issue.
-    // Log it but don't throw — the drawing succeeded, state is the only problem.
-  }
-
-  logger.info("[drawing.service] Drawing complete", {
-    roomId,
-    participantCount: participants.length,
-    winnerCount: winnerRecords.length,
-    drawingCompletedAt,
-  });
-
-  // ── Step 7: Broadcast realtime events ──────────────────────────
-  // After DB is persisted — clients that miss events can fetch from DB.
-  await broadcastDrawingEvents(supabase, roomId, winnerRecords, participants.length);
-
-  const result: DrawingResult = {
+  await broadcastDrawingEvents(supabase, roomId, winnerRecords, data.participant_count);
+  return {
     roomId,
     winners: winnerRecords.map((w) => ({
       userId: w.user_id,
@@ -243,11 +84,9 @@ export async function executeDrawing(
     })),
     drawingStartedAt,
     drawingCompletedAt,
-    participantCount: participants.length,
-    algorithm: "crypto.randomInt",
+    participantCount: data.participant_count,
+    algorithm: "pg_random",
   };
-
-  return result;
 }
 
 // ──────────────────────────────────────────────
@@ -269,7 +108,8 @@ async function broadcastDrawingEvents(
   winners: WinnerRecord[],
   participantCount: number
 ): Promise<void> {
-  const channel = supabase.channel(`room:${roomId}`);
+  await supabase.realtime.setAuth(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const channel = supabase.channel(`room:${roomId}`, { config: { private: true } });
 
   try {
     await channel.send({

@@ -118,3 +118,15 @@ export const generalLimiter = createRateLimiter({
   interval: 60 * 1000,
   maxRequests: 100,
 });
+
+/** Guest signup: 5 per hour per IP (captcha needs Lukman's site key) */
+export const guestSignupLimiter = createRateLimiter({
+  interval: 60 * 60 * 1000,
+  maxRequests: 5,
+});
+
+/** Username claim/change attempts: 10 per hour per user */
+export const usernameLimiter = createRateLimiter({
+  interval: 60 * 60 * 1000,
+  maxRequests: 10,
+});

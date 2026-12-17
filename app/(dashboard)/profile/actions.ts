@@ -2,6 +2,7 @@
 
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { usernameLimiter } from "@/lib/utils/rate-limit";
 
 export type ProfileActionState = { error?: string; success?: string };
 
@@ -18,6 +19,9 @@ async function setUsername(username: string): Promise<ProfileActionState> {
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) {
     return { error: "Not authenticated." };
+  }
+  if (!usernameLimiter.check(`username:${user.id}`).allowed) {
+    return { error: "Too many username attempts. Try again later." };
   }
   if (!USERNAME_RE.test(username) || /guest|anonymous/i.test(username)) {
     return { error: "Use 3-20 letters, numbers or underscores (not 'guest')." };

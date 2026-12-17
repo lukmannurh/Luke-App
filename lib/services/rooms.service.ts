@@ -66,103 +66,36 @@ export async function createRoom(
   const { title, description, minNumber, maxNumber, deadline, totalWinners, prizePool } =
     result.data;
 
-  // Creating a room is FREE. Anti-spam: one active room per host
-  // (also enforced by a partial unique index in migration 009).
-  const { data: activeRoom } = await supabase
-    .from("rooms")
-    .select("id")
-    .eq("host_id", userId)
-    .eq("state", "active")
-    .maybeSingle();
-  if (activeRoom) {
-    throw forbiddenError("You already have an active room. Wait for it to finish first.");
-  }
-
-  // Optional host-funded prize pool: deduct with optimistic lock so a
-  // double-click / parallel request cannot double-spend.
-  // MUST run with the admin client (migration 007 locks credits).
-  if (prizePool > 0) {
-    let deducted = false;
-    for (let attempt = 0; attempt < 3 && !deducted; attempt++) {
-      const { data: userRecord, error: userError } = await supabase
-        .from("users")
-        .select("credits")
-        .eq("id", userId)
-        .single();
-      if (userError || !userRecord) {
-        throw internalError("Failed to verify user profile.");
-      }
-      if (userRecord.credits < prizePool) {
-        throw forbiddenError("Insufficient credits for that prize pool.");
-      }
-      const { data: updated, error: deductError } = await supabase
-        .from("users")
-        .update({ credits: userRecord.credits - prizePool })
-        .eq("id", userId)
-        .eq("credits", userRecord.credits)
-        .select("id");
-      if (deductError) {
-        logger.error("[rooms.service] prize pool deduction failed", deductError);
-        throw internalError("Failed to create room. Please try again.");
-      }
-      deducted = (updated?.length ?? 0) > 0;
-    }
-    if (!deducted) {
-      throw forbiddenError("Balance changed while creating the room. Try again.");
-    }
-  }
-
-  const refundPool = async () => {
-    if (prizePool <= 0) return;
-    await supabase.rpc("adjust_credits", {
-      p_user_id: userId,
-      p_amount: prizePool,
-      p_description: "Refund: Room Creation Failed",
-    });
-  };
-
-  // Insert room; refund the prize pool on failure.
-  const { data: room, error } = await supabase
-    .from("rooms")
-    .insert({
-      host_id: userId,
-      title,
-      description,
-      min_number: minNumber,
-      max_number: maxNumber,
-      deadline,
-      total_winners: totalWinners,
-      prize_pool: prizePool,
-      state: "active",
-    })
-    .select()
-    .single();
-
+  // Creating a room is FREE; the optional prize pool is deducted in the
+  // same database transaction as the room insert (migration 014), so a
+  // failure can never strand deducted credits or mint a free pool.
+  const { data: room, error } = await supabase.rpc("create_room_tx", {
+    p_host_id: userId,
+    p_title: title,
+    p_description: description,
+    p_min_number: minNumber,
+    p_max_number: maxNumber,
+    p_deadline: deadline,
+    p_total_winners: totalWinners,
+    p_prize_pool: prizePool,
+  });
   if (error || !room) {
-    await refundPool();
-    if (error?.code === "23505") {
+    const msg = error?.message ?? "";
+    if (msg.includes("ACTIVE_ROOM_EXISTS") || error?.code === "23505") {
       throw forbiddenError("You already have an active room. Wait for it to finish first.");
     }
-    logger.error("[rooms.service] createRoom DB error", error ?? undefined);
+    if (msg.includes("INSUFFICIENT_CREDITS")) {
+      throw forbiddenError("Insufficient credits for that prize pool.");
+    }
+    if (msg.includes("RATE_LIMIT_ROOMS")) {
+      throw forbiddenError("You've created too many rooms recently. Try again later.");
+    }
+    logger.error("[rooms.service] create_room_tx failed", error ?? undefined);
     throw internalError("Failed to create room. Please try again.");
   }
-
-  if (prizePool > 0) {
-    const { error: txError } = await supabase
-      .from("transactions")
-      .insert({ user_id: userId, amount: -prizePool, description: "Prize Pool" });
-    if (txError) {
-      logger.error("[rooms.service] transaction log failed", txError, { roomId: room.id });
-    }
-  }
-
-  logger.info("[rooms.service] Room created", {
-    roomId: room.id,
-    userId,
-    title: room.title,
-  });
-
-  return room as Room;
+  const created = room as unknown as Room;
+  logger.info("[rooms.service] Room created", { roomId: created.id, userId });
+  return created;
 }
 
 // ──────────────────────────────────────────────

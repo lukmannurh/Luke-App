@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { headers } from "next/headers";
+import { guestSignupLimiter } from "@/lib/utils/rate-limit";
 
 // ---------------------------------------------------------------------------
 // Shared helper: upsert user profile in the `users` table.
@@ -166,6 +168,10 @@ export async function loginAsGuest(): Promise<{ error: string | null }> {
   // True anonymous sign-in: no fake email address, so Supabase never sends
   // a confirmation email that bounces (guest.giveawayapp.com is not a real
   // mailbox and bounced mail risks the project's email sending).
+  const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  if (!guestSignupLimiter.check(`guest:${ip}`).allowed) {
+    return { error: "Too many guest accounts from this network. Try again later." };
+  }
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInAnonymously({
     options: { data: { full_name: "Guest", is_guest: true } },

@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { joinRoom } from "@/lib/services/participants.service";
 import { joinRoomSchema } from "@/lib/utils/validation";
 import { joinRoomLimiter } from "@/lib/utils/rate-limit";
@@ -61,7 +61,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     );
 
     // Immediate participant count broadcast
-    await broadcastCount(supabase, roomId);
+    await broadcastCount(roomId);
 
     logger.info("[POST /api/rooms/[id]/join] User joined", {
       roomId,
@@ -79,14 +79,18 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
 /**
  * Broadcasts participant count instantly to all clients.
  */
-async function broadcastCount(supabase: Awaited<ReturnType<typeof createClient>>, roomId: string) {
+async function broadcastCount(roomId: string) {
+  // Service role only: room broadcast channels are private and users
+  // cannot send on them (migration 014), so forged events are impossible.
+  const supabase = createAdminClient();
   try {
     const { count } = await supabase
       .from("participants")
       .select("*", { count: "exact", head: true })
       .eq("room_id", roomId);
 
-    const channel = supabase.channel(`room:${roomId}`);
+    await supabase.realtime.setAuth(process.env.SUPABASE_SERVICE_ROLE_KEY);
+    const channel = supabase.channel(`room:${roomId}`, { config: { private: true } });
     await channel.send({
       type: "broadcast",
       event: "participant_count_update",

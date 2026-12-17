@@ -219,6 +219,18 @@ export type Database = {
         Args: { p_user_id: string; p_amount: number; p_description: string };
         Returns: number;
       };
+      create_room_tx: {
+        Args: { p_host_id: string; p_title: string; p_description: string;
+          p_min_number: number; p_max_number: number; p_deadline: string;
+          p_total_winners: number; p_prize_pool: number };
+        Returns: Record<string, unknown>;
+      };
+      draw_room_tx: {
+        Args: { p_room_id: string };
+        Returns: { status: string; participant_count: number; prize_pool: number;
+          winners: { user_id: string; username: string | null;
+            avatar_url: string | null; selected_number: number; sequence: number }[] };
+      };
       set_chat_reaction: {
         Args: { p_message_id: string; p_emoji: string | null };
         Returns: Record<string, string>;

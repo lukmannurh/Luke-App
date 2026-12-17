@@ -90,9 +90,10 @@ export function useRoomRealtime(options: UseRoomRealtimeOptions) {
     if (!roomId) return;
 
     const supabase = createClient();
-
+    // Private channel: only the server may broadcast (migration 014).
+    void supabase.realtime.setAuth();
     const channel = supabase
-      .channel(`room:${roomId}`)
+      .channel(`room:${roomId}`, { config: { private: true } })
       // ── Broadcast events ──────────────────────────────────────
       .on("broadcast", { event: "room_state_change" }, ({ payload }) => {
         onStateChangeRef.current?.(payload as RoomStateChangePayload);
@@ -109,7 +110,10 @@ export function useRoomRealtime(options: UseRoomRealtimeOptions) {
       .on("broadcast", { event: "drawing_complete" }, ({ payload }) => {
         onDrawingCompleteRef.current?.(payload as DrawingCompletePayload);
       })
-      // ── Postgres changes — participant inserts ────────────────
+      .subscribe();
+
+    const pgChannel = supabase
+      .channel(`room-pg:${roomId}`)
       .on(
         "postgres_changes",
         {
@@ -126,6 +130,7 @@ export function useRoomRealtime(options: UseRoomRealtimeOptions) {
 
     return () => {
       supabase.removeChannel(channel);
+      supabase.removeChannel(pgChannel);
     };
   }, [roomId]); // Only re-subscribe if roomId changes
 }
