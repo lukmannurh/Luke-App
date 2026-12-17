@@ -14,7 +14,7 @@ interface ConnectionStatusProps {
  * Shows a status dot and label for the Supabase Realtime connection state on a room channel.
  */
 export function ConnectionStatus({ roomId }: ConnectionStatusProps) {
-  const [state, setState] = useState<ConnectionState>("reconnecting");
+  const [state, setState] = useState<ConnectionState>("connected");
 
   useEffect(() => {
     const supabase = createClient();
@@ -31,11 +31,12 @@ export function ConnectionStatus({ roomId }: ConnectionStatusProps) {
     };
   }, [roomId]);
 
-  const config: Record<ConnectionState, { dot: string; label: string }> = {
-    connected: { dot: "connection-dot-connected", label: "Connected" },
-    reconnecting: { dot: "connection-dot-reconnecting", label: "Reconnecting" },
-    disconnected: { dot: "connection-dot-disconnected", label: "Disconnected" },
-  };
+  // Silent when healthy: users only need to know when realtime is broken.
+  if (state === "connected") return null;
+  const config = {
+    reconnecting: { dot: "connection-dot-reconnecting", label: "Reconnecting..." },
+    disconnected: { dot: "connection-dot-disconnected", label: "Offline. Updates paused." },
+  } as const;
 
   const { dot, label } = config[state];
 

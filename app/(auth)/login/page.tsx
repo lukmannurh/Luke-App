@@ -8,7 +8,7 @@ import { ArrowLeft, Gift, Lock, Smartphone, TriangleAlert, Zap } from "lucide-re
 
 export const metadata: Metadata = {
   title: "Sign in: Luke App",
-  description: "Sign in with Google, email, or play instantly as a guest on Giveaway App.",
+  description: "Sign in with Google or email, or play as a guest.",
   robots: "noindex",
 };
 
