@@ -37,8 +37,10 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const supabase = await createClient();
-
-    const { data: { user } } = await supabase.auth.getUser();
+    const [body, { data: { user } }] = await Promise.all([
+      request.json(),
+      supabase.auth.getUser(),
+    ]);
     if (!user) throw unauthorizedError();
 
     // Rate limiting
@@ -62,7 +64,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const body = await request.json();
     // Admin client: migration 007 locks credits updates to service_role.
     // Host identity comes from the verified session, never from the body.
     const room = await createRoom(createAdminClient(), user.id, body);

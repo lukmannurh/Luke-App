@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Trash2 } from "lucide-react";
 
 interface DeleteRoomButtonProps {
   roomId: string;
@@ -127,7 +126,6 @@ export function DeleteRoomButton({ roomId, roomTitle, isFinished }: DeleteRoomBu
       className="brutal-press inline-flex min-h-[44px] items-center gap-1.5 bg-destructive text-destructive-foreground border-2 border-border font-bold rounded-lg text-xs px-3 py-2 hover:translate-y-[2px] hover:shadow-none transition-all shadow-[2px_2px_0px_var(--color-border)]"
       aria-label={`Delete room "${roomTitle}"`}
     >
-      <Trash2 className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
       Delete room
     </button>
   );

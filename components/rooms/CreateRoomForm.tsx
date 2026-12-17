@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { z } from "zod";
-import { CircleCheck, Clock, Coins, Gift } from "lucide-react";
+import { CircleCheck, Clock, Coins } from "lucide-react";
 
 /**
  * Duration options for the deadline dropdown.
@@ -379,7 +379,6 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
           </>
         ) : (
           <>
-            <Gift className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
             Create room
           </>
         )}
