@@ -364,7 +364,7 @@ export default function GlobalChatPage() {
                       <span className="whitespace-pre-wrap">
                         <LinkifiedText text={msg.message} />
                       </span>
-                      <span className={`float-right ml-2 mt-2 text-[10px] leading-none ${isMe ? "text-zinc-500 dark:text-zinc-300" : "text-zinc-400 dark:text-zinc-400"}`}>
+                      <span className={`float-right ml-2 mt-2 text-[10px] leading-none ${isMe ? "text-zinc-500 dark:text-zinc-300" : "text-zinc-500 dark:text-zinc-300"}`}>
                         {timeLabel(msg.created_at)}
                       </span>
                     </div>
@@ -376,7 +376,7 @@ export default function GlobalChatPage() {
                             key={emoji}
                             onClick={() => toggleReaction(msg.id, msg.reactions || null, emoji)}
                             aria-label={`React with ${emoji}`}
-                            className={`inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs shadow dark:bg-[#202c33] dark:text-zinc-100 ${
+                            className={`inline-flex min-h-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs shadow dark:bg-[#202c33] dark:text-zinc-100 ${
                               msg.reactions?.[currentUserId!] === emoji
                                 ? "bg-teal-100 ring-1 ring-teal-600 dark:bg-teal-900"
                                 : "bg-white"

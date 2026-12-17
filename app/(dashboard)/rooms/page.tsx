@@ -37,7 +37,7 @@ export default function RoomsPage() {
         <h1 className="mt-3 font-display text-2xl leading-tight tracking-tight">
           Pick your number.
         </h1>
-        <p className="mt-1 text-sm font-medium">Fair draws, every single time.</p>
+        
         <Link
           href="/rooms/create"
           id="rooms-create-btn"

@@ -5,7 +5,7 @@ import { useTheme } from "next-themes";
 import { useMounted } from "@/lib/hooks/useMounted";
 
 export function ThemeToggleButton() {
-  const { theme, setTheme } = useTheme();
+  const { resolvedTheme: theme, setTheme } = useTheme();
   const mounted = useMounted();
 
   if (!mounted) {

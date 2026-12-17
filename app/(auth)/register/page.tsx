@@ -63,7 +63,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
         {/* Auth card */}
         <div className="brutal flex flex-col gap-4 rounded-2xl bg-card p-6 text-card-foreground">
           <p className="text-center font-display text-xs uppercase tracking-widest text-muted-foreground">
-            Choose a method
+            Create account
           </p>
 
           {oauthError && (

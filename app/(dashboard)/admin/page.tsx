@@ -108,7 +108,7 @@ export default async function AdminPage() {
       </h1>
       
       {/* 10 Metrics Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 grid-cols-2 gap-4">
         <MetricCard title="Total Users" value={totalUsers} />
         <MetricCard title="Verified Users" value={verifiedUsers} color="var(--color-primary)" />
         <MetricCard title="Guest Users" value={guestUsers} color="var(--color-muted-foreground)" />

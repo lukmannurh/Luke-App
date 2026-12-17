@@ -51,7 +51,7 @@ export default async function ProfilePage() {
     <>
       <h1 className="font-display text-3xl leading-tight tracking-tight">Profile</h1>
       <p className="mt-1 text-sm font-medium text-muted-foreground">
-        Your account, credits, and room history.
+        Credits and room history.
       </p>
 
       {/* Avatar + identity card */}

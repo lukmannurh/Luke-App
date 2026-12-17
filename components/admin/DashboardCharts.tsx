@@ -20,7 +20,7 @@ interface DashboardChartsProps {
 
 export function DashboardCharts({ growthData, distributionData }: DashboardChartsProps) {
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+    <div className="grid grid-cols-1 grid-cols-1 gap-6 mt-6">
       {/* Platform Growth Chart */}
       <div className="neo-card p-6 flex flex-col">
         <h2 className="text-xl font-bold mb-6" style={{ fontFamily: "var(--font-display)" }}>

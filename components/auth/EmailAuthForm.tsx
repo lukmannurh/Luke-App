@@ -140,7 +140,7 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
           {isPending ? (
             <>
               <span
-                className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"
+                className="inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"
                 aria-hidden="true"
               />
               <span>{mode === "signin" ? "Signing in…" : "Creating account…"}</span>

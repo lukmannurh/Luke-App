@@ -163,7 +163,7 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
       id="create-room-form"
       onSubmit={handleSubmit}
       noValidate
-      className="space-y-6 pb-32"
+      className="space-y-6 "
       aria-label="Create giveaway room"
     >
       {errors._root && (
@@ -372,7 +372,7 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
         {isSubmitting ? (
           <>
             <span
-              className="inline-block w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"
+              className="inline-block w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin"
               aria-hidden="true"
             />
             Creating…
