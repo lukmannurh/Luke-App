@@ -37,14 +37,24 @@ async function setUsername(username: string): Promise<ProfileActionState> {
   }
   const { data: existing } = await admin
     .from("users")
-    .select("id")
+    .select("id, username, username_changed_at")
     .eq("id", user.id)
     .maybeSingle();
+  // Cooldown: a claimed username can change at most once per 24 hours.
+  if (
+    existing?.username &&
+    !/guest|anonymous/i.test(existing.username) &&
+    existing.username.toLowerCase() !== username.toLowerCase() &&
+    existing.username_changed_at &&
+    Date.now() - new Date(existing.username_changed_at).getTime() < 24 * 60 * 60 * 1000
+  ) {
+    return { error: "Username can be changed once per day. Try again tomorrow." };
+  }
 
   if (existing) {
     const { data: updated, error } = await admin
       .from("users")
-      .update({ username })
+      .update({ username, username_changed_at: new Date().toISOString() })
       .eq("id", user.id)
       .select("id");
     if (error) {
@@ -88,21 +98,29 @@ export async function updateUsername(_prevState: ProfileActionState, formData: F
 
 export async function updatePassword(_prevState: ProfileActionState, formData: FormData): Promise<ProfileActionState> {
   const supabase = await createClient();
-  const newPassword = formData.get("newPassword")?.toString();
-
-  if (!newPassword || newPassword.length < 8) {
-    return { error: "Password must be at least 8 characters." };
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return { error: "Not authenticated." };
+  // Only email/password accounts have a password. Anonymous guests and
+  // Google OAuth users must never get one silently attached here.
+  const providers = (user.identities ?? []).map((i) => i.provider);
+  if (user.is_anonymous || !providers.includes("email") || !user.email) {
+    return { error: "This account does not use a password." };
   }
-
-  const { error } = await supabase.auth.updateUser({
-    password: newPassword,
+  const currentPassword = formData.get("currentPassword")?.toString() ?? "";
+  const newPassword = formData.get("newPassword")?.toString() ?? "";
+  const confirmPassword = formData.get("confirmPassword")?.toString() ?? "";
+  if (newPassword.length < 8) return { error: "Password must be at least 8 characters." };
+  if (newPassword !== confirmPassword) return { error: "New passwords do not match." };
+  if (newPassword === currentPassword) return { error: "New password must differ from the current one." };
+  const { error: verifyError } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password: currentPassword,
   });
-
-  if (error) {
-    return { error: error.message };
-  }
-
-  return { success: "Password updated successfully!" };
+  if (verifyError) return { error: "Current password is incorrect." };
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) return { error: error.message };
+  await supabase.auth.signOut({ scope: "others" });
+  return { success: "Password updated. Other sessions were signed out." };
 }
 
 export async function updateAvatarUrl(avatarUrl: string) {
