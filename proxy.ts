@@ -45,6 +45,14 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(loginUrl);
   }
 
+  // Tab pages are static shells; data reads go browser -> Supabase and the
+  // browser client refreshes the session. Skip the US function entirely
+  // when a session cookie exists so tab switches never wait on it.
+  const tabPaths = ["/rooms", "/chat", "/rooms/history", "/profile"];
+  if (hasSessionCookie && tabPaths.includes(pathname)) {
+    return NextResponse.next();
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
