@@ -64,8 +64,13 @@ function dayLabel(iso: string, lang: string) {
   });
 }
 
-function timeLabel(iso: string) {
-  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+function timeLabel(iso: string, lang: string) {
+  return new Date(iso).toLocaleTimeString(lang === "id" ? "id-ID" : "en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: lang !== "id",
+    timeZone: "Asia/Jakarta",
+  });
 }
 
 export default function GlobalChatPage() {
@@ -389,7 +394,7 @@ export default function GlobalChatPage() {
                         <LinkifiedText text={msg.message} />
                       </span>
                       <span className={`float-right ml-2 mt-2 text-[10px] leading-none ${isMe ? "text-zinc-500 dark:text-zinc-300" : "text-zinc-500 dark:text-zinc-300"}`}>
-                        {timeLabel(msg.created_at)}
+                        {timeLabel(msg.created_at, language)}
                       </span>
                     </div>
 

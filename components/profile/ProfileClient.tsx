@@ -17,7 +17,7 @@ const AvatarUpload = nextDynamic(
 );
 import { CreditHistory } from "@/components/profile/CreditHistory";
 import { StateBadge } from "@/components/rooms/RoomCard";
-import { formatDistanceToNow } from "date-fns";
+import { relativeTime } from "@/lib/utils/date";
 
 import { LanguageSelector } from "@/components/profile/LanguageSelector";
 import { useTranslation } from "@/components/i18n/LanguageContext";
@@ -137,7 +137,7 @@ export function ProfileClient() {
                   <div className="min-w-0">
                     <p className="truncate font-bold">{room.title}</p>
                     <p className="text-xs font-medium text-muted-foreground">
-                      {t("number")} #{p.selected_number} · {formatDistanceToNow(new Date(room.deadline), { addSuffix: true })}
+                      {t("number")} #{p.selected_number} · {relativeTime(room.deadline, language === "id" ? "id-ID" : "en-US")}
                     </p>
                   </div>
                   <StateBadge state={room.state} />

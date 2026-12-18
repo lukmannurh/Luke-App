@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 
 interface DeleteRoomButtonProps {
   roomId: string;
@@ -17,6 +18,7 @@ interface DeleteRoomButtonProps {
  * Rendered by the host to delete active or finished rooms.
  */
 export function DeleteRoomButton({ roomId, roomTitle, isFinished }: DeleteRoomButtonProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
@@ -35,11 +37,11 @@ export function DeleteRoomButton({ roomId, roomTitle, isFinished }: DeleteRoomBu
         router.refresh();
       } else {
         const data = await res.json().catch(() => ({}));
-        setError(data.error?.message ?? "Failed to delete room.");
+        setError(data.error?.message ?? t("deleteFailed"));
         setConfirming(false);
       }
     } catch {
-      setError("Network error. Please try again.");
+      setError(t("networkError"));
       setConfirming(false);
     } finally {
       setIsDeleting(false);
@@ -55,16 +57,14 @@ export function DeleteRoomButton({ roomId, roomTitle, isFinished }: DeleteRoomBu
           boxShadow: "var(--shadow-neo-destructive)",
         }}
         role="dialog"
-        aria-label="Confirm delete room"
+        aria-label={t("confirmDeleteRoom")}
         aria-modal="true"
       >
         <p className="font-bold text-sm">
-          Delete <span className="font-black">&ldquo;{roomTitle}&rdquo;</span>?
+          {t("deleteRoomTitle").replace("{title}", roomTitle)}
         </p>
         <p className="text-sm" style={{ color: "var(--color-muted-foreground)" }}>
-          {isFinished
-            ? "This deletes the draw history. It cannot be undone."
-            : "This removes the room and all participant records. It cannot be undone."}
+          {isFinished ? t("deleteHistoryBody") : t("deleteRoomBody")}
         </p>
 
         {error && (
@@ -91,10 +91,10 @@ export function DeleteRoomButton({ roomId, roomTitle, isFinished }: DeleteRoomBu
                   className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"
                   aria-hidden="true"
                 />
-                Deleting…
+                {t("deleting")}
               </>
             ) : (
-              "Yes, delete"
+              t("yesDelete")
             )}
           </button>
           <button
@@ -108,7 +108,7 @@ export function DeleteRoomButton({ roomId, roomTitle, isFinished }: DeleteRoomBu
             disabled={isDeleting}
             className="neo-btn neo-btn-outline neo-btn-sm flex-1"
           >
-            Cancel
+            {t("cancel")}
           </button>
         </div>
       </div>
@@ -124,9 +124,9 @@ export function DeleteRoomButton({ roomId, roomTitle, isFinished }: DeleteRoomBu
         setConfirming(true);
       }}
       className="brutal-press inline-flex min-h-[44px] items-center gap-1.5 bg-destructive text-destructive-foreground border-2 border-border font-bold rounded-lg text-xs px-3 py-2 hover:translate-y-[2px] hover:shadow-none transition-all shadow-[2px_2px_0px_var(--color-border)]"
-      aria-label={`Delete room "${roomTitle}"`}
+      aria-label={`${t("deleteRoom")} "${roomTitle}"`}
     >
-      Delete room
+      {t("deleteRoom")}
     </button>
   );
 }

@@ -6,8 +6,10 @@ import { createClient } from "@/lib/supabase/client";
 import { updateAvatarUrl } from "@/app/(dashboard)/profile/actions";
 import Image from "next/image";
 import { Check, TriangleAlert, User } from "lucide-react";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 
 export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string | null, userId: string }) {
+  const { t } = useTranslation();
   const [avatar, setAvatar] = useState(currentAvatar || "");
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -112,7 +114,7 @@ export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string
             htmlFor="avatar-upload"
             className={`neo-btn ${isUploading ? "opacity-50 cursor-not-allowed" : "cursor-pointer"} self-center sm:self-start inline-block`}
           >
-            {isUploading ? "Uploading…" : "Upload new avatar"}
+            {isUploading ? t("uploading") : t("uploadNewAvatar")}
           </label>
           {avatar && (
             <button type="button" disabled={isUploading} className="neo-btn self-center sm:self-start" onClick={async () => {
@@ -122,7 +124,7 @@ export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string
               await updateAvatarUrl("");
               setAvatar("");
               setSuccess("Avatar removed.");
-            }}>Remove photo</button>
+            }}>{t("removePhoto")}</button>
           )}
         </div>
 

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { deviceFingerprint } from "@/lib/device-fingerprint";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 
 interface LoginButtonProps {
   /** Optional URL to redirect to after successful login. Defaults to "/". */
@@ -14,6 +15,7 @@ interface LoginButtonProps {
  * Client Component (requires browser interaction).
  */
 export function LoginButton({ redirectTo = "/" }: LoginButtonProps) {
+  const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,7 +43,7 @@ export function LoginButton({ redirectTo = "/" }: LoginButtonProps) {
       });
 
       if (error) {
-        setError("Failed to connect to Google. Please try again.");
+        setError(t("googleFailed"));
         setIsLoading(false);
       }
       // On success, the browser is redirected — no state update needed
@@ -60,7 +62,7 @@ export function LoginButton({ redirectTo = "/" }: LoginButtonProps) {
         onClick={handleLogin}
         disabled={isLoading}
         className="neo-btn neo-btn-primary neo-btn-lg neo-btn-full flex items-center justify-center gap-3"
-        aria-label="Sign in with Google"
+        aria-label={t("signInGoogle")}
       >
         {isLoading ? (
           <>
@@ -68,7 +70,7 @@ export function LoginButton({ redirectTo = "/" }: LoginButtonProps) {
               className="inline-block w-5 h-5 border-3 border-current border-t-transparent rounded-full animate-spin"
               aria-hidden="true"
             />
-            <span>Connecting to Google…</span>
+            <span>{t("connectingGoogle")}</span>
           </>
         ) : (
           <>
@@ -98,7 +100,7 @@ export function LoginButton({ redirectTo = "/" }: LoginButtonProps) {
                 fill="#fff"
               />
             </svg>
-            <span>Sign in with Google</span>
+            <span>{t("signInGoogle")}</span>
           </>
         )}
       </button>

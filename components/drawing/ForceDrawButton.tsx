@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Check, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -32,6 +33,7 @@ interface ForceDrawButtonProps {
  * Calls the force-draw API endpoint.
  */
 export function ForceDrawButton({ room, currentUserId, participantCount = 0 }: ForceDrawButtonProps) {
+  const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,15 +56,15 @@ export function ForceDrawButton({ room, currentUserId, participantCount = 0 }: F
       const data = await res.json();
 
       if (!res.ok) {
-        const msg = data.error?.message ?? "Force draw failed. Please try again.";
+        const msg = data.error?.message ?? t("drawFailed");
         setError(msg);
         toast.error(msg);
       } else {
         setSuccess(true);
       }
     } catch {
-      setError("Network error. Please try again.");
-      toast.error("Network error. Please try again.");
+      setError(t("networkError"));
+      toast.error(t("networkError"));
     } finally {
       setIsLoading(false);
     }
@@ -76,7 +78,7 @@ export function ForceDrawButton({ room, currentUserId, participantCount = 0 }: F
       >
         <p className="flex items-center justify-center gap-2 font-bold" style={{ color: "var(--color-success)" }}>
           <Check className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-          Draw started. Refreshing…
+          {t("drawStarted")}
         </p>
       </div>
     );
@@ -92,7 +94,7 @@ export function ForceDrawButton({ room, currentUserId, participantCount = 0 }: F
       }}
     >
       <p className="font-bold text-sm mb-3" style={{ fontFamily: "var(--font-display)" }}>
-        Ready to draw. You can start the draw at any time.
+        {t("readyToDraw")}
       </p>
 
       {error && (
@@ -108,7 +110,7 @@ export function ForceDrawButton({ room, currentUserId, participantCount = 0 }: F
         onClick={() => setConfirmOpen(true)}
         disabled={isLoading}
         className="neo-btn neo-btn-warning neo-btn-full"
-        aria-label="Start the draw now"
+        aria-label={t("drawNow")}
       >
         {isLoading ? (
           <>
@@ -116,11 +118,11 @@ export function ForceDrawButton({ room, currentUserId, participantCount = 0 }: F
               className="inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"
               aria-hidden="true"
             />
-            Starting draw…
+            {t("startingDraw")}
           </>
         ) : (
           <>
-            Draw now
+            {t("drawNow")}
           </>
         )}
       </button>
@@ -129,17 +131,17 @@ export function ForceDrawButton({ room, currentUserId, participantCount = 0 }: F
         <AlertDialogContent className="neo-card p-6 rounded-none">
           <AlertDialogHeader>
             <AlertDialogTitle className="font-display font-black text-xl">
-              Start the draw now?
+              {t("startDrawNow")}
             </AlertDialogTitle>
             <AlertDialogDescription className="text-sm font-medium" style={{ color: "var(--color-muted-foreground)" }}>
               {participantCount === 0
-                ? "Nobody has joined yet. The room will close with no winners, and this cannot be undone."
-                : `${participantCount} participant${participantCount !== 1 ? "s" : ""} joined. The room will close and winners will be drawn now. This cannot be undone.`}
+                ? t("drawNoParticipants")
+                : t("drawWithParticipants").replace("{count}", String(participantCount))}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-6 gap-3">
             <AlertDialogCancel className="neo-btn neo-btn-outline w-full sm:w-auto m-0">
-              Cancel
+              {t("cancel")}
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={(e) => {
@@ -149,7 +151,7 @@ export function ForceDrawButton({ room, currentUserId, participantCount = 0 }: F
               }}
               className="neo-btn neo-btn-warning w-full sm:w-auto m-0"
             >
-              Draw now
+              {t("drawNow")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

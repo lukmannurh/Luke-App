@@ -2,6 +2,7 @@
 
 import { useState, useRef } from "react";
 import { Check, TriangleAlert, X } from "lucide-react";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 
 interface NumberInputProps {
   roomId: string;
@@ -25,6 +26,8 @@ export function NumberInput({
   selectedNumber,
   onSelect,
 }: NumberInputProps) {
+  const { t, language } = useTranslation();
+  const numLocale = language === "id" ? "id-ID" : "en-US";
   const [value, setValue] = useState<string>(
     selectedNumber ? String(selectedNumber) : ""
   );
@@ -85,15 +88,15 @@ export function NumberInput({
   return (
     <div className="space-y-3">
       <p className="text-xs font-bold" style={{ color: "var(--color-muted-foreground)" }}>
-        Range: {minNumber.toLocaleString()} – {maxNumber.toLocaleString()} (
-        {(maxNumber - minNumber + 1).toLocaleString()} numbers)
+        {t("rangeLabel")} {minNumber.toLocaleString(numLocale)} – {maxNumber.toLocaleString(numLocale)} (
+        {(maxNumber - minNumber + 1).toLocaleString(numLocale)} {t("numbersLabel")})
       </p>
 
       {/* Current selection badge */}
       {selectedNumber && (
         <div className="neo-badge neo-badge-primary inline-flex items-center gap-1.5">
           <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-          Your pick: {selectedNumber}
+          {t("yourPick")} {selectedNumber}
         </div>
       )}
 
@@ -101,7 +104,7 @@ export function NumberInput({
       <div className="flex gap-2 items-start">
         <div className="flex-1">
           <label htmlFor="number-direct-input" className="block text-sm font-bold mb-1">
-            Enter your number
+            {t("enterYourNumber")}
           </label>
           <input
             id="number-direct-input"
@@ -137,7 +140,7 @@ export function NumberInput({
               aria-hidden="true"
             />
           ) : (
-            "Pick"
+            t("pick")
           )}
         </button>
       </div>
@@ -146,30 +149,30 @@ export function NumberInput({
       <div id="number-input-feedback" aria-live="polite">
         {isChecking && (
           <p className="text-sm" style={{ color: "var(--color-muted-foreground)" }}>
-            Checking availability…
+            {t("checkingAvailability")}
           </p>
         )}
         {!isChecking && checkResult === "available" && (
           <p className="flex items-center gap-1.5 text-sm font-bold" style={{ color: "var(--color-success)" }}>
             <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-            {parsedValue} is available. Tap Pick to lock it in.
+            {parsedValue} {t("numberAvailable")}
           </p>
         )}
         {!isChecking && checkResult === "taken" && (
           <p className="flex items-center gap-1.5 text-sm font-bold" style={{ color: "var(--color-destructive)" }}>
             <X className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-            {parsedValue} is taken. Choose another number.
+            {parsedValue} {t("numberTaken")}
           </p>
         )}
         {!isChecking && checkResult === "error" && (
           <p className="flex items-center gap-1.5 text-sm font-bold" style={{ color: "var(--color-warning)" }}>
             <TriangleAlert className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-            Could not check availability. Wait a moment, then try again.
+            {t("checkFailed")}
           </p>
         )}
         {!inRange && value.length > 0 && (
           <p className="text-sm" style={{ color: "var(--color-destructive)" }}>
-            Must be between {minNumber} and {maxNumber}.
+            {t("mustBeBetween").replace("{min}", String(minNumber)).replace("{max}", String(maxNumber))}
           </p>
         )}
       </div>

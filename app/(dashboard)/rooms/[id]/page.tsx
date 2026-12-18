@@ -11,7 +11,8 @@ import { ParticipantList } from "@/components/participants/ParticipantList";
 import { DeleteRoomButton } from "@/components/rooms/DeleteRoomButton";
 import { RoomDetailClient } from "@/components/rooms/RoomDetailClient";
 import { StateBadge } from "@/components/rooms/RoomCard";
-import { formatDeadline } from "@/lib/utils/date";
+import { LocalTime } from "@/components/shared/LocalTime";
+import { Tr } from "@/components/i18n/Tr";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -112,7 +113,7 @@ export default async function RoomDetailPage({ params }: PageProps) {
         href="/rooms"
         className="inline-flex min-h-[44px] items-center gap-1 font-display text-sm text-muted-foreground"
       >
-        <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> Browse rooms
+        <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> <Tr k="browseRooms" />
       </Link>
 
       {/* Room info card */}
@@ -135,24 +136,24 @@ export default async function RoomDetailPage({ params }: PageProps) {
         </div>
 
         <h1 className="mt-3 font-display text-2xl leading-tight tracking-tight">{room.title}</h1>
-        <p className="mt-1 text-sm font-medium text-muted-foreground">by {room.host.username}</p>
+        <p className="mt-1 text-sm font-medium text-muted-foreground"><Tr k="by" /> {room.host.username}</p>
         <p className="mt-3 text-sm leading-relaxed">{room.description}</p>
 
         {/* Meta badges */}
         <div className="mt-4 flex flex-wrap gap-2">
           <span className="brutal flex items-center gap-1.5 rounded-lg bg-coin px-2.5 py-1 font-display text-sm text-coin-foreground">
             <Coins className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-            {room.prize_pool > 0 ? `Prize pool: ${room.prize_pool} credits` : "Free room"}
+            {room.prize_pool > 0 ? <Tr k="prizePoolCredits" vars={{ credits: room.prize_pool }} /> : <Tr k="freeRoom" />}
           </span>
           {/* Participant count lives in RoomDetailClient (one live source);
               a server badge here went stale and disagreed with it. */}
           <MetaBadge
             icon={<Trophy className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />}
-            text={`${room.total_winners} winner${room.total_winners !== 1 ? "s" : ""}`}
+            text={<>{room.total_winners} <Tr k={room.total_winners === 1 ? "winner" : "winners"} /></>}
           />
           <MetaBadge
             icon={<Clock className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />}
-            text={formatDeadline(room.deadline)}
+            text={<LocalTime iso={room.deadline} format="deadline" />}
           />
         </div>
 
@@ -174,7 +175,7 @@ export default async function RoomDetailPage({ params }: PageProps) {
           <section className="mt-5">
             <h2 className="flex items-center gap-2 font-display text-lg">
               <Trophy className="h-5 w-5" strokeWidth={2.5} aria-hidden="true" />
-              Winners
+              <Tr k="winnersHeading" />
             </h2>
             <WinnerDisplay
               room={{
@@ -197,7 +198,7 @@ export default async function RoomDetailPage({ params }: PageProps) {
 
           {/* All participants */}
           <section className="mt-6">
-            <h2 className="font-display text-lg">Participants</h2>
+            <h2 className="font-display text-lg"><Tr k="participantsHeading" /></h2>
             <div className="mt-3">
               <ParticipantList
                 participants={room.participants}
@@ -221,7 +222,7 @@ export default async function RoomDetailPage({ params }: PageProps) {
   );
 }
 
-function MetaBadge({ icon, text }: { icon: React.ReactNode; text: string }) {
+function MetaBadge({ icon, text }: { icon: React.ReactNode; text: React.ReactNode }) {
   return (
     <span className="brutal-press-sm flex items-center gap-1 rounded-lg bg-card px-2.5 py-1 text-xs font-bold text-card-foreground">
       {icon}

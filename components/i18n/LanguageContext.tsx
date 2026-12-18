@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { dictionaries, Language, DictionaryKey } from "@/lib/i18n/dictionaries";
 
 interface LanguageContextType {
@@ -29,6 +30,26 @@ export function LanguageProvider({
     // Set cookie for 1 year
     document.cookie = `NEXT_LOCALE=${lang}; path=/; max-age=31536000; SameSite=Lax`;
   };
+
+  // Tab title follows the language toggle (server metadata stays static
+  // for the CDN shells, so it cannot read the locale cookie).
+  const pathname = usePathname();
+  useEffect(() => {
+    const titles: Record<string, [string, string]> = {
+      "/": ["Luke App: Pick a number, wait for the draw", "Luke App: Pilih nomor, tunggu undiannya"],
+      "/rooms": ["Rooms: Luke App", "Room: Luke App"],
+      "/rooms/create": ["Create room: Luke App", "Buat room: Luke App"],
+      "/rooms/history": ["Draw history: Luke App", "Riwayat undian: Luke App"],
+      "/chat": ["Chat: Luke App", "Obrolan: Luke App"],
+      "/profile": ["Profile: Luke App", "Profil: Luke App"],
+      "/login": ["Sign in: Luke App", "Masuk: Luke App"],
+      "/register": ["Sign up: Luke App", "Daftar: Luke App"],
+      "/terms": ["Terms of Service: Luke App", "Ketentuan Layanan: Luke App"],
+      "/privacy": ["Privacy Policy: Luke App", "Kebijakan Privasi: Luke App"],
+    };
+    const pair = pathname ? titles[pathname] : undefined;
+    if (pair) document.title = language === "id" ? pair[1] : pair[0];
+  }, [language, pathname]);
 
   const t = (key: DictionaryKey): string => {
     return dictionaries[language][key] || dictionaries.en[key] || key;

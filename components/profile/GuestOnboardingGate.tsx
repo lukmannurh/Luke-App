@@ -14,5 +14,5 @@ export function GuestOnboardingGate() {
       username.toLowerCase().includes("guest") ||
       username.toLowerCase().includes("anonymous"));
   if (!needsUsername) return null;
-  return <GuestOnboardingModal needsUsername />;
+  return <GuestOnboardingModal needsUsername credits={data?.profile?.credits ?? 0} />;
 }

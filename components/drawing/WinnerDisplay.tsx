@@ -1,4 +1,7 @@
+"use client";
+
 import Image from "next/image";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 import { LocalTime } from "@/components/shared/LocalTime";
 import { Trophy, Users } from "lucide-react";
 
@@ -28,10 +31,11 @@ interface WinnerDisplayProps {
  * Static display of winners in sequence order. No realtime needed.
  */
 export function WinnerDisplay({ room, winners, currentUserId }: WinnerDisplayProps) {
+  const { t } = useTranslation();
   const sortedWinners = [...winners].sort((a, b) => a.sequence - b.sequence);
 
   return (
-    <section aria-label="Draw results">
+    <section aria-label={t("drawCompleteHeading")}>
       {/* Header */}
       <div className="neo-card p-6 mb-4" style={{ background: "var(--color-accent)" }}>
         <div className="text-center">
@@ -39,11 +43,11 @@ export function WinnerDisplay({ room, winners, currentUserId }: WinnerDisplayPro
             <Trophy className="h-7 w-7" strokeWidth={2.5} aria-hidden="true" />
           </span>
           <h2 className="text-2xl font-black" style={{ fontFamily: "var(--font-display)" }}>
-            Draw complete
+            {t("drawCompleteHeading")}
           </h2>
           <p className="text-sm font-medium mt-1" style={{ color: "var(--color-accent-foreground)" }}>
-            {room.drawingParticipantCount ?? 0} participants · {winners.length} winner
-            {winners.length !== 1 ? "s" : ""}
+            {room.drawingParticipantCount ?? 0} {t("participantsCount")} · {winners.length}{" "}
+            {t(winners.length === 1 ? "winner" : "winners")}
             {room.drawingCompletedAt && (
               <> · <LocalTime iso={room.drawingCompletedAt} format="timestamp" /></>
             )}
@@ -57,7 +61,7 @@ export function WinnerDisplay({ room, winners, currentUserId }: WinnerDisplayPro
           <span className="brutal mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-card text-card-foreground">
             <Users className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
           </span>
-          <p className="font-bold mt-3">No participants, so no winners.</p>
+          <p className="font-bold mt-3">{t("noParticipantsNoWinners")}</p>
         </div>
       ) : (
         <ol className="space-y-3" aria-label="Winners list">
@@ -77,7 +81,7 @@ export function WinnerDisplay({ room, winners, currentUserId }: WinnerDisplayPro
                 {/* Sequence badge */}
                 <span
                   className="neo-badge neo-badge-primary flex-shrink-0 text-lg min-w-[2.5rem] justify-center"
-                  aria-label={`Winner number ${winner.sequence}`}
+                  aria-label={`${t("winner")} ${t("number")} ${winner.sequence}`}
                 >
                   #{winner.sequence}
                 </span>
@@ -114,7 +118,7 @@ export function WinnerDisplay({ room, winners, currentUserId }: WinnerDisplayPro
                     )}
                   </p>
                   <p className="text-sm" style={{ color: "var(--color-muted-foreground)" }}>
-                    Winning number: <strong>{winner.selectedNumber}</strong>
+                    {t("winningNumber")} <strong>{winner.selectedNumber}</strong>
                   </p>
                 </div>
               </li>

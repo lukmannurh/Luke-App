@@ -198,16 +198,26 @@ as claiming otherwise. (Round-2 audit by Light, 18 December 2026.)
 - **App-layer rate limits do not protect direct Supabase Auth API
   calls.** The publishable key is public, so `/auth/v1/token` and
   `/auth/v1/signup` can be called directly, bypassing the app's signup /
-  sign-in limiters. Supabase Auth has no configurable per-IP limit for
-  password sign-in in the project config; the limits that do exist are
-  set to: anonymous sign-ins 100/hour/IP and the app's guest limiter
-  100/hour/IP (both kept high so a 50-person group event on one shared
-  Wi-Fi/NAT address can all enter as guests; abuse is bounded by the
+  sign-in limiters (the app's sign-in limiter, 10 per 15 minutes per
+  IP+email, only guards the app's own sign-in form). Verified against
+  the live project config via the Management API on 18 December 2026
+  (round-3 audit): the only `rate_limit_*` fields are
+  `rate_limit_anonymous_users` 100/hour/IP, `rate_limit_email_sent`
+  2/hour, `rate_limit_otp` 10/hour, `rate_limit_sms_sent` 30/hour,
+  `rate_limit_token_refresh` 60 per 5 minutes/IP (lowered from the
+  150 default; this bucket covers the `/auth/v1/token` endpoint,
+  including password grants and refreshes, with bursts up to 30),
+  `rate_limit_verify` 10 per 5 minutes/IP, and `rate_limit_web3`
+  30 per 5 minutes/IP. There is no separate per-account or
+  password-sign-in-only limit field. So direct-API password guessing
+  is slowed per IP by the token bucket, not stopped, and a distributed
+  attack across many IPs is not covered. Minimum password length in
+  Supabase Auth is 8, matching the app; leaked-password (HIBP)
+  checking could not be enabled through the API on this plan.
+  Guest limits stay high (100/hour/IP) so a 50-person group event on
+  one shared Wi-Fi/NAT address can all enter; abuse is bounded by the
   once-per-device welcome bonus and non-transferable, non-cashable
-  credits), OTP and verify 10/hour/IP, email sent 2/hour,
-  token refresh 150 per 5 minutes/IP. Password guessing against the
-  direct API is therefore only slowed by Supabase's built-in behaviour,
-  not by this app.
+  credits.
 - **Room contents are public to signed-in users** (list and history are
   transparency features). What is not public: `host_id` and other
   hosts' `share_code` are revoked from the user API and only exposed
@@ -220,4 +230,7 @@ as claiming otherwise. (Round-2 audit by Light, 18 December 2026.)
 Actively used for community e-wallet giveaways. Last major update:
 18 December 2026 (fingerprint v2 cross-browser device matching, host
 risk flags, 50-guest shared-Wi-Fi load test, claim-cancel lock fix,
-i18n completion; earlier the same day: round-2 audit follow-up).
+i18n completion, round-3 audit follow-up: username modal shows the
+real balance, dates follow the language toggle, remaining English
+strings translated, token-endpoint rate limit lowered; earlier the
+same day: round-2 audit follow-up).

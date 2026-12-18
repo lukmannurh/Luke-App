@@ -8,10 +8,13 @@ import { deviceFingerprint } from "@/lib/device-fingerprint";
 
 export function GuestOnboardingModal({
   needsUsername,
+  credits = 0,
 }: {
   // Computed server-side from a verified user; unauthenticated visitors
   // never render this component.
   needsUsername: boolean;
+  /** Actual balance: a second account on one device starts at 0. */
+  credits?: number;
 }) {
   const router = useRouter();
   const { t } = useTranslation();
@@ -30,7 +33,7 @@ export function GuestOnboardingModal({
     const candidate = newUsername.trim();
     if (!/^[a-zA-Z0-9_]{3,20}$/.test(candidate) ||
         /guest|anonymous/i.test(candidate)) {
-      setError("Use 3-20 letters, numbers or underscores (not 'guest').");
+      setError(t("guestUsernameError"));
       return;
     }
     
@@ -55,7 +58,9 @@ export function GuestOnboardingModal({
       <div className="brutal w-full max-w-sm bg-accent p-6 text-accent-foreground rounded-2xl shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] animate-rise">
         <h2 id="guest-onboarding-title" className="font-display text-2xl mb-2 leading-tight">{t("guestWelcome")}</h2>
         <p className="text-sm font-medium mb-6">
-          {t("guestDesc")}
+          {credits > 0
+            ? t("guestDescBalance").replace("{credits}", String(credits))
+            : t("guestDescZero")}
         </p>
         
         <form onSubmit={handleSave} className="flex flex-col gap-4">
