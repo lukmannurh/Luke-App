@@ -189,8 +189,11 @@ as claiming otherwise. (Round-2 audit by Light, 18 December 2026.)
   `/auth/v1/signup` can be called directly, bypassing the app's signup /
   sign-in limiters. Supabase Auth has no configurable per-IP limit for
   password sign-in in the project config; the limits that do exist are
-  set to: anonymous sign-ins 30/hour/IP (kept high so a whole group on
-  shared Wi-Fi can join), OTP and verify 10/hour/IP, email sent 2/hour,
+  set to: anonymous sign-ins 100/hour/IP and the app's guest limiter
+  100/hour/IP (both kept high so a 50-person group event on one shared
+  Wi-Fi/NAT address can all enter as guests; abuse is bounded by the
+  once-per-device welcome bonus and non-transferable, non-cashable
+  credits), OTP and verify 10/hour/IP, email sent 2/hour,
   token refresh 150 per 5 minutes/IP. Password guessing against the
   direct API is therefore only slowed by Supabase's built-in behaviour,
   not by this app.

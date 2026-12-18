@@ -119,10 +119,16 @@ export const generalLimiter = createRateLimiter({
   maxRequests: 100,
 });
 
-/** Guest signup: 5 per hour per IP (captcha needs Lukman's site key) */
+/**
+ * Guest signup: 100 per hour per IP. A whole group event (50 people) may
+ * share one Wi-Fi/NAT address, so this must stay well above group size.
+ * Abuse is bounded elsewhere: the 500 welcome credits are once per device
+ * fingerprint, credits cannot be transferred and have no cash value, and
+ * one device can only enter a room once. (Captcha needs Lukman's site key.)
+ */
 export const guestSignupLimiter = createRateLimiter({
   interval: 60 * 60 * 1000,
-  maxRequests: 5,
+  maxRequests: 100,
 });
 
 /** Username claim/change attempts: 10 per hour per user */
