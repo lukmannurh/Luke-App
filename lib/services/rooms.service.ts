@@ -24,7 +24,7 @@ import {
 } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
 import { fetchPublicProfiles, profileOrUnknown } from "@/lib/public-profiles";
-import { createHash } from "crypto";
+import { parseFingerprint } from "@/lib/utils/fingerprint";
 
 type SupabaseDB = SupabaseClient<Database>;
 
@@ -99,10 +99,14 @@ export async function createRoom(
   const created = room as unknown as Room;
   // Record the host device (hash only) so join can block a participant on
   // the host's own device — the welcome-credit pooling workaround.
-  const hostDeviceHash = createHash("sha256").update("luke:" + deviceFingerprint).digest("hex");
+  const fp = parseFingerprint(deviceFingerprint);
   const { error: hashError } = await supabase
     .from("rooms")
-    .update({ host_device_hash: hostDeviceHash } as never)
+    .update({
+      host_device_hash: fp?.deviceHash ?? null,
+      host_legacy_hash: fp?.legacyDeviceHash ?? null,
+      host_model_hash: fp?.modelHash ?? null,
+    } as never)
     .eq("id", created.id);
   if (hashError) {
     logger.error("[rooms.service] host_device_hash update failed", hashError, { roomId: created.id });

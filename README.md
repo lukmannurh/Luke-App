@@ -37,11 +37,22 @@ Easy to join, strict to get paid:
 - **One device, one participant per room.** A hashed browser device
   fingerprint is recorded at join. A second account or guest from the same
   device is rejected from the same room, including incognito-style retries.
+  Fingerprint v2 uses signals chosen to stay stable on the same phone
+  across browsers (canvas, WebGL renderer, orientation-proof screen,
+  timezone, cores/memory/touch), and still matches pre-v2 device records
+  through a legacy hash.
 - **Same network is a flag, not a block.** A hashed IP match on a different
   device still joins, but the host sees a "same network" flag. Shared Wi-Fi
   does not lock honest members out.
-- **Host moderation.** The host sees same-device and same-network flags and
-  can remove a suspicious participant before the draw.
+- **Similar device is a flag, not a block.** Coarse hardware signals
+  (phone model class) are hashed separately. Two participants with the
+  same model class on different exact devices are flagged "similar
+  device" for the host, never auto-rejected, because identical phone
+  models are common in a group.
+- **Host moderation.** The host sees same-device, similar-device,
+  same-network, new-account (under 24 hours), and similar-username
+  flags, and can remove a suspicious participant before the draw with
+  one tap. Flags are review signals, not proof.
 - **One e-wallet identity wins once per 30 days.** One e-wallet number is
   bound to one account, and one owner name can win only once in 30 days, even
   across different accounts and numbers. Names are normalized for case,
@@ -145,7 +156,7 @@ app/                  Next.js routes
   room/[code]/        public share-link entry (auto guest)
 components/           UI by area: rooms, participants, chat, profile, pwa
 lib/                  services, Supabase clients, types, utils
-supabase/migrations/  schema, RLS, RPCs, anti-dupe, cleanup (001-021)
+supabase/migrations/  schema, RLS, RPCs, anti-dupe, cleanup (001-022)
 public/               icons, manifest assets, service worker output
 ```
 
@@ -207,5 +218,6 @@ as claiming otherwise. (Round-2 audit by Light, 18 December 2026.)
 ## Status
 
 Actively used for community e-wallet giveaways. Last major update:
-18 December 2026 (round-2 audit follow-up: welcome credits once per
-device, public_rooms column limits, accepted-risks documentation).
+18 December 2026 (fingerprint v2 cross-browser device matching, host
+risk flags, 50-guest shared-Wi-Fi load test, claim-cancel lock fix,
+i18n completion; earlier the same day: round-2 audit follow-up).

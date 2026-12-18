@@ -55,7 +55,7 @@ export const createRoomSchema = z
     deviceFingerprint: z
       .string({ message: "Please reload the page and try again" })
       .min(16, "Please reload the page and try again")
-      .max(128, "Please reload the page and try again"),
+      .max(220, "Please reload the page and try again"),
 
     // Optional host-funded prize pool. Creating a room itself is free.
     prizePool: z
@@ -95,7 +95,7 @@ export const joinRoomSchema = z.object({
   selectedNumber: z
     .number({ message: "Please select a valid number" })
     .int("Must be a whole number"),
-  deviceFingerprint: z.string().min(16).max(128),
+  deviceFingerprint: z.string().min(16).max(220),
 });
 
 export type JoinRoomInput = z.infer<typeof joinRoomSchema>;

@@ -2,7 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { joinRoom } from "@/lib/services/participants.service";
 import { joinRoomSchema } from "@/lib/utils/validation";
-import { joinRoomLimiter } from "@/lib/utils/rate-limit";
+import { joinRoomLimiter, joinIpLimiter } from "@/lib/utils/rate-limit";
+import { parseFingerprint } from "@/lib/utils/fingerprint";
 import {
   formatErrorResponse,
   unauthorizedError,
@@ -55,6 +56,14 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
     }
 
     const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+    // Per-IP join velocity: 120/hour keeps a 50-guest shared-WiFi event
+    // comfortably inside the limit while stopping scripted mass-join.
+    if (!joinIpLimiter.check(`joinIp:${ip}`).allowed) {
+      return NextResponse.json(
+        { error: { code: "RATE_LIMIT_EXCEEDED", message: "Too many joins from this network. Please try again later." } },
+        { status: 429 }
+      );
+    }
     const hash = (v: string) => createHash("sha256").update("luke:" + v).digest("hex");
     // Admin client: direct participant inserts are revoked (migration 016)
     // so the device check cannot be bypassed via the user API.
@@ -63,7 +72,7 @@ export async function POST(request: NextRequest, { params }: RouteParams) {
       roomId,
       user.id,
       parsed.data.selectedNumber,
-      hash(parsed.data.deviceFingerprint),
+      parseFingerprint(parsed.data.deviceFingerprint),
       hash(ip)
     );
 

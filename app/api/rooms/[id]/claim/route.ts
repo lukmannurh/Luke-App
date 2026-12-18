@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createHash } from "crypto";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
+import { claimLimiter } from "@/lib/utils/rate-limit";
 
 const hash = (v: string) => createHash("sha256").update("luke-ewallet:" + v).digest("hex");
 
@@ -30,6 +31,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params; const c = await ctx(id);
   if (!c?.room) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (!claimLimiter.check(`claim:${c.user.id}`).allowed)
+    return NextResponse.json({ error: { message: "Too many claim attempts. Try again later." } }, { status: 429 });
   const body = await req.json().catch(() => ({}));
   const type = String(body.ewalletType ?? "");
   const number = String(body.ewalletNumber ?? "").replace(/[\s-]/g, "").replace(/^\+62/, "0");
@@ -68,7 +71,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     .update({ status, sent_at: status === "sent" ? new Date().toISOString() : null })
     .eq("id", body.claimId).eq("room_id", id).select().single();
   if (error) return NextResponse.json({ error: { message: "Update failed." } }, { status: 500 });
-  if (status === "cancelled")
+  if (status === "cancelled") {
+    // Free BOTH 30-day locks: the owner name and the e-wallet number.
+    // (Before this, cancel freed the name only, so a redrawn replacement
+    // using the same number stayed blocked for 30 days.)
     await c.admin.from("ewallet_name_wins").update({ last_win_at: null }).eq("claim_id", body.claimId);
+    const numberHash = (data as { number_hash?: string }).number_hash;
+    if (numberHash)
+      await c.admin.from("ewallet_bindings").update({ last_win_at: null }).eq("number_hash", numberHash);
+  }
   return NextResponse.json({ claim: data });
 }

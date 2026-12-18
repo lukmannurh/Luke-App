@@ -1,5 +1,5 @@
-import { createHash } from "crypto";
 import { createAdminClient } from "@/lib/supabase/server";
+import { parseFingerprint } from "@/lib/utils/fingerprint";
 import { logger } from "@/lib/utils/logger";
 
 export const WELCOME_CREDITS = 500;
@@ -21,32 +21,42 @@ export async function claimWelcomeCredits(
   userId: string,
   deviceFingerprint?: string | null
 ): Promise<number> {
-  if (!deviceFingerprint || deviceFingerprint.length < 16 || deviceFingerprint.length > 128) {
-    return 0;
-  }
-  const deviceHash = createHash("sha256")
-    .update("luke-welcome:" + deviceFingerprint)
-    .digest("hex");
+  const fp = parseFingerprint(deviceFingerprint);
+  if (!fp) return 0;
+  // Fingerprint v2: a claim recorded before v2 is keyed by the legacy
+  // hash, a new one by the exact hash. Either one belonging to another
+  // account means this device already got its bonus. The model hash is
+  // stored for host flags only — identical phone models must not lose
+  // their bonus, so it never blocks here.
+  const { data: prior } = await admin
+    .from("welcome_device_claims")
+    .select("user_id")
+    .or(`device_hash.eq.${fp.welcomeHash},device_hash.eq.${fp.legacyWelcomeHash},legacy_hash.eq.${fp.legacyWelcomeHash}`)
+    .limit(1)
+    .maybeSingle();
+  if (prior) return prior.user_id === userId ? WELCOME_CREDITS : 0;
   const { data: inserted, error } = await admin
     .from("welcome_device_claims")
     .upsert(
-      { device_hash: deviceHash, user_id: userId },
+      {
+        device_hash: fp.welcomeHash,
+        legacy_hash: fp.legacyWelcomeHash,
+        model_hash: fp.modelHash,
+        user_id: userId,
+      } as never,
       { onConflict: "device_hash", ignoreDuplicates: true }
     )
     .select("user_id");
   if (error) {
-    logger.error("[auth] Welcome device claim failed", error, { userId });
+    // Unique legacy_hash race: another account on this device claimed
+    // first. That is a denial, not a server error.
+    if (error.code !== "23505") {
+      logger.error("[auth] Welcome device claim failed", error, { userId });
+    }
     return 0;
   }
   if (inserted && inserted.length > 0) return WELCOME_CREDITS;
-  // Device already claimed: grant only if the claim belongs to this same
-  // user (profile creation retried after a partial failure).
-  const { data: existing } = await admin
-    .from("welcome_device_claims")
-    .select("user_id")
-    .eq("device_hash", deviceHash)
-    .maybeSingle();
-  return existing?.user_id === userId ? WELCOME_CREDITS : 0;
+  return 0;
 }
 
 /**

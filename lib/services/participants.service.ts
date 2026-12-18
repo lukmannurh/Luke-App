@@ -18,6 +18,7 @@ import {
   isUniqueConstraintError,
 } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
+import type { FingerprintHashes } from "@/lib/utils/fingerprint";
 
 type SupabaseDB = SupabaseClient<Database>;
 
@@ -45,13 +46,13 @@ export async function joinRoom(
   roomId: string,
   userId: string,
   selectedNumber: number,
-  deviceHash?: string,
+  fp?: FingerprintHashes | null,
   ipHash?: string
 ): Promise<Participant> {
   // Step 1: Fetch the room
   const { data: room, error: roomError } = await supabase
     .from("rooms")
-    .select("id, host_id, state, deadline, min_number, max_number, host_device_hash")
+    .select("id, host_id, state, deadline, min_number, max_number, host_device_hash, host_legacy_hash")
     .eq("id", roomId)
     .single();
 
@@ -67,8 +68,11 @@ export async function joinRoom(
 
   // Pooling block: a participant on the host's own device is the alt-account
   // workaround (alt hosts a pool room, main account wins it alone).
-  const hostDeviceHash = (room as { host_device_hash?: string | null }).host_device_hash;
-  if (deviceHash && hostDeviceHash && deviceHash === hostDeviceHash) {
+  const hostHashes = room as { host_device_hash?: string | null; host_legacy_hash?: string | null };
+  // Exact or legacy match: a room hosted before fingerprint v2 stores
+  // only the legacy hash, and the same phone must still be blocked.
+  if (fp && [hostHashes.host_device_hash, hostHashes.host_legacy_hash]
+      .some((h) => h && (h === fp.deviceHash || h === fp.legacyDeviceHash))) {
     throw forbiddenError(
       "This device hosted the room, so it cannot also join it. One device, one side of the draw."
     );
@@ -111,6 +115,23 @@ export async function joinRoom(
     throw forbiddenError("Claim a username before joining a giveaway.");
   }
 
+  // Step 3c: Same-device check across fingerprint versions. Rows joined
+  // before v2 carry only the legacy hash in device_hash; new rows carry
+  // exact + legacy. Unique indexes below close the race for new rows.
+  if (fp) {
+    const { data: sameDevice } = await supabase
+      .from("participants")
+      .select("id")
+      .eq("room_id", roomId)
+      .or(`device_hash.eq.${fp.deviceHash},device_hash.eq.${fp.legacyDeviceHash},legacy_hash.eq.${fp.legacyDeviceHash}`)
+      .limit(1);
+    if (sameDevice && sameDevice.length > 0) {
+      throw conflictError(
+        "This device already has a participant in this room. One device, one entry."
+      );
+    }
+  }
+
   // Step 4: Insert — let UNIQUE constraints atomically reject duplicates
   const { data: participant, error: insertError } = await supabase
     .from("participants")
@@ -118,7 +139,9 @@ export async function joinRoom(
       room_id: roomId,
       user_id: userId,
       selected_number: selectedNumber,
-      device_hash: deviceHash ?? null,
+      device_hash: fp?.deviceHash ?? null,
+      legacy_hash: fp?.legacyDeviceHash ?? null,
+      model_hash: fp?.modelHash ?? null,
       ip_hash: ipHash ?? null,
     } as never)
     .select()
@@ -128,7 +151,7 @@ export async function joinRoom(
     if (isUniqueConstraintError(insertError)) {
       // Determine which constraint was violated
       const detail = insertError.details ?? "";
-      if (detail.includes("device_hash") || insertError.message?.includes("participants_room_device_key")) {
+      if (detail.includes("device_hash") || detail.includes("legacy_hash") || insertError.message?.includes("participants_room_device_key") || insertError.message?.includes("participants_room_legacy_key")) {
         throw conflictError(
           "This device already has a participant in this room. One device, one entry."
         );

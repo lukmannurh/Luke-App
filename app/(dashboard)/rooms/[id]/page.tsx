@@ -48,19 +48,50 @@ export default async function RoomDetailPage({ params }: PageProps) {
   const currentUserId = authResult.data.user?.id ?? "";
   const isHost = currentUserId === fullRoom.host_id;
   const room = sanitizeRoomForViewer(fullRoom, currentUserId);
-  // Host-only dupe signals from device/IP hashes.
+  // Host-only dupe signals. Exact device matches are blocked at join, so
+  // these are review flags, never auto-blocks: shared Wi-Fi and identical
+  // phone models are normal in a group. Host removes before the draw.
   let flags: Record<string, string[]> | undefined;
   if (isHost) {
     const admin = createAdminClient();
-    const { data: rows } = await admin.from("participants").select("id,device_hash,ip_hash").eq("room_id", room.id);
-    const count = (k: "device_hash" | "ip_hash") => { const m = new Map<string, number>(); (rows ?? []).forEach((r) => { if (r[k]) m.set(r[k], (m.get(r[k]) ?? 0) + 1); }); return m; };
-    const dc = count("device_hash"), ic = count("ip_hash");
+    const { data: rows } = await admin
+      .from("participants")
+      .select("id,user_id,device_hash,ip_hash,model_hash,joined_at")
+      .eq("room_id", room.id);
+    const list = (rows ?? []) as Array<Record<string, string | null>>;
+    const count = (k: string) => { const m = new Map<string, number>(); list.forEach((r) => { if (r[k]) m.set(r[k]!, (m.get(r[k]!) ?? 0) + 1); }); return m; };
+    const dc = count("device_hash"), ic = count("ip_hash"), mc = count("model_hash");
+    const { data: profiles } = await admin
+      .from("users")
+      .select("id,username,created_at")
+      .in("id", list.map((r) => r.user_id).filter(Boolean) as string[]);
+    const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+    const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const names = list.map((r) => norm(byId.get(r.user_id ?? "")?.username ?? ""));
+    const similarName = (i: number) => names.some((other, j) => {
+      if (i === j || !names[i] || !other) return false;
+      const a = names[i], b = other;
+      if (a === b) return true;
+      // One is a prefix of the other (budi / budi2) or edit distance 1.
+      if (Math.min(a.length, b.length) >= 4 && (a.startsWith(b) || b.startsWith(a))) return true;
+      if (Math.abs(a.length - b.length) > 1) return false;
+      let diff = 0;
+      for (let k = 0; k < Math.max(a.length, b.length); k++) if (a[k] !== b[k]) diff++;
+      return diff <= 1;
+    });
     flags = {};
-    (rows ?? []).forEach((r) => {
+    list.forEach((r, i) => {
       const f: string[] = [];
-      if (r.device_hash && (dc.get(r.device_hash) ?? 0) > 1) f.push("same device");
-      if (r.ip_hash && (ic.get(r.ip_hash) ?? 0) > 1) f.push("same network");
-      if (f.length) flags![r.id] = f;
+      if (r.device_hash && (dc.get(r.device_hash) ?? 0) > 1) f.push("flagSameDevice");
+      // Similar hardware on a different exact device: possible second
+      // browser on one phone, or just the same phone model. Flag only.
+      if (r.model_hash && (mc.get(r.model_hash) ?? 0) > 1 && !(r.device_hash && (dc.get(r.device_hash) ?? 0) > 1)) f.push("flagSimilarDevice");
+      if (r.ip_hash && (ic.get(r.ip_hash) ?? 0) > 1) f.push("flagSameNetwork");
+      const created = byId.get(r.user_id ?? "")?.created_at;
+      // Account created less than 24h before joining this room.
+      if (created && r.joined_at && new Date(r.joined_at).getTime() - new Date(created).getTime() < 24 * 60 * 60 * 1000) f.push("flagNewAccount");
+      if (similarName(i)) f.push("flagSimilarName");
+      if (f.length) flags![r.id!] = f;
     });
   }
   const takenNumbers = room.participants.map((p) => p.selected_number);

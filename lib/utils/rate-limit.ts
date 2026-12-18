@@ -148,3 +148,18 @@ export const signinLimiter = createRateLimiter({
   interval: 15 * 60 * 1000,
   maxRequests: 10,
 });
+
+/**
+ * Joins per IP: 120 per hour. Above the verified 50-guest shared-WiFi
+ * event with headroom; only stops scripted mass-join from one address.
+ */
+export const joinIpLimiter = createRateLimiter({
+  interval: 60 * 60 * 1000,
+  maxRequests: 120,
+});
+
+/** Prize claims: 10 per hour per user (claim probing / spam guard). */
+export const claimLimiter = createRateLimiter({
+  interval: 60 * 60 * 1000,
+  maxRequests: 10,
+});

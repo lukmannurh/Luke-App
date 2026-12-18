@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import Image from "next/image";
 import { Users } from "lucide-react";
 import type { ParticipantWithUser } from "@/lib/types";
+import { useTranslation } from "@/components/i18n/LanguageContext";
+import type { DictionaryKey } from "@/lib/i18n/dictionaries";
 
 interface ParticipantListProps {
   participants: ParticipantWithUser[];
@@ -30,10 +32,11 @@ export function ParticipantList({
   isHost,
 }: ParticipantListProps) {
   const router = useRouter();
+  const { t } = useTranslation();
   async function kick(pid: string) {
     const r = await fetch(`/api/rooms/${roomId}/participants/${pid}`, { method: "DELETE" });
-    if (!r.ok) { toast.error("Could not remove participant."); return; }
-    toast.success("Participant removed."); router.refresh();
+    if (!r.ok) { toast.error(t("participantRemoveFailed")); return; }
+    toast.success(t("participantRemoved")); router.refresh();
   }
   const visible = maxVisible ? participants.slice(0, maxVisible) : participants;
   const hidden = participants.length - visible.length;
@@ -50,9 +53,9 @@ export function ParticipantList({
           aria-hidden="true"
           style={{ color: "var(--color-muted-foreground)" }}
         />
-        <p className="font-bold text-sm">No participants yet</p>
+        <p className="font-bold text-sm">{t("noParticipantsYet")}</p>
         <p className="mt-1 text-sm" style={{ color: "var(--color-muted-foreground)" }}>
-          Be the first to pick a number.
+          {t("beFirstToPick")}
         </p>
       </div>
     );
@@ -65,7 +68,7 @@ export function ParticipantList({
         style={{ color: "var(--color-muted-foreground)" }}
         aria-live="polite"
       >
-        {participants.length} participant{participants.length !== 1 ? "s" : ""}
+        {participants.length} {participants.length !== 1 ? t("participantsCount") : t("participantCount")}
       </p>
 
       <ul className="space-y-2" aria-label="Participant list">
@@ -112,16 +115,16 @@ export function ParticipantList({
                     className="ml-1 text-xs font-medium"
                     style={{ color: "var(--color-primary)" }}
                   >
-                    (you)
+                    ({t("you")})
                   </span>
                 )}
               </span>
 
               {flags?.[p.id]?.map((f) => (
-                <span key={f} className="neo-badge text-xs font-bold" style={{ background: "#fecaca" }} title="Host-only signal">{f}</span>
+                <span key={f} className="neo-badge text-xs font-bold" style={{ background: "#fecaca" }} title={t("hostFlagHint")}>{t(f as DictionaryKey)}</span>
               ))}
               {isHost && roomId && (
-                <button type="button" onClick={() => kick(p.id)} className="brutal-press-sm rounded-lg bg-pink px-2 py-1 text-xs font-bold" aria-label={`Remove ${p.user.username}`}>Remove</button>
+                <button type="button" onClick={() => kick(p.id)} className="brutal-press-sm rounded-lg bg-pink px-2 py-1 text-xs font-bold" aria-label={`${t("removeParticipant")} ${p.user.username}`}>{t("removeParticipant")}</button>
               )}
               {/* Selected number badge */}
               <span
