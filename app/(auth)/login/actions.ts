@@ -13,7 +13,7 @@ import { signinLockMinutesRemaining, recordSigninFailure, clearSigninFailures } 
 // ---------------------------------------------------------------------------
 export type AuthFormState = {
   error: string | null;
-  code?: "signin_locked" | "example_domain";
+  code?: "signin_locked" | "example_domain" | "wrong_password" | "auth_required" | "invalid_email" | "password_length" | "signup_rate_limited" | "email_exists" | "auth_generic";
   waitMinutes?: number;
 };
 
@@ -25,10 +25,10 @@ export async function signUp(
   const password = formData.get("password") as string | null;
 
   if (!email || !password) {
-    return { error: "Email and password are required." };
+    return { error: "Email and password are required.", code: "auth_required" };
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { error: "Please enter a valid email address." };
+    return { error: "Please enter a valid email address.", code: "invalid_email" };
   }
   // Block placeholder/fake domains: accounts on them can never receive mail,
   // and bounced auth email risks the project's email sending privileges.
@@ -52,11 +52,11 @@ export async function signUp(
     return { error: "Use a real email address, not an example domain.", code: "example_domain" };
   }
   if (password.length < 8 || password.length > 128) {
-    return { error: "Password must be 8-128 characters." };
+    return { error: "Password must be 8-128 characters.", code: "password_length" };
   }
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   if (!signupLimiter.check(`signup:${ip}`).allowed) {
-    return { error: "Too many new accounts from this network. Try again later." };
+    return { error: "Too many new accounts from this network. Try again later.", code: "signup_rate_limited" };
   }
 
   const adminAuth = createAdminClient().auth;
@@ -70,9 +70,10 @@ export async function signUp(
     if (createError.message.toLowerCase().includes("already registered")) {
       return {
         error: "An account with this email already exists. Please sign in instead.",
+        code: "email_exists",
       };
     }
-    return { error: createError.message };
+    return { error: "Something went wrong. Please try again.", code: "auth_generic" };
   }
 
   const supabase = await createClient();
@@ -82,7 +83,7 @@ export async function signUp(
   });
 
   if (error) {
-    return { error: error.message };
+    return { error: "Something went wrong. Please try again.", code: "auth_generic" };
   }
 
   const user = data.user;
@@ -110,7 +111,7 @@ export async function signInWithPassword(
   const password = formData.get("password") as string | null;
 
   if (!email || !password) {
-    return { error: "Email and password are required." };
+    return { error: "Email and password are required.", code: "auth_required" };
   }
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const ipLimit = signinLimiter.check(`signin:${ip}:${email.toLowerCase()}`);
@@ -145,9 +146,9 @@ export async function signInWithPassword(
       error.message.toLowerCase().includes("invalid_grant")
     ) {
       await recordSigninFailure(email);
-      return { error: "Incorrect email or password. Please try again." };
+      return { error: "Incorrect email or password", code: "wrong_password" };
     }
-    return { error: error.message };
+    return { error: "Something went wrong. Please try again.", code: "auth_generic" };
   }
 
   await clearSigninFailures(email);
