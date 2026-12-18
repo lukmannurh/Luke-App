@@ -3,8 +3,10 @@
 import { useActionState } from "react";
 import { CircleCheck, TriangleAlert } from "lucide-react";
 import { updateUsername } from "@/app/(dashboard)/profile/actions";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 
 export function UpdateUsernameForm({ currentUsername }: { currentUsername: string }) {
+  const { t } = useTranslation();
   const [state, action, isPending] = useActionState(updateUsername, {});
 
   return (
@@ -77,7 +79,7 @@ export function UpdateUsernameForm({ currentUsername }: { currentUsername: strin
               aria-hidden="true"
             />
           ) : null}
-          Update username
+          {t("updateUsername")}
         </button>
       </form>
     </div>

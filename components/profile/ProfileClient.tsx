@@ -155,7 +155,7 @@ export function ProfileClient() {
 
 
           <div className="brutal rounded-2xl bg-card p-5 text-card-foreground">
-            <h3 className="font-display text-base">Language / Bahasa</h3>
+            <h3 className="font-display text-base">{t("languageHeading")}</h3>
             <div className="mt-3">
               <LanguageSelector />
             </div>

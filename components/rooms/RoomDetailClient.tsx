@@ -397,7 +397,7 @@ export function RoomDetailClient({
           className="font-black text-base mb-3"
           style={{ fontFamily: "var(--font-display)" }}
         >
-          Participants
+          {t("participants")}
         </h2>
         <ParticipantList
           participants={participants}

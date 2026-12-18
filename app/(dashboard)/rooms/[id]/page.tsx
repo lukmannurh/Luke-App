@@ -129,7 +129,7 @@ export default async function RoomDetailPage({ params }: PageProps) {
             {isHost && (
               <span className="brutal-press-sm inline-flex items-center gap-1 rounded-full bg-coin px-2.5 py-0.5 text-xs font-bold text-coin-foreground">
                 <Crown className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-                Host
+                <Tr k="hostBadge" />
               </span>
             )}
           </div>

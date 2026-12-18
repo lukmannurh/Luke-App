@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { calculateTimeLeft, formatCountdown } from "@/lib/utils/date";
 import type { TimeLeft } from "@/lib/types";
 import { useMounted } from "@/lib/hooks/useMounted";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 
 interface CountdownTimerProps {
   /** ISO 8601 UTC timestamp */
@@ -26,6 +27,7 @@ export function CountdownTimer({
   variant = "compact",
 }: CountdownTimerProps) {
   const isMounted = useMounted();
+  const { t } = useTranslation();
   const [timeLeft, setTimeLeft] = useState<TimeLeft>(() => calculateTimeLeft(deadline));
   const expiredRef = useRef(false);
 
@@ -54,7 +56,7 @@ export function CountdownTimer({
       <span
         className="font-black tabular-nums"
         style={{ fontFamily: "var(--font-display)" }}
-        aria-label="Loading countdown"
+        aria-label={t("loadingCountdown")}
       >
         --:--:--
       </span>
@@ -74,9 +76,9 @@ export function CountdownTimer({
         className={`font-black font-display ${urgencyClass}`}
         style={{ fontFamily: "var(--font-display)" }}
         aria-live="polite"
-        aria-label="Deadline passed"
+        aria-label={t("deadlinePassed")}
       >
-        Ended
+        {t("countdownEnded")}
       </span>
     );
   }
@@ -86,17 +88,17 @@ export function CountdownTimer({
       <div
         className={`flex gap-2 items-end ${urgencyClass}`}
         aria-live="polite"
-        aria-label={`Time remaining: ${formatCountdown(timeLeft)}`}
+        aria-label={`${t("timeRemaining")}: ${formatCountdown(timeLeft)}`}
       >
         {timeLeft.total < 60_000 && (
-          <span className="text-sm font-black">Closing soon</span>
+          <span className="text-sm font-black">{t("closingSoon")}</span>
         )}
         {timeLeft.days > 0 && (
-          <TimeUnit value={timeLeft.days} label="d" />
+          <TimeUnit value={timeLeft.days} label={t("unitDay")} />
         )}
-        <TimeUnit value={timeLeft.hours} label="h" />
-        <TimeUnit value={timeLeft.minutes} label="m" />
-        <TimeUnit value={timeLeft.seconds} label="s" />
+        <TimeUnit value={timeLeft.hours} label={t("unitHour")} />
+        <TimeUnit value={timeLeft.minutes} label={t("unitMinute")} />
+        <TimeUnit value={timeLeft.seconds} label={t("unitSecond")} />
       </div>
     );
   }
@@ -106,7 +108,7 @@ export function CountdownTimer({
       className={`font-black tabular-nums ${urgencyClass}`}
       style={{ fontFamily: "var(--font-display)" }}
       aria-live="polite"
-      aria-label={`Time remaining: ${formatCountdown(timeLeft)}`}
+      aria-label={`${t("timeRemaining")}: ${formatCountdown(timeLeft)}`}
     >
       {formatCountdown(timeLeft)}
     </span>

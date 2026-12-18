@@ -97,7 +97,7 @@ export function AvatarUpload({ currentAvatar, userId }: { currentAvatar?: string
       
       <div className="flex flex-col gap-3 flex-1 w-full text-center sm:text-left">
         <div>
-          <p className="text-xs text-[var(--color-muted-foreground)] mt-1">JPG, PNG or WEBP, max 5MB. Compressed to about 100KB before upload.</p>
+          <p className="text-xs text-[var(--color-muted-foreground)] mt-1">{t("avatarGuidance")}</p>
         </div>
         
         <div className="flex flex-col gap-2">

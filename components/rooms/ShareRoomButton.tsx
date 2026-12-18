@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
 import { Link2, Check } from "lucide-react";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 export function ShareRoomButton({ shareCode }: { shareCode: string }) {
+  const { t } = useTranslation();
   const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
   const url = typeof window !== "undefined" ? `${window.location.origin}/room/${shareCode}` : `/room/${shareCode}`;
   async function copy() {
@@ -26,7 +28,7 @@ export function ShareRoomButton({ shareCode }: { shareCode: string }) {
       <button type="button" className="brutal-press-sm inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-lime px-3 py-1.5 text-sm font-bold text-lime-foreground"
         onClick={async () => {
           if (navigator.share) {
-            try { await navigator.share({ title: "Join my giveaway", url }); return; }
+            try { await navigator.share({ title: t("joinMyGiveaway"), url }); return; }
             catch (e) {
               if (e instanceof DOMException && e.name === "AbortError") return;
             }
@@ -34,9 +36,9 @@ export function ShareRoomButton({ shareCode }: { shareCode: string }) {
           try { await copy(); } catch { setState("failed"); }
         }}>
         {state === "copied" ? <Check className="h-4 w-4" /> : <Link2 className="h-4 w-4" />}
-        {state === "copied" ? "Link copied" : "Share room link"}
+        {state === "copied" ? t("linkCopied") : t("shareRoomLink")}
       </button>
-      {state === "failed" && <span className="text-sm font-bold" role="alert">Copy failed. Link: {url}</span>}
+      {state === "failed" && <span className="text-sm font-bold" role="alert">{t("copyFailed")} {url}</span>}
     </span>
   );
 }

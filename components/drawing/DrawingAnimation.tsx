@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Dices, Trophy, Users } from "lucide-react";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 
 interface WinnerReveal {
   sequence: number;
@@ -39,6 +40,7 @@ export function DrawingAnimation({
   participantCount,
   onComplete,
 }: DrawingAnimationProps) {
+  const { t } = useTranslation();
   const router = useRouter();
   
   // State machine: "awaiting_winners" -> "spinning" -> "paused" -> "done"
@@ -202,7 +204,7 @@ export function DrawingAnimation({
     <div className="neo-card p-6 sm:p-10 text-center">
       <div className="neo-badge neo-badge-drawing inline-flex items-center gap-2 mb-6">
         <Dices className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-        {totalWinners <= 5 ? `Drawing · Winner ${currentWinnerIndex + 1} of ${totalWinners}` : "Drawing · Rapid draw"}
+        {totalWinners <= 5 ? t("drawingWinner").replace("{current}", String(currentWinnerIndex + 1)).replace("{total}", String(totalWinners)) : t("drawingRapid")}
       </div>
 
       <div className="flex justify-center gap-3 sm:gap-6 my-8" aria-live="polite">
@@ -215,7 +217,7 @@ export function DrawingAnimation({
         className="text-2xl font-black mb-4 animate-pulse"
         style={{ fontFamily: "var(--font-display)", color: "var(--color-warning)" }}
       >
-        {phase === "paused" ? "Number locked" : "Drawing…"}
+        {phase === "paused" ? t("numberLocked") : t("drawingNow")}
       </p>
 
       <p className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm font-bold" style={{ color: "var(--color-muted-foreground)" }}>

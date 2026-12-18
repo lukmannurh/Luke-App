@@ -76,7 +76,12 @@ name) and make the remaining path expensive and visible to the host.
   and Google alike). A later account on the same device still works, it
   just starts at 0 welcome credits, so alt accounts cannot fund prize
   pools. The device fingerprint is client-supplied and can be spoofed;
-  this closes the cheap path, it is not identity proof.
+  this closes the cheap path, it is not identity proof. The claim record
+  is a permanent device record, not account data: deleting an account
+  keeps the hashed claim (user_id set to null), the app has no
+  delete-account feature, and only a database admin can delete a claim
+  row — the app's service role is blocked by a database trigger, so no
+  app path or API cleanup can re-arm the bonus (migration 023).
 - Credits **cannot be transferred** between users.
 - A host may optionally fund a prize pool from their own credits. The pool is
   deducted at creation, refunded if the room is deleted or ends empty, and
@@ -232,5 +237,7 @@ Actively used for community e-wallet giveaways. Last major update:
 risk flags, 50-guest shared-Wi-Fi load test, claim-cancel lock fix,
 i18n completion, round-3 audit follow-up: username modal shows the
 real balance, dates follow the language toggle, remaining English
-strings translated, token-endpoint rate limit lowered; earlier the
-same day: round-2 audit follow-up).
+strings translated, token-endpoint rate limit lowered; round-4 audit
+follow-up: welcome device claims survive account deletion, rooms-list
+and profile i18n finished; earlier the same day: round-2 audit
+follow-up).
