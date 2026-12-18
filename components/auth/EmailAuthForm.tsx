@@ -43,11 +43,23 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
 
   const isPending = isSignInPending || isSignUpPending;
   const currentState = mode === "signin" ? signInState : signUpState;
+  const codeKeys = {
+    example_domain: "exampleDomain",
+    wrong_password: "wrongPassword",
+    auth_required: "authRequired",
+    invalid_email: "invalidEmail",
+    password_length: "passwordLength",
+    signup_rate_limited: "signupRateLimited",
+    email_exists: "emailExists",
+    auth_generic: "authGeneric",
+  } as const;
   const currentError =
     currentState.code === "signin_locked"
-      ? t("signinLocked").replace("{minutes}", String(currentState.waitMinutes ?? 15))
-      : currentState.code === "example_domain"
-        ? t("exampleDomain")
+      ? (currentState.waitMinutes ?? 15) === 1
+        ? t("signinLockedOne")
+        : t("signinLocked").replace("{minutes}", String(currentState.waitMinutes ?? 15))
+      : currentState.code && currentState.code in codeKeys
+        ? t(codeKeys[currentState.code as keyof typeof codeKeys])
         : currentState.error;
   const currentAction = mode === "signin" ? signInAction : signUpAction;
 
