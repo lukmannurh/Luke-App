@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition, useActionState } from "react";
+import { useEffect, useRef, useState, useTransition, useActionState } from "react";
 import { deviceFingerprint } from "@/lib/device-fingerprint";
 import { signUp, signInWithPassword, loginAsGuest } from "@/app/(auth)/login/actions";
 import { Eye, EyeOff, TriangleAlert, VenetianMask } from "lucide-react";
@@ -22,6 +22,11 @@ const initialState = { error: null };
 export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
   const { t } = useTranslation();
   const [isGuestPending, startGuestTransition] = useTransition();
+  const [guestError, setGuestError] = useState<string | null>(null);
+  // Synchronous re-entry lock: disabled state only applies after React
+  // re-renders, so two rapid clicks could both fire the server action
+  // (round-5 audit: double-click threw the error boundary).
+  const guestInFlight = useRef(false);
   const [showPassword, setShowPassword] = useState(false);
   // Sent with signup/signin so the welcome bonus is claimed once per device.
   const [fingerprint, setFingerprint] = useState("");
@@ -41,8 +46,22 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
   const currentAction = mode === "signin" ? signInAction : signUpAction;
 
   function handleGuestLogin() {
+    if (guestInFlight.current) return;
+    guestInFlight.current = true;
+    setGuestError(null);
     startGuestTransition(async () => {
-      await loginAsGuest(undefined, await deviceFingerprint());
+      try {
+        const result = await loginAsGuest(undefined, await deviceFingerprint());
+        if (result?.error) setGuestError(t("guestFailed"));
+      } catch (e) {
+        // Server-action redirect throws internally on success; anything
+        // else is a real failure and belongs inline, not on the
+        // error-boundary page.
+        const digest = (e as { digest?: string })?.digest ?? "";
+        if (!digest.startsWith("NEXT_REDIRECT")) setGuestError(t("guestFailed"));
+      } finally {
+        guestInFlight.current = false;
+      }
     });
   }
 
@@ -201,6 +220,22 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
               </>
             )}
           </button>
+
+          {guestError && (
+            <div
+              role="alert"
+              className="neo-card flex items-center justify-center gap-2 p-3 text-sm font-medium text-center"
+              style={{
+                background: "#fef2f2",
+                borderColor: "var(--color-destructive)",
+                color: "var(--color-destructive)",
+                boxShadow: "var(--shadow-neo-destructive)",
+              }}
+            >
+              <TriangleAlert className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
+              {guestError}
+            </div>
+          )}
 
           <p className="text-xs text-center" style={{ color: "var(--color-muted-foreground)" }}>
             {t("guestNoRecover")}

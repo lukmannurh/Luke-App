@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { deviceFingerprint } from "@/lib/device-fingerprint";
 import { useTranslation } from "@/components/i18n/LanguageContext";
@@ -18,8 +18,11 @@ export function LoginButton({ redirectTo = "/" }: LoginButtonProps) {
   const { t } = useTranslation();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const inFlight = useRef(false);
 
   async function handleLogin() {
+    if (inFlight.current) return;
+    inFlight.current = true;
     setIsLoading(true);
     setError(null);
 
@@ -45,12 +48,14 @@ export function LoginButton({ redirectTo = "/" }: LoginButtonProps) {
       if (error) {
         setError(t("googleFailed"));
         setIsLoading(false);
+        inFlight.current = false;
       }
       // On success, the browser is redirected — no state update needed
     } catch (err) {
       console.error("Login exception:", err);
       setError(err instanceof Error ? err.message : "An unexpected error occurred during sign in.");
       setIsLoading(false);
+      inFlight.current = false;
     }
   }
 

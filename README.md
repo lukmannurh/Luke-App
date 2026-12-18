@@ -203,8 +203,11 @@ as claiming otherwise. (Round-2 audit by Light, 18 December 2026.)
 - **App-layer rate limits do not protect direct Supabase Auth API
   calls.** The publishable key is public, so `/auth/v1/token` and
   `/auth/v1/signup` can be called directly, bypassing the app's signup /
-  sign-in limiters (the app's sign-in limiter, 10 per 15 minutes per
-  IP+email, only guards the app's own sign-in form). Verified against
+  sign-in limiters (the app's sign-in limiters only guard the app's own
+  sign-in form: 10 attempts per 15 minutes per IP+email, plus a
+  DB-backed per-account lock — 10 failed passwords in 15 minutes locks
+  that account, keyed by hashed email, for 15 minutes across IPs,
+  cleared on success). Verified against
   the live project config via the Management API on 18 December 2026
   (round-3 audit): the only `rate_limit_*` fields are
   `rate_limit_anonymous_users` 100/hour/IP, `rate_limit_email_sent`
@@ -215,8 +218,9 @@ as claiming otherwise. (Round-2 audit by Light, 18 December 2026.)
   `rate_limit_verify` 10 per 5 minutes/IP, and `rate_limit_web3`
   30 per 5 minutes/IP. There is no separate per-account or
   password-sign-in-only limit field. So direct-API password guessing
-  is slowed per IP by the token bucket, not stopped, and a distributed
-  attack across many IPs is not covered. Minimum password length in
+  is slowed per IP by the token bucket, not stopped; the per-account
+  lock above covers guessing through the app form from many IPs, but a
+  distributed attack calling the Auth API directly is not covered. Minimum password length in
   Supabase Auth is 8, matching the app; leaked-password (HIBP)
   checking could not be enabled through the API on this plan.
   Guest limits stay high (100/hour/IP) so a 50-person group event on
@@ -239,5 +243,6 @@ i18n completion, round-3 audit follow-up: username modal shows the
 real balance, dates follow the language toggle, remaining English
 strings translated, token-endpoint rate limit lowered; round-4 audit
 follow-up: welcome device claims survive account deletion, rooms-list
-and profile i18n finished; earlier the same day: round-2 audit
-follow-up).
+and profile i18n finished; round-5 audit follow-up: guest double-click
+locked with inline errors, per-account sign-in lock; earlier the same
+day: round-2 audit follow-up).

@@ -6,6 +6,7 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { headers } from "next/headers";
 import { guestSignupLimiter, signupLimiter, signinLimiter } from "@/lib/utils/rate-limit";
 import { ensureProfile } from "@/lib/services/profile.service";
+import { isSigninLocked, recordSigninFailure, clearSigninFailures } from "@/lib/services/signin-throttle";
 
 // ---------------------------------------------------------------------------
 // Method B: Email & Password — SIGN UP (new account)
@@ -109,6 +110,11 @@ export async function signInWithPassword(
   if (!signinLimiter.check(`signin:${ip}:${email.toLowerCase()}`).allowed) {
     return { error: "Too many sign-in attempts. Try again later." };
   }
+  // Per-account lock (hashed email, across IPs). Same generic message
+  // whether or not the account exists.
+  if (await isSigninLocked(email)) {
+    return { error: "Too many sign-in attempts. Try again later." };
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -121,11 +127,13 @@ export async function signInWithPassword(
       error.message.toLowerCase().includes("invalid login credentials") ||
       error.message.toLowerCase().includes("invalid_grant")
     ) {
+      await recordSigninFailure(email);
       return { error: "Incorrect email or password. Please try again." };
     }
     return { error: error.message };
   }
 
+  await clearSigninFailures(email);
   const user = data.user;
   if (user) {
     const username =
@@ -164,18 +172,22 @@ export async function loginAsGuest(redirectTo?: string, deviceFingerprint?: stri
   if (!guestSignupLimiter.check(`guest:${ip}`).allowed) {
     return { error: "Too many guest accounts from this network. Try again later." };
   }
-  const { data, error } = await supabase.auth.signInAnonymously({
-    options: { data: { full_name: "Guest", is_guest: true } },
-  });
-
-  if (error) {
-    return { error: `Guest login failed: ${error.message}` };
-  }
-
-  const user = data.user;
-  if (user) {
-    // Internal placeholder only in the profile table; never an auth email.
-    await ensureProfile(user.id, `guest-${user.id}@guest.giveawayapp.com`, "Guest", null, deviceFingerprint);
+  let user;
+  try {
+    const { data, error } = await supabase.auth.signInAnonymously({
+      options: { data: { full_name: "Guest", is_guest: true } },
+    });
+    if (error) {
+      return { error: `Guest login failed: ${error.message}` };
+    }
+    user = data.user;
+    if (user) {
+      // Internal placeholder only in the profile table; never an auth email.
+      await ensureProfile(user.id, `guest-${user.id}@guest.giveawayapp.com`, "Guest", null, deviceFingerprint);
+    }
+  } catch {
+    // Inline form message, never the error-boundary page (round-5 audit).
+    return { error: "Guest login failed. Please try again." };
   }
 
   revalidatePath("/", "layout");
