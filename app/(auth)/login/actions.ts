@@ -6,15 +6,21 @@ import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { headers } from "next/headers";
 import { guestSignupLimiter, signupLimiter, signinLimiter } from "@/lib/utils/rate-limit";
 import { ensureProfile } from "@/lib/services/profile.service";
-import { isSigninLocked, recordSigninFailure, clearSigninFailures } from "@/lib/services/signin-throttle";
+import { signinLockMinutesRemaining, recordSigninFailure, clearSigninFailures } from "@/lib/services/signin-throttle";
 
 // ---------------------------------------------------------------------------
 // Method B: Email & Password — SIGN UP (new account)
 // ---------------------------------------------------------------------------
+export type AuthFormState = {
+  error: string | null;
+  code?: "signin_locked" | "example_domain";
+  waitMinutes?: number;
+};
+
 export async function signUp(
-  _prevState: { error: string | null },
+  _prevState: AuthFormState,
   formData: FormData
-): Promise<{ error: string | null }> {
+): Promise<AuthFormState> {
   const email = (formData.get("email") as string | null)?.trim().toLowerCase();
   const password = formData.get("password") as string | null;
 
@@ -43,7 +49,7 @@ export async function signUp(
     domain.endsWith(".test") ||
     domain.endsWith(".example")
   ) {
-    return { error: "Please use a real email address." };
+    return { error: "Use a real email address, not an example domain.", code: "example_domain" };
   }
   if (password.length < 8 || password.length > 128) {
     return { error: "Password must be 8-128 characters." };
@@ -97,9 +103,9 @@ export async function signUp(
 // Method B: Email & Password — SIGN IN (existing account)
 // ---------------------------------------------------------------------------
 export async function signInWithPassword(
-  _prevState: { error: string | null },
+  _prevState: AuthFormState,
   formData: FormData
-): Promise<{ error: string | null }> {
+): Promise<AuthFormState> {
   const email = (formData.get("email") as string | null)?.trim();
   const password = formData.get("password") as string | null;
 
@@ -107,13 +113,24 @@ export async function signInWithPassword(
     return { error: "Email and password are required." };
   }
   const ip = (await headers()).get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  if (!signinLimiter.check(`signin:${ip}:${email.toLowerCase()}`).allowed) {
-    return { error: "Too many sign-in attempts. Try again later." };
+  const ipLimit = signinLimiter.check(`signin:${ip}:${email.toLowerCase()}`);
+  if (!ipLimit.allowed) {
+    const waitMinutes = Math.max(1, Math.ceil((ipLimit.resetAt - Date.now()) / 60000));
+    return {
+      error: `Too many sign-in attempts. Try again in ${waitMinutes} minute${waitMinutes === 1 ? "" : "s"}.`,
+      code: "signin_locked",
+      waitMinutes,
+    };
   }
   // Per-account lock (hashed email, across IPs). Same generic message
   // whether or not the account exists.
-  if (await isSigninLocked(email)) {
-    return { error: "Too many sign-in attempts. Try again later." };
+  const lockMinutes = await signinLockMinutesRemaining(email);
+  if (lockMinutes > 0) {
+    return {
+      error: `Too many sign-in attempts. Try again in ${lockMinutes} minute${lockMinutes === 1 ? "" : "s"}.`,
+      code: "signin_locked",
+      waitMinutes: lockMinutes,
+    };
   }
 
   const supabase = await createClient();

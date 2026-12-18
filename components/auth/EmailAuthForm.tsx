@@ -42,7 +42,13 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
   );
 
   const isPending = isSignInPending || isSignUpPending;
-  const currentError = mode === "signin" ? signInState.error : signUpState.error;
+  const currentState = mode === "signin" ? signInState : signUpState;
+  const currentError =
+    currentState.code === "signin_locked"
+      ? t("signinLocked").replace("{minutes}", String(currentState.waitMinutes ?? 15))
+      : currentState.code === "example_domain"
+        ? t("exampleDomain")
+        : currentState.error;
   const currentAction = mode === "signin" ? signInAction : signUpAction;
 
   function handleGuestLogin() {

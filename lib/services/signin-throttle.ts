@@ -17,7 +17,8 @@ function emailHash(email: string): string {
     .digest("hex");
 }
 
-export async function isSigninLocked(email: string): Promise<boolean> {
+/** Minutes left on the per-account lock, or 0 when not locked. */
+export async function signinLockMinutesRemaining(email: string): Promise<number> {
   try {
     const admin = createAdminClient();
     const { data } = await admin
@@ -26,9 +27,11 @@ export async function isSigninLocked(email: string): Promise<boolean> {
       .eq("email_hash", emailHash(email))
       .maybeSingle();
     const lockedUntil = (data as { locked_until: string | null } | null)?.locked_until;
-    return !!lockedUntil && new Date(lockedUntil).getTime() > Date.now();
+    if (!lockedUntil) return 0;
+    const ms = new Date(lockedUntil).getTime() - Date.now();
+    return ms > 0 ? Math.max(1, Math.ceil(ms / 60000)) : 0;
   } catch {
-    return false;
+    return 0;
   }
 }
 
