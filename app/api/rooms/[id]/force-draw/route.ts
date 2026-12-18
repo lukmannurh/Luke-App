@@ -32,7 +32,9 @@ export async function POST(_request: NextRequest, { params }: RouteParams) {
     if (!user) throw unauthorizedError();
 
     // ── Fetch room and verify host ownership ───────────────────
-    const { data: roomRaw, error: roomError } = await supabase
+    // Admin client: migration 021 revoked host_id from the user API, so
+    // reading it with the user client fails and every manual draw 404s.
+    const { data: roomRaw, error: roomError } = await createAdminClient()
       .from("rooms")
       .select("id, host_id, state, deadline")
       .eq("id", roomId)
