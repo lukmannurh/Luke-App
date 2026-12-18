@@ -10,6 +10,7 @@ import { fetchPublicProfiles, profileOrUnknown } from "@/lib/public-profiles";
 import { useMySession } from "@/lib/use-my-profile";
 import { LocalTime } from "@/components/shared/LocalTime";
 import { DeleteRoomButton } from "@/components/rooms/DeleteRoomButton";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 
 const PAGE_SIZE = 20;
 
@@ -26,6 +27,7 @@ interface HistoryRoom {
 
 /** Draw history read browser -> Supabase Singapore, cached across tabs. */
 export function HistoryClient() {
+  const { t } = useTranslation();
   const supabase = useMemo(() => createClient(), []);
   const params = useSearchParams();
   const page = Math.max(1, parseInt(params.get("page") ?? "1") || 1);
@@ -79,12 +81,12 @@ export function HistoryClient() {
     <>
       <h1 className="flex items-center gap-2 font-display text-3xl leading-tight tracking-tight">
         <History className="h-8 w-8 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-        Draw history
+        {t("drawingHistory")}
       </h1>
       <p className="mt-1 text-sm font-medium text-muted-foreground">
         {loading ? "Loading…" : `${count} completed draw${count !== 1 ? "s" : ""}`}
       </p>
-      <p className="mt-1 text-xs font-medium text-muted-foreground">Entries are deleted after 7 days.</p>
+      <p className="mt-1 text-xs font-medium text-muted-foreground">{t("historyAllNote")}</p>
 
       {loading ? (
         <div className="mt-5 flex flex-col gap-4" aria-busy="true">
@@ -138,7 +140,7 @@ export function HistoryClient() {
                       <span>by {room.hostName}</span>
                       <span className="inline-flex items-center gap-1">
                         <Users className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
-                        {room.drawing_participant_count ?? 0} participants
+                        {room.drawing_participant_count ?? 0} participant{(room.drawing_participant_count ?? 0) !== 1 ? "s" : ""}
                       </span>
                       <span>
                         {room.drawing_completed_at ? (

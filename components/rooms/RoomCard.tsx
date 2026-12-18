@@ -62,7 +62,7 @@ export function RoomCard({ room, index = 0 }: { room: RoomListItem; index?: numb
         <StateBadge state={room.state} />
       </div>
 
-      <h3 className="mt-3 font-display text-lg leading-tight tracking-tight">{room.title}</h3>
+      <h2 className="mt-3 font-display text-lg leading-tight tracking-tight">{room.title}</h2>
       <p className="mt-1 text-sm font-medium text-muted-foreground">by {room.host.username}</p>
 
       <div className="mt-3 flex items-center gap-2">

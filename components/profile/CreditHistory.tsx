@@ -24,7 +24,7 @@ export function CreditHistory({ transactions }: { transactions: CreditTransactio
                   <LocalTime iso={tx.created_at} format="relative" />
                 </p>
               </div>
-              <div className={`font-display text-lg whitespace-nowrap ${tx.amount >= 0 ? "text-lime-600 dark:text-lime-400" : "text-red-600 dark:text-red-400"}`}>
+              <div className={`font-display text-lg whitespace-nowrap ${tx.amount >= 0 ? "text-lime-700 dark:text-lime-400" : "text-red-600 dark:text-red-400"}`}>
                 {tx.amount > 0 ? "+" : ""}{tx.amount}
               </div>
             </li>

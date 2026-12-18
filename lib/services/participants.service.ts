@@ -51,7 +51,7 @@ export async function joinRoom(
   // Step 1: Fetch the room
   const { data: room, error: roomError } = await supabase
     .from("rooms")
-    .select("id, host_id, state, deadline, min_number, max_number")
+    .select("id, host_id, state, deadline, min_number, max_number, host_device_hash")
     .eq("id", roomId)
     .single();
 
@@ -63,6 +63,15 @@ export async function joinRoom(
 
   if (room.host_id === userId) {
     throw forbiddenError("The host cannot join their own giveaway.");
+  }
+
+  // Pooling block: a participant on the host's own device is the alt-account
+  // workaround (alt hosts a pool room, main account wins it alone).
+  const hostDeviceHash = (room as { host_device_hash?: string | null }).host_device_hash;
+  if (deviceHash && hostDeviceHash && deviceHash === hostDeviceHash) {
+    throw forbiddenError(
+      "This device hosted the room, so it cannot also join it. One device, one side of the draw."
+    );
   }
 
   // Step 2: Validate room state (server-side, not relying solely on RLS)

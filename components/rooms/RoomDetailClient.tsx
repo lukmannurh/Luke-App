@@ -74,7 +74,12 @@ export function RoomDetailClient({
   const [currentView, setCurrentView] = useState<RoomState>(room.state);
   
   const [takenNumbers, setTakenNumbers] = useState<number[]>(initialTakenNumbers);
-  const [participantCount, setParticipantCount] = useState(room.participant_count);
+  // One source of truth for the count: the participant list itself, kept
+  // in sync by refetch. The header, the list and the draw dialog all read
+  // participants.length, so they can never disagree on one screen.
+  const [participants, setParticipants] = useState(room.participants);
+  const participantCount = participants.length;
+  const isHost = currentUserId === room.host_id;
   const [myNumber, setMyNumber] = useState<number | null>(
     room.participants.find((p) => p.user_id === currentUserId)?.selected_number ?? null
   );
@@ -83,6 +88,16 @@ export function RoomDetailClient({
 
   // Guard against double auto-trigger
   const autoDrawTriggeredRef = useRef(false);
+
+  const refetchParticipants = useCallback(() => {
+    fetch(`/api/rooms/${room.id}/participants`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.takenNumbers) setTakenNumbers(data.takenNumbers);
+        if (Array.isArray(data.participants)) setParticipants(data.participants);
+      })
+      .catch(() => {}); // Non-fatal
+  }, [room.id]);
 
   // Multi-tab sync — relay state changes to other open tabs
   const { broadcast } = useMultiTabSync<TabSyncMessage>({
@@ -97,10 +112,10 @@ export function RoomDetailClient({
           setCurrentView(msg.newState);
         }
       }
-      if (msg.type === "participant_count" && msg.count !== undefined) {
-        setParticipantCount(msg.count);
+      if (msg.type === "participant_count") {
+        refetchParticipants();
       }
-    }, []),
+    }, [refetchParticipants]),
   });
 
   // Realtime subscriptions
@@ -127,21 +142,14 @@ export function RoomDetailClient({
     ),
     onParticipantCountUpdate: useCallback(
       (payload: { roomId: string; count: number }) => {
-        setParticipantCount(payload.count);
         broadcast({ type: "participant_count", count: payload.count });
+        refetchParticipants();
       },
-      [broadcast]
+      [broadcast, refetchParticipants]
     ),
     onParticipantJoined: useCallback(() => {
-      // Refetch participant list to get updated taken numbers
-      fetch(`/api/rooms/${room.id}/participants`)
-        .then((r) => r.json())
-        .then((data) => {
-          if (data.takenNumbers) setTakenNumbers(data.takenNumbers);
-          if (typeof data.taken === "number") setParticipantCount(data.taken);
-        })
-        .catch(() => {}); // Non-fatal
-    }, [room.id]),
+      refetchParticipants();
+    }, [refetchParticipants]),
     onDrawingStart: useCallback(() => {
       setCurrentView("drawing");
     }, []),
@@ -205,7 +213,7 @@ export function RoomDetailClient({
         // 1. Optimistic local state update
         setMyNumber(selectedNumber);
         setTakenNumbers((prev) => [...prev, selectedNumber]);
-        setParticipantCount((prev) => prev + 1);
+        refetchParticipants();
         toast.success(`Number ${selectedNumber} locked in. Good luck.`);
 
         // 2. Refresh Server Components (ParticipantList will update)
@@ -290,10 +298,20 @@ export function RoomDetailClient({
       </div>
 
       {/* Host: Draw Now button — always visible for host */}
-      <ForceDrawButton room={room} currentUserId={currentUserId} />
+      <ForceDrawButton room={room} currentUserId={currentUserId} participantCount={participantCount} />
 
       {/* Number selection */}
-      {myNumber !== null ? (
+      {isHost ? (
+        <div className="neo-card p-5 text-center">
+          <h2 className="font-black text-lg mb-2" style={{ fontFamily: "var(--font-display)" }}>
+            You are the host
+          </h2>
+          <p className="text-sm font-medium" style={{ color: "var(--color-muted-foreground)" }}>
+            The host cannot join their own giveaway, so number picking is off for you.
+            Share the room link and watch participants join below.
+          </p>
+        </div>
+      ) : myNumber !== null ? (
         /* Already joined */
         <div
           className="neo-card p-5 text-center text-zinc-900 dark:text-zinc-900"
@@ -381,7 +399,7 @@ export function RoomDetailClient({
           Participants
         </h2>
         <ParticipantList
-          participants={room.participants}
+          participants={participants}
           currentUserId={currentUserId}
           maxVisible={20}
           flags={flags} roomId={room.id} isHost={currentUserId === room.host_id}

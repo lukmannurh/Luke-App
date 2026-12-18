@@ -558,10 +558,13 @@
   opacity: 0.6;
 }
 
-.neo-number-btn-taken {
+.neo-number-btn.neo-number-btn-taken {
   background-color: var(--color-foreground);
   color: var(--color-background);
   cursor: not-allowed;
+  opacity: 1;
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
 }
 
 .neo-number-btn-selected {

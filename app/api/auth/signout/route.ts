@@ -22,7 +22,7 @@ export async function POST(request: NextRequest) {
         },
         setAll(cookiesToSet) {
           cookiesToSet.forEach(({ name, value, options }) => {
-            cookieStore.set(name, value, options);
+            cookieStore.set(name, value, { ...options, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/" });
           });
         },
       },

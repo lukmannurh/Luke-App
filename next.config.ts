@@ -59,6 +59,11 @@ const nextConfig: NextConfig = {
     const securityHeaders = [
       { key: 'Content-Security-Policy', value: [
           "default-src 'self'",
+          // 'unsafe-inline' is required by Next.js static shells (inline
+          // bootstrap/RSC scripts) and the PWA; a nonce CSP would force
+          // every tab page dynamic and undo the static-CDN performance
+          // work. No inline event handlers or eval are used; React
+          // escaping is the XSS defence, CSP is defence-in-depth here.
           "script-src 'self' 'unsafe-inline'",
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob: https:",

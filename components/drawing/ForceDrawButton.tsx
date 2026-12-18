@@ -3,6 +3,16 @@
 import { useState } from "react";
 import { Check, TriangleAlert } from "lucide-react";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface ForceDrawButtonProps {
   room: {
@@ -12,6 +22,7 @@ interface ForceDrawButtonProps {
     host_id: string;
   };
   currentUserId: string;
+  participantCount?: number;
 }
 
 /**
@@ -20,8 +31,9 @@ interface ForceDrawButtonProps {
  * No grace period required — host can trigger the draw immediately.
  * Calls the force-draw API endpoint.
  */
-export function ForceDrawButton({ room, currentUserId }: ForceDrawButtonProps) {
+export function ForceDrawButton({ room, currentUserId, participantCount = 0 }: ForceDrawButtonProps) {
   const [isLoading, setIsLoading] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
@@ -93,7 +105,7 @@ export function ForceDrawButton({ room, currentUserId }: ForceDrawButtonProps) {
       <button
         type="button"
         id="force-draw-btn"
-        onClick={handleForceDraw}
+        onClick={() => setConfirmOpen(true)}
         disabled={isLoading}
         className="neo-btn neo-btn-warning neo-btn-full"
         aria-label="Start the draw now"
@@ -112,6 +124,36 @@ export function ForceDrawButton({ room, currentUserId }: ForceDrawButtonProps) {
           </>
         )}
       </button>
+
+      <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+        <AlertDialogContent className="neo-card p-6 rounded-none">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-display font-black text-xl">
+              Start the draw now?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm font-medium" style={{ color: "var(--color-muted-foreground)" }}>
+              {participantCount === 0
+                ? "Nobody has joined yet. The room will close with no winners, and this cannot be undone."
+                : `${participantCount} participant${participantCount !== 1 ? "s" : ""} joined. The room will close and winners will be drawn now. This cannot be undone.`}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="mt-6 gap-3">
+            <AlertDialogCancel className="neo-btn neo-btn-outline w-full sm:w-auto m-0">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                setConfirmOpen(false);
+                handleForceDraw();
+              }}
+              className="neo-btn neo-btn-warning w-full sm:w-auto m-0"
+            >
+              Draw now
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

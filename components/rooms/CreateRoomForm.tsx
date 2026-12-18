@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { useMounted } from "@/lib/hooks/useMounted";
+import { deviceFingerprint } from "@/lib/device-fingerprint";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -42,13 +44,13 @@ const DURATION_OPTIONS = [
 ];
 
 const formSchema = z.object({
-  title: z.string().min(3, "Title must be at least 3 characters").max(100).trim(),
-  description: z.string().min(10, "Description must be at least 10 characters").max(500).trim(),
-  minNumber: z.coerce.number().int().min(1, "Minimum number is 1"),
-  maxNumber: z.coerce.number().int().min(2, "Maximum number is 2"),
-  duration: z.coerce.number().int().min(5),
-  totalWinners: z.coerce.number().int().min(1).max(50),
-  prizePool: z.coerce.number().int().min(0, "Prize pool cannot be negative").max(100000).default(0)
+  title: z.string().min(3, "Title must be at least 3 characters").max(100, "Title must be at most 100 characters").trim(),
+  description: z.string().min(10, "Description must be at least 10 characters").max(500, "Description must be at most 500 characters").trim(),
+  minNumber: z.coerce.number().int("Minimum number must be a whole number").min(1, "Minimum number is 1"),
+  maxNumber: z.coerce.number().int("Maximum number must be a whole number").min(2, "Maximum number must be at least 2"),
+  duration: z.coerce.number().int().min(5, "Pick a duration of at least 5 minutes"),
+  totalWinners: z.coerce.number().int("Number of winners must be a whole number").min(1, "Must have at least 1 winner").max(50, "Maximum 50 winners allowed"),
+  prizePool: z.coerce.number().int("Prize pool must be a whole number").min(0, "Prize pool cannot be negative").max(100000, "Prize pool is too large").default(0)
 }).refine(data => data.maxNumber > data.minNumber, {
   message: "Maximum number must be greater than minimum number",
   path: ["maxNumber"]
@@ -63,6 +65,9 @@ const formSchema = z.object({
 export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
   const router = useRouter();
   const [success, setSuccess] = useState(false);
+  // Submit stays disabled until hydration, so an early tap cannot trigger
+  // a native form GET that throws away everything typed.
+  const mounted = useMounted();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -102,6 +107,7 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
     const deadlineDate = new Date(Date.now() + data.duration * 60 * 1000);
 
     const payload = {
+      deviceFingerprint: await deviceFingerprint(),
       title: data.title,
       description: data.description,
       minNumber: data.minNumber,
@@ -365,11 +371,13 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
       <button
         type="submit"
         id="create-room-submit"
-        disabled={isSubmitting}
+        disabled={!mounted || isSubmitting}
         className="neo-btn neo-btn-primary neo-btn-full neo-btn-lg"
         aria-busy={isSubmitting}
       >
-        {isSubmitting ? (
+        {!mounted ? (
+          <>Loading…</>
+        ) : isSubmitting ? (
           <>
             <span
               className="inline-block w-5 h-5 border-2 border-current border-t-transparent rounded-full animate-spin"

@@ -21,7 +21,7 @@ export function Header() {
     <header className="fixed top-0 left-0 right-0 w-full z-50 border-b-[3px] border-border bg-background">
       <div className="mx-auto flex max-w-md items-center justify-between gap-2 px-4 py-3">
         <Link href="/rooms" className="flex items-center gap-2" id="header-logo" aria-label="Luke App home">
-          <Image src="/icon.svg" alt="Luke App" width={40} height={40} className="flex-shrink-0" />
+          <Image src="/icon.svg" alt="" width={40} height={40} className="flex-shrink-0" />
           <span className="font-display text-lg leading-none tracking-tight whitespace-nowrap">Luke App</span>
         </Link>
         <div className="flex items-center gap-2 pr-2">

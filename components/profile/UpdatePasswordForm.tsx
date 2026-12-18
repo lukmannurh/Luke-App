@@ -57,7 +57,7 @@ export function UpdatePasswordForm() {
         <div className="flex flex-col gap-1">
           <label htmlFor="confirm-password-input" className="text-xs font-black uppercase tracking-wide" style={{ fontFamily: "var(--font-display)" }}>Confirm new password</label>
           <input id="confirm-password-input" name="confirmPassword" type={showPassword ? "text" : "password"} required minLength={8} autoComplete="new-password" disabled={isPending} className="w-full px-3 py-3 text-base font-medium border-3 border-[var(--color-border)] bg-[var(--color-background)] outline-none focus:ring-2 focus:ring-[var(--color-primary)]" style={{ boxShadow: "2px 2px 0px var(--color-border)", minHeight: "44px" }} />
-          <div className="mt-1 flex gap-1" aria-label={`Password strength ${strength} of 4`}>
+          <div className="mt-1 flex gap-1" role="meter" aria-label="Password strength" aria-valuemin={0} aria-valuemax={4} aria-valuenow={strength} aria-valuetext={`${strength} of 4`}>
             {[0,1,2,3].map((i) => (<span key={i} className="h-2 flex-1 border border-[var(--color-border)]" style={{ background: i < strength ? "var(--color-lime)" : "transparent" }} />))}
           </div>
         </div>

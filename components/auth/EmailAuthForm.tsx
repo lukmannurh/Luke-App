@@ -3,6 +3,7 @@
 import { useState, useTransition, useActionState } from "react";
 import { signUp, signInWithPassword, loginAsGuest } from "@/app/(auth)/login/actions";
 import { Eye, EyeOff, TriangleAlert, VenetianMask } from "lucide-react";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 
 type Mode = "signin" | "signup";
 
@@ -18,6 +19,7 @@ const initialState = { error: null };
  * Implements Neobrutalism design tokens throughout.
  */
 export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
+  const { t } = useTranslation();
   const [isGuestPending, startGuestTransition] = useTransition();
   const [showPassword, setShowPassword] = useState(false);
 
@@ -78,7 +80,7 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
             className="text-xs font-black uppercase tracking-wide"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            Password{mode === "signup" && <span className="font-normal normal-case ml-1 text-[var(--color-muted-foreground)]">(min 8 chars)</span>}
+            {t("password")}{mode === "signup" && <span className="font-normal normal-case ml-1 text-[var(--color-muted-foreground)]">{t("passwordMin")}</span>}
           </label>
           <div className="relative">
             <input
@@ -87,7 +89,7 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
               type={showPassword ? "text" : "password"}
               required
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
-              placeholder={mode === "signup" ? "Create a password" : "Your password"}
+              placeholder={mode === "signup" ? t("createPassword") : t("yourPassword")}
               minLength={mode === "signup" ? 8 : undefined}
               disabled={isPending}
               className="w-full pl-3 pr-12 py-3 text-base font-medium border-3 border-[var(--color-border)] bg-[var(--color-background)] outline-none focus:ring-2 focus:ring-[var(--color-primary)] transition-shadow"
@@ -143,10 +145,10 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
                 className="inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"
                 aria-hidden="true"
               />
-              <span>{mode === "signin" ? "Signing in…" : "Creating account…"}</span>
+              <span>{mode === "signin" ? t("signingIn") : t("creatingAccount")}</span>
             </>
           ) : (
-            <span>{mode === "signin" ? "Sign In with Email" : "Create Account"}</span>
+            <span>{mode === "signin" ? t("signInEmail") : t("createAccount")}</span>
           )}
         </button>
       </form>
@@ -157,7 +159,7 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
           <div className="flex items-center gap-3" aria-hidden="true">
             <div className="flex-1 h-[3px]" style={{ background: "var(--color-border)" }} />
             <span className="text-xs font-black uppercase tracking-widest" style={{ color: "var(--color-muted-foreground)" }}>
-              or
+              {t("or")}
             </span>
             <div className="flex-1 h-[3px]" style={{ background: "var(--color-border)" }} />
           </div>
@@ -183,20 +185,20 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
                   className="inline-block w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"
                   aria-hidden="true"
                 />
-                <span>Joining as guest…</span>
+                <span>{t("joiningAsGuest")}</span>
               </>
             ) : (
               <>
                 <VenetianMask className="h-5 w-5 shrink-0" strokeWidth={2.5} aria-hidden="true" />
                 <span className="font-black" style={{ fontFamily: "var(--font-display)" }}>
-                  Play as guest
+                  {t("playAsGuest")}
                 </span>
               </>
             )}
           </button>
 
           <p className="text-xs text-center" style={{ color: "var(--color-muted-foreground)" }}>
-            Guest accounts cannot recover progress.
+            {t("guestNoRecover")}
           </p>
         </>
       )}

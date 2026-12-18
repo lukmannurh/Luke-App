@@ -18,6 +18,10 @@ export async function proxy(request: NextRequest) {
     .getAll()
     .some((c) => c.name.startsWith("sb-") && c.name.includes("auth-token"));
   const alwaysPublic =
+    pathname === "/terms" ||
+    pathname === "/privacy" ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml" ||
     pathname === "/manifest.webmanifest" ||
     pathname === "/manifest.json" ||
     pathname === "/sw.js" ||
@@ -26,13 +30,13 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/favicon");
   // No session cookie on a public page: nothing to refresh or verify.
   // Saves a US -> Singapore Auth round trip for every signed-out visit.
-  if (alwaysPublic || (!hasSessionCookie && ["/", "/login", "/register"].includes(pathname))) {
+  if (alwaysPublic || (!hasSessionCookie && ["/", "/login", "/register", "/terms", "/privacy"].includes(pathname))) {
     return NextResponse.next();
   }
 
   // No session cookie on a protected route: redirect immediately instead
   // of asking the Auth server about a session that cannot exist.
-  const publicPaths = ["/", "/login", "/register"];
+  const publicPaths = ["/", "/login", "/register", "/terms", "/privacy", "/robots.txt", "/sitemap.xml"];
   if (
     !hasSessionCookie &&
     !publicPaths.includes(pathname) &&
@@ -69,7 +73,7 @@ export async function proxy(request: NextRequest) {
           );
           supabaseResponse = NextResponse.next({ request });
           cookiesToSet.forEach(({ name, value, options }) =>
-            supabaseResponse.cookies.set(name, value, { ...options, maxAge: 60 * 60 * 24 * 400, sameSite: "lax", path: "/" })
+            supabaseResponse.cookies.set(name, value, { ...options, maxAge: 60 * 60 * 24 * 400, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production" })
           );
         },
       },
@@ -99,6 +103,10 @@ export async function proxy(request: NextRequest) {
     pathname === "/" ||         // Landing page — always public
     pathname === "/login" ||
     pathname === "/register" ||
+    pathname === "/terms" ||
+    pathname === "/privacy" ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml" ||
     pathname.startsWith("/room/") ||
     pathname === "/manifest.webmanifest" ||
     pathname === "/manifest.json" ||

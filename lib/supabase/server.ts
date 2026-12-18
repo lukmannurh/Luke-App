@@ -20,7 +20,7 @@ export async function createClient() {
         setAll(cookiesToSet) {
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, { ...options, maxAge: 60 * 60 * 24 * 400, sameSite: "lax", path: "/" })
+              cookieStore.set(name, value, { ...options, maxAge: 60 * 60 * 24 * 400, sameSite: "lax", path: "/", secure: process.env.NODE_ENV === "production" })
             );
           } catch {
             // setAll may be called from a Server Component where cookies cannot be set.

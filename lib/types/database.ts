@@ -55,6 +55,7 @@ export type Database = {
           total_winners: number;
           prize_pool: number;
           share_code: string;
+          host_device_hash: string | null;
           state: "active" | "drawing" | "finished";
           created_at: string;
           drawing_algorithm: string | null;
@@ -81,6 +82,7 @@ export type Database = {
         };
         Update: {
           state?: "active" | "drawing" | "finished";
+          host_device_hash?: string | null;
           drawing_algorithm?: string | null;
           drawing_participant_count?: number | null;
           drawing_started_at?: string | null;

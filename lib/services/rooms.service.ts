@@ -24,6 +24,7 @@ import {
 } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
 import { fetchPublicProfiles, profileOrUnknown } from "@/lib/public-profiles";
+import { createHash } from "crypto";
 
 type SupabaseDB = SupabaseClient<Database>;
 
@@ -39,6 +40,7 @@ export interface CreateRoomData {
   deadline: string;
   totalWinners: number;
   prizePool?: number;
+  deviceFingerprint: string;
 }
 
 /**
@@ -64,7 +66,7 @@ export async function createRoom(
     throw validationError("Room data is invalid.", fields);
   }
 
-  const { title, description, minNumber, maxNumber, deadline, totalWinners, prizePool } =
+  const { title, description, minNumber, maxNumber, deadline, totalWinners, prizePool, deviceFingerprint } =
     result.data;
 
   // Creating a room is FREE; the optional prize pool is deducted in the
@@ -95,6 +97,16 @@ export async function createRoom(
     throw internalError("Failed to create room. Please try again.");
   }
   const created = room as unknown as Room;
+  // Record the host device (hash only) so join can block a participant on
+  // the host's own device — the welcome-credit pooling workaround.
+  const hostDeviceHash = createHash("sha256").update("luke:" + deviceFingerprint).digest("hex");
+  const { error: hashError } = await supabase
+    .from("rooms")
+    .update({ host_device_hash: hostDeviceHash } as never)
+    .eq("id", created.id);
+  if (hashError) {
+    logger.error("[rooms.service] host_device_hash update failed", hashError, { roomId: created.id });
+  }
   logger.info("[rooms.service] Room created", { roomId: created.id, userId });
   return created;
 }

@@ -87,7 +87,7 @@ export function WinnerDisplay({ room, winners, currentUserId }: WinnerDisplayPro
                   {winner.avatarUrl ? (
                     <Image
                       src={winner.avatarUrl}
-                      alt={winner.username}
+                      alt=""
                       fill
                       sizes="40px"
                       className="object-cover"

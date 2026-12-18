@@ -2,6 +2,7 @@
 
 import { useMounted } from "@/lib/hooks/useMounted";
 import { formatTimestamp, formatDeadline, relativeTime } from "@/lib/utils/date";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 
 interface LocalTimeProps {
   iso: string;
@@ -14,14 +15,16 @@ interface LocalTimeProps {
  */
 export function LocalTime({ iso, format = "timestamp", className }: LocalTimeProps) {
   const mounted = useMounted();
+  const { language } = useTranslation();
+  const locale = language === "id" ? "id-ID" : "en-US";
 
   if (!mounted) {
     return <span className={className}>--</span>;
   }
 
   let text = "";
-  if (format === "timestamp") text = formatTimestamp(iso);
-  else if (format === "deadline") text = formatDeadline(iso);
+  if (format === "timestamp") text = formatTimestamp(iso, locale);
+  else if (format === "deadline") text = formatDeadline(iso, locale);
   else if (format === "relative") text = relativeTime(iso);
 
   return <span className={className}>{text}</span>;

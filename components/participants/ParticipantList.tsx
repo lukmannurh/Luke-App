@@ -88,7 +88,7 @@ export function ParticipantList({
                 {p.user.avatar_url ? (
                   <Image
                     src={p.user.avatar_url}
-                    alt={p.user.username}
+                    alt=""
                     fill
                     sizes="36px"
                     className="object-cover"

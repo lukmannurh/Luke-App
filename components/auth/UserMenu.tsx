@@ -54,7 +54,7 @@ export function UserMenu({ user }: UserMenuProps) {
             {user.avatar_url ? (
               <Image
                 src={user.avatar_url}
-                alt={user.username}
+                alt=""
                 fill
                 sizes="28px"
                 className="object-cover"

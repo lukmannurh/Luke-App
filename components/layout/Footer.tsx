@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 /**
  * Footer — Server Component. Minimal, neobrutalism-styled.
  */
@@ -21,6 +23,10 @@ export function Footer() {
         style={{ fontFamily: "var(--font-display)", color: "var(--color-muted-foreground)" }}
       >
         Created by Lil Luke Son of Owi
+      </p>
+      <p className="mt-2 flex items-center justify-center gap-4 text-xs font-bold">
+        <Link href="/terms" className="inline-flex min-h-[44px] items-center underline underline-offset-4">Terms</Link>
+        <Link href="/privacy" className="inline-flex min-h-[44px] items-center underline underline-offset-4">Privacy</Link>
       </p>
     </footer>
   );

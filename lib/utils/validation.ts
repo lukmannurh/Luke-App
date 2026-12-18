@@ -50,6 +50,13 @@ export const createRoomSchema = z
       .min(1, "Must have at least 1 winner")
       .max(50, "Maximum 50 winners allowed"),
 
+    // Host device fingerprint (raw; hashed server-side, never stored raw).
+    // Required so a participant on the host's device can be blocked.
+    deviceFingerprint: z
+      .string({ message: "Please reload the page and try again" })
+      .min(16, "Please reload the page and try again")
+      .max(128, "Please reload the page and try again"),
+
     // Optional host-funded prize pool. Creating a room itself is free.
     prizePool: z
       .number({ message: "Prize pool must be a whole number" })

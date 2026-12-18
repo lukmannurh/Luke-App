@@ -58,8 +58,8 @@ export function formatCountdown(timeLeft: TimeLeft): string {
  * @example
  * formatTimestamp("2025-06-15T14:30:00Z") → "Jun 15, 2025 at 2:30 PM"
  */
-export function formatTimestamp(iso: string): string {
-  return new Intl.DateTimeFormat("en-US", {
+export function formatTimestamp(iso: string, locale = "en-US"): string {
+  return new Intl.DateTimeFormat(locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -76,15 +76,15 @@ export function formatTimestamp(iso: string): string {
  * @example
  * formatDeadline("2025-06-15T14:30:00Z") → "Jun 15, 2025 · 2:30 PM"
  */
-export function formatDeadline(iso: string): string {
+export function formatDeadline(iso: string, locale = "en-US"): string {
   const date = new Date(iso);
-  const dateFormatter = new Intl.DateTimeFormat("en-US", {
+  const dateFormatter = new Intl.DateTimeFormat(locale, {
     month: "short",
     day: "numeric",
     year: "numeric",
     timeZone: "Asia/Jakarta",
   });
-  const timeFormatter = new Intl.DateTimeFormat("en-US", {
+  const timeFormatter = new Intl.DateTimeFormat(locale, {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,

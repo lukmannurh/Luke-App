@@ -102,7 +102,9 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
         </div>
 
         <p className="text-xs text-center leading-relaxed px-2 text-muted-foreground">
-          By creating an account, you agree to our Terms of Service.
+          By creating an account, you agree to our{" "}
+          <Link href="/terms" className="underline underline-offset-4">Terms of Service</Link>{" "}
+          and <Link href="/privacy" className="underline underline-offset-4">Privacy Policy</Link>.
         </p>
       </main>
     </div>

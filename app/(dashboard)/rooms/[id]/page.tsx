@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Coins, Crown, Gift, Users, Trophy, Clock } from "lucide-react";
+import { ArrowLeft, Coins, Crown, Gift, Trophy, Clock } from "lucide-react";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { ShareRoomButton } from "@/components/rooms/ShareRoomButton";
 import { PrizeClaim } from "@/components/rooms/PrizeClaim";
@@ -113,7 +113,8 @@ export default async function RoomDetailPage({ params }: PageProps) {
             <Coins className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
             {room.prize_pool > 0 ? `Prize pool: ${room.prize_pool} credits` : "Free room"}
           </span>
-          <MetaBadge icon={<Users className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />} text={`${room.participant_count} participants`} />
+          {/* Participant count lives in RoomDetailClient (one live source);
+              a server badge here went stale and disagreed with it. */}
           <MetaBadge
             icon={<Trophy className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />}
             text={`${room.total_winners} winner${room.total_winners !== 1 ? "s" : ""}`}

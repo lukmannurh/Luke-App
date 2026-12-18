@@ -88,6 +88,9 @@ export function CountdownTimer({
         aria-live="polite"
         aria-label={`Time remaining: ${formatCountdown(timeLeft)}`}
       >
+        {timeLeft.total < 60_000 && (
+          <span className="text-sm font-black">Closing soon</span>
+        )}
         {timeLeft.days > 0 && (
           <TimeUnit value={timeLeft.days} label="d" />
         )}
