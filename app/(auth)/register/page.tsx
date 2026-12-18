@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { dictionaries, type Language } from "@/lib/i18n/dictionaries";
 import { createClient } from "@/lib/supabase/server";
 import { LoginButton } from "@/components/auth/LoginButton";
 import { EmailAuthForm } from "@/components/auth/EmailAuthForm";
@@ -25,6 +27,8 @@ function safeNext(p?: string): string {
 export default async function RegisterPage({ searchParams }: RegisterPageProps) {
   const supabase = await createClient();
   const params = await searchParams;
+  const lang: Language = (await cookies()).get("NEXT_LOCALE")?.value === "id" ? "id" : "en";
+  const t = dictionaries[lang];
 
   const { data: { user } } = await supabase.auth.getUser();
   if (user) redirect(safeNext(params.redirectedFrom));
@@ -43,7 +47,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
           href="/"
           className="inline-flex min-h-[44px] items-center gap-1 font-display text-sm text-muted-foreground"
         >
-          <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> Home
+          <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> {t.home}
         </Link>
       </div>
 
@@ -57,9 +61,9 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
             <Gift className="h-8 w-8" strokeWidth={2.5} aria-hidden="true" />
           </span>
           <div className="text-center">
-            <h1 className="font-display text-2xl tracking-tight">Create account</h1>
+            <h1 className="font-display text-2xl tracking-tight">{t.createAccount}</h1>
             <p className="mt-1 text-sm font-medium text-muted-foreground">
-              Join and host giveaway rooms.
+              {t.registerTagline}
             </p>
           </div>
         </div>
@@ -67,7 +71,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
         {/* Auth card */}
         <div className="brutal flex flex-col gap-4 rounded-2xl bg-card p-6 text-card-foreground">
           <p className="text-center font-display text-xs uppercase tracking-widest text-muted-foreground">
-            Create account
+            {t.createAccount}
           </p>
 
           {oauthError && (
@@ -86,7 +90,7 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
           {/* Divider */}
           <div className="flex items-center gap-3" aria-hidden="true">
             <div className="h-[3px] flex-1 bg-border" />
-            <span className="font-display text-xs uppercase tracking-widest text-muted-foreground">or</span>
+            <span className="font-display text-xs uppercase tracking-widest text-muted-foreground">{t.or}</span>
             <div className="h-[3px] flex-1 bg-border" />
           </div>
 
@@ -94,17 +98,17 @@ export default async function RegisterPage({ searchParams }: RegisterPageProps) 
           <EmailAuthForm redirectTo={safeNext(params.redirectedFrom)} mode="signup" />
 
           <p className="text-center text-sm font-bold">
-            Already have an account?{" "}
+            {t.haveAccount}{" "}
             <Link href="/login" className="underline underline-offset-4">
-              Sign in
+              {t.signIn}
             </Link>
           </p>
         </div>
 
         <p className="text-xs text-center leading-relaxed px-2 text-muted-foreground">
-          By creating an account, you agree to our{" "}
-          <Link href="/terms" className="underline underline-offset-4">Terms of Service</Link>{" "}
-          and <Link href="/privacy" className="underline underline-offset-4">Privacy Policy</Link>.
+          {t.agreeTerms}{" "}
+          <Link href="/terms" className="underline underline-offset-4">{t.termsOfService}</Link>{" "}
+          {t.and} <Link href="/privacy" className="underline underline-offset-4">{t.privacyPolicy}</Link>.
         </p>
       </main>
     </div>

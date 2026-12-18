@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { claimUsername } from "@/app/(dashboard)/profile/actions";
 import { useTranslation } from "@/components/i18n/LanguageContext";
+import { deviceFingerprint } from "@/lib/device-fingerprint";
 
 export function GuestOnboardingModal({
   needsUsername,
@@ -36,7 +37,7 @@ export function GuestOnboardingModal({
     setIsLoading(true);
     setError("");
     
-    const result = await claimUsername(candidate);
+    const result = await claimUsername(candidate, await deviceFingerprint().catch(() => undefined));
     if (result.error) {
       setError(result.error);
       setIsLoading(false);

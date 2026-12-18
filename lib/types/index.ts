@@ -94,7 +94,11 @@ export interface RoomDetail extends RoomWithHost {
 /** Room list item (lightweight, no full participant list) */
 export interface RoomListItem {
   id: string;
-  host_id: string;
+  /** True when the caller hosts this room. host_id itself is not exposed
+   *  to clients (public_rooms view, migration 020). */
+  is_host: boolean;
+  /** Only present for the host themself; null for everyone else. */
+  share_code?: string | null;
   host: PublicUser;
   title: string;
   description: string;

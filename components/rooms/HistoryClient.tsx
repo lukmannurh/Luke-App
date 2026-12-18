@@ -20,7 +20,7 @@ interface HistoryRoom {
   deadline: string;
   drawing_completed_at: string | null;
   drawing_participant_count: number | null;
-  host_id: string;
+  is_host: boolean;
   hostName: string;
   winners: { sequence: number; selected_number: number; username: string }[];
 }
@@ -38,10 +38,11 @@ export function HistoryClient() {
     `history-${page}`,
     async () => {
       const offset = (page - 1) * PAGE_SIZE;
+      // Column-limited view: no host_id; is_host marks the caller's rooms.
       const { data: rows, count, error } = await supabase
-        .from("rooms")
+        .from("public_rooms")
         .select(
-          "id, title, deadline, drawing_completed_at, drawing_participant_count, host_id, winners(sequence, selected_number, user_id)",
+          "id, title, deadline, drawing_completed_at, drawing_participant_count, is_host, host_username",
           { count: "exact" }
         )
         .eq("state", "finished")
@@ -49,8 +50,14 @@ export function HistoryClient() {
         .range(offset, offset + PAGE_SIZE - 1);
       if (error) throw error;
       const list = rows ?? [];
-      const ids = list.flatMap((r) => [r.host_id, ...(r.winners ?? []).map((w) => w.user_id)]);
-      const profiles = await fetchPublicProfiles(supabase, ids);
+      const { data: winnerRows } = list.length
+        ? await supabase
+            .from("winners")
+            .select("room_id, sequence, selected_number, user_id")
+            .in("room_id", list.map((r) => r.id))
+        : { data: [] };
+      const winners = winnerRows ?? [];
+      const profiles = await fetchPublicProfiles(supabase, winners.map((w) => w.user_id));
       return {
         count: count ?? 0,
         rooms: list.map((r) => ({
@@ -59,9 +66,10 @@ export function HistoryClient() {
           deadline: r.deadline,
           drawing_completed_at: r.drawing_completed_at,
           drawing_participant_count: r.drawing_participant_count,
-          host_id: r.host_id,
-          hostName: profileOrUnknown(profiles, r.host_id).username,
-          winners: [...(r.winners ?? [])]
+          is_host: r.is_host,
+          hostName: r.host_username ?? "Unknown",
+          winners: winners
+            .filter((w) => w.room_id === r.id)
             .sort((a, b) => a.sequence - b.sequence)
             .map((w) => ({
               sequence: w.sequence,
@@ -84,7 +92,7 @@ export function HistoryClient() {
         {t("drawingHistory")}
       </h1>
       <p className="mt-1 text-sm font-medium text-muted-foreground">
-        {loading ? "Loading…" : `${count} completed draw${count !== 1 ? "s" : ""}`}
+        {loading ? t("loading") : `${count} ${count !== 1 ? t("completedDraws") : t("completedDraw")}`}
       </p>
       <p className="mt-1 text-xs font-medium text-muted-foreground">{t("historyAllNote")}</p>
 
@@ -99,10 +107,10 @@ export function HistoryClient() {
           <span className="brutal mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-sky text-sky-foreground">
             <History className="h-7 w-7" strokeWidth={2.5} aria-hidden="true" />
           </span>
-          <p className="mt-3 font-display text-lg">No finished draws yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">Check back after the first deadline passes.</p>
+          <p className="mt-3 font-display text-lg">{t("noFinishedDraws")}</p>
+          <p className="mt-1 text-sm text-muted-foreground">{t("checkBack")}</p>
           <Link href="/rooms" className="brutal-press mt-4 inline-flex h-11 items-center rounded-xl bg-primary px-4 font-display text-primary-foreground">
-            Browse rooms
+            {t("browseRooms")}
           </Link>
         </div>
       ) : (
@@ -124,23 +132,23 @@ export function HistoryClient() {
                     <div className="flex items-start justify-between gap-2">
                       <h2 className="truncate font-display text-lg leading-tight">{room.title}</h2>
                       <span className="brutal-press-sm flex flex-shrink-0 items-center gap-1 rounded-full bg-lime px-2.5 py-0.5 text-xs font-bold text-lime-foreground">
-                        <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" /> Finished
+                        <Check className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" /> {t("finished")}
                       </span>
                     </div>
                     {top ? (
                       <p className="mt-1 flex items-center gap-1.5 text-sm font-medium">
                         <Medal className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
                         {top.username} <span className="text-muted-foreground">(#{top.selected_number})</span>
-                        {room.winners.length > 1 && <span className="text-muted-foreground"> + {room.winners.length - 1} more</span>}
+                        {room.winners.length > 1 && <span className="text-muted-foreground"> + {room.winners.length - 1} {t("more")}</span>}
                       </p>
                     ) : (
-                      <p className="mt-1 text-sm text-muted-foreground">No participants</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{t("noParticipants")}</p>
                     )}
                     <div className="mt-2 flex flex-wrap gap-x-3 text-xs font-bold text-muted-foreground">
-                      <span>by {room.hostName}</span>
+                      <span>{t("by")} {room.hostName}</span>
                       <span className="inline-flex items-center gap-1">
                         <Users className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
-                        {room.drawing_participant_count ?? 0} participant{(room.drawing_participant_count ?? 0) !== 1 ? "s" : ""}
+                        {room.drawing_participant_count ?? 0} {t("participants").toLowerCase()}
                       </span>
                       <span>
                         {room.drawing_completed_at ? (
@@ -152,9 +160,9 @@ export function HistoryClient() {
                     </div>
                   </div>
                 </Link>
-                {currentUserId && currentUserId === room.host_id && (
+                {currentUserId && room.is_host && (
                   <div className="absolute right-3 top-3">
-                    <DeleteRoomButton roomId={room.id} roomTitle={room.title} isFinished hostId={room.host_id} currentUserId={currentUserId} />
+                    <DeleteRoomButton roomId={room.id} roomTitle={room.title} isFinished hostId={currentUserId} currentUserId={currentUserId} />
                   </div>
                 )}
               </div>
@@ -167,13 +175,13 @@ export function HistoryClient() {
         <nav className="mt-8 flex items-center justify-center gap-3" aria-label="History pagination">
           {page > 1 && (
             <Link href={`/rooms/history?page=${page - 1}`} id="history-prev" className="brutal-press-sm inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-card px-4 py-2 font-display text-card-foreground" aria-label="Previous page">
-              <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> Prev
+              <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> {t("prev")}
             </Link>
           )}
           <span className="brutal-press-sm rounded-full bg-card px-3 py-0.5 font-display text-xs text-card-foreground">{page} / {totalPages}</span>
           {page < totalPages && (
             <Link href={`/rooms/history?page=${page + 1}`} id="history-next" className="brutal-press-sm inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-card px-4 py-2 font-display text-card-foreground" aria-label="Next page">
-              Next <ArrowRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+              {t("next")} <ArrowRight className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
             </Link>
           )}
         </nav>

@@ -1,12 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { loginAsGuest } from "@/app/(auth)/login/actions";
+import { deviceFingerprint } from "@/lib/device-fingerprint";
 export function AutoGuest({ roomId, title }: { roomId: string; title: string }) {
   const [error, setError] = useState("");
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return; started.current = true;
-    loginAsGuest(`/rooms/${roomId}`)
+    deviceFingerprint().then((fp) => loginAsGuest(`/rooms/${roomId}`, fp))
       .then((r) => { if (r?.error) setError(r.error); })
       .catch((e: unknown) => {
         // Server-action redirect throws internally; anything else is a

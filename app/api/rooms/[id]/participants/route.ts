@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createAdminClient } from "@/lib/supabase/server";
 import {
   getParticipants,
   getAvailableNumbers,
@@ -25,7 +25,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
 
     // Fetch room (for min/max range) and participants in parallel
     const [room, participants] = await Promise.all([
-      getRoomById(supabase, roomId),
+      getRoomById(createAdminClient(), roomId),
       getParticipants(supabase, roomId),
     ]);
 

@@ -3,7 +3,6 @@
 import { useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useCachedQuery } from "@/lib/client-cache";
-import { fetchPublicProfiles, profileOrUnknown } from "@/lib/public-profiles";
 import { RoomList } from "@/components/rooms/RoomList";
 import type { RoomListItem, RoomState } from "@/lib/types";
 
@@ -13,21 +12,20 @@ export function RoomsClient() {
   const { data: rooms, loading, error } = useCachedQuery<RoomListItem[]>(
     "rooms-list",
     async () => {
+      // Column-limited view: no host_id, share_code only for the host.
       const { data, error } = await supabase
-        .from("rooms")
+        .from("public_rooms")
         .select(
-          "id, host_id, title, description, min_number, max_number, deadline, total_winners, prize_pool, state, created_at, share_code, participants(count)"
+          "id, title, description, min_number, max_number, deadline, total_winners, prize_pool, state, created_at, share_code, is_host, host_username, host_avatar_url, participant_count"
         )
         .order("created_at", { ascending: false })
         .range(0, 19);
       if (error) throw error;
-      const rows = data ?? [];
-      const hosts = await fetchPublicProfiles(supabase, rows.map((r) => r.host_id));
       // Expired rooms are resolved by the per-minute database cron.
-      return rows.map((row) => ({
+      return (data ?? []).map((row) => ({
         id: row.id,
-        host_id: row.host_id,
-        host: profileOrUnknown(hosts, row.host_id),
+        is_host: row.is_host,
+        host: { id: "", username: row.host_username ?? "Unknown", avatar_url: row.host_avatar_url },
         title: row.title,
         description: row.description,
         min_number: row.min_number,
@@ -37,8 +35,8 @@ export function RoomsClient() {
         state: row.state as RoomState,
         created_at: row.created_at,
         prize_pool: row.prize_pool ?? 0,
-        share_code: (row as { share_code?: string }).share_code,
-        participant_count: row.participants?.[0]?.count ?? 0,
+        share_code: row.share_code,
+        participant_count: row.participant_count ?? 0,
       })) as RoomListItem[];
     }
   );

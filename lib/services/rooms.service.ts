@@ -136,14 +136,11 @@ export async function getRooms(
   const from = (page - 1) * limit;
   const to = from + limit - 1;
 
+  // Column-limited view: no host_id, share_code only for the host.
   let query = supabase
-    .from("rooms")
+    .from("public_rooms")
     .select(
-      `
-      id, host_id, title, description, min_number, max_number,
-      deadline, total_winners, prize_pool, state, created_at, share_code,
-      participants(count)
-    `,
+      "id, title, description, min_number, max_number, deadline, total_winners, prize_pool, state, created_at, share_code, is_host, host_username, host_avatar_url, participant_count",
       { count: "exact" }
     )
     .order("created_at", { ascending: false })
@@ -160,11 +157,10 @@ export async function getRooms(
     throw internalError("Failed to load rooms.");
   }
 
-  const hosts = await fetchPublicProfiles(supabase, (data ?? []).map((r) => r.host_id));
   const rooms: RoomListItem[] = (data ?? []).map((row) => ({
     id: row.id,
-    host_id: row.host_id,
-    host: profileOrUnknown(hosts, row.host_id),
+    is_host: row.is_host,
+    host: { id: "", username: row.host_username ?? "Unknown", avatar_url: row.host_avatar_url },
     title: row.title,
     description: row.description,
     min_number: row.min_number,
@@ -174,8 +170,8 @@ export async function getRooms(
     state: row.state as RoomState,
     created_at: row.created_at,
     prize_pool: row.prize_pool ?? 0,
-    share_code: (row as {share_code?: string}).share_code,
-    participant_count: row.participants?.[0]?.count ?? 0,
+    share_code: row.share_code,
+    participant_count: row.participant_count ?? 0,
   }));
 
   const total = count ?? 0;
@@ -200,6 +196,9 @@ export async function getRooms(
 
 /**
  * Fetches a single room with its host, participants, and winners.
+ * Server-only: callers pass the admin client because host_id/share_code
+ * are revoked from the user API (migration 020/021), then strip those
+ * fields for non-hosts with sanitizeRoomForViewer before responding.
  *
  * @throws notFoundError if room doesn't exist
  */
@@ -269,6 +268,14 @@ export async function getRoomById(
     })),
     participant_count: (row.participants ?? []).length,
   };
+}
+
+/** host_id and share_code are host-only signals. Everyone else gets the
+ *  public room content without them, so an unshared link cannot be
+ *  reconstructed from API responses or page payloads. */
+export function sanitizeRoomForViewer(room: RoomDetail, viewerId: string): RoomDetail {
+  if (viewerId === room.host_id) return room;
+  return { ...room, host_id: "", share_code: undefined };
 }
 
 // ──────────────────────────────────────────────

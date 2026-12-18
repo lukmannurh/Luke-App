@@ -3,6 +3,7 @@
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { usernameLimiter } from "@/lib/utils/rate-limit";
+import { claimWelcomeCredits } from "@/lib/services/profile.service";
 
 export type ProfileActionState = { error?: string; success?: string };
 
@@ -12,9 +13,10 @@ const USERNAME_RE = /^[a-zA-Z0-9_]{3,20}$/;
  * Set the caller's username, creating the profile row if it is missing.
  * A missing row used to make the client update match 0 rows with no error,
  * so the UI reported success while nothing was saved. Self-heal here:
- * a brand-new profile starts with 500 credits + one Welcome Bonus entry.
+ * a brand-new profile gets the welcome bonus only if this device has
+ * not claimed it before (500 credits once per device, else 0).
  */
-async function setUsername(username: string): Promise<ProfileActionState> {
+async function setUsername(username: string, deviceFingerprint?: string): Promise<ProfileActionState> {
   const supabase = await createClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) {
@@ -68,19 +70,22 @@ async function setUsername(username: string): Promise<ProfileActionState> {
       return { error: "Failed to update username." };
     }
   } else {
+    const credits = await claimWelcomeCredits(admin, user.id, deviceFingerprint);
     const { error } = await admin.from("users").insert({
       id: user.id,
       email: user.email ?? `guest-${user.id}@guest.giveawayapp.com`,
       username,
       avatar_url: null,
-      credits: 500,
+      credits,
     });
     if (error) {
       return { error: error.code === "23505" ? "Username already taken. Please choose another." : "Failed to save username." };
     }
-    await admin
-      .from("transactions")
-      .insert({ user_id: user.id, amount: 500, description: "Welcome Bonus" });
+    if (credits > 0) {
+      await admin
+        .from("transactions")
+        .insert({ user_id: user.id, amount: credits, description: "Welcome Bonus" });
+    }
   }
 
   revalidatePath("/", "layout");
@@ -88,8 +93,8 @@ async function setUsername(username: string): Promise<ProfileActionState> {
   return { success: "Username updated successfully!" };
 }
 
-export async function claimUsername(username: string): Promise<ProfileActionState> {
-  return setUsername(username.trim());
+export async function claimUsername(username: string, deviceFingerprint?: string): Promise<ProfileActionState> {
+  return setUsername(username.trim(), deviceFingerprint);
 }
 
 export async function updateUsername(_prevState: ProfileActionState, formData: FormData): Promise<ProfileActionState> {

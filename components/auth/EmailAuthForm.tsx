@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition, useActionState } from "react";
+import { useEffect, useState, useTransition, useActionState } from "react";
+import { deviceFingerprint } from "@/lib/device-fingerprint";
 import { signUp, signInWithPassword, loginAsGuest } from "@/app/(auth)/login/actions";
 import { Eye, EyeOff, TriangleAlert, VenetianMask } from "lucide-react";
 import { useTranslation } from "@/components/i18n/LanguageContext";
@@ -22,6 +23,9 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
   const { t } = useTranslation();
   const [isGuestPending, startGuestTransition] = useTransition();
   const [showPassword, setShowPassword] = useState(false);
+  // Sent with signup/signin so the welcome bonus is claimed once per device.
+  const [fingerprint, setFingerprint] = useState("");
+  useEffect(() => { deviceFingerprint().then(setFingerprint).catch(() => {}); }, []);
 
   const [signInState, signInAction, isSignInPending] = useActionState(
     signInWithPassword,
@@ -38,7 +42,7 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
 
   function handleGuestLogin() {
     startGuestTransition(async () => {
-      await loginAsGuest();
+      await loginAsGuest(undefined, await deviceFingerprint());
     });
   }
 
@@ -47,6 +51,7 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
       {/* ----- Email/Password Form ----- */}
       <form action={currentAction} className="flex flex-col gap-3">
         <input type="hidden" name="redirectTo" value={redirectTo} />
+        <input type="hidden" name="deviceFingerprint" value={fingerprint} />
 
         {/* Email Field */}
         <div className="flex flex-col gap-1">

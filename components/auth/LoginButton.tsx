@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { deviceFingerprint } from "@/lib/device-fingerprint";
 
 interface LoginButtonProps {
   /** Optional URL to redirect to after successful login. Defaults to "/". */
@@ -21,6 +22,10 @@ export function LoginButton({ redirectTo = "/" }: LoginButtonProps) {
     setError(null);
 
     try {
+      // Carry the device fingerprint through the OAuth redirect so the
+      // welcome bonus is claimed once per device in the callback.
+      const fp = await deviceFingerprint().catch(() => "");
+      if (fp) document.cookie = `luke_fp=${fp}; path=/; max-age=600; SameSite=Lax`;
       const supabase = createClient();
 
       const { error } = await supabase.auth.signInWithOAuth({

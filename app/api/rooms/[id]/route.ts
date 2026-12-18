@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
-import { getRoomById, deleteRoom } from "@/lib/services/rooms.service";
+import { getRoomById, deleteRoom, sanitizeRoomForViewer } from "@/lib/services/rooms.service";
 import { formatErrorResponse, unauthorizedError } from "@/lib/utils/errors";
 import { logger } from "@/lib/utils/logger";
 
@@ -20,7 +20,7 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) throw unauthorizedError();
 
-    const room = await getRoomById(supabase, id);
+    const room = sanitizeRoomForViewer(await getRoomById(createAdminClient(), id), user.id);
     return NextResponse.json(room, { status: 200 });
   } catch (err) {
     const { body, status } = formatErrorResponse(err);

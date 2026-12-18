@@ -85,7 +85,7 @@ export async function signUp(
       user.user_metadata?.name ??
       email.split("@")[0] ??
       "User";
-    await ensureProfile(user.id, user.email!, username, null);
+    await ensureProfile(user.id, user.email!, username, null, formData.get("deviceFingerprint") as string | null);
   }
 
   revalidatePath("/", "layout");
@@ -137,7 +137,8 @@ export async function signInWithPassword(
       user.id,
       user.email!,
       username,
-      user.user_metadata?.avatar_url ?? null
+      user.user_metadata?.avatar_url ?? null,
+      formData.get("deviceFingerprint") as string | null
     );
   }
 
@@ -148,7 +149,7 @@ export async function signInWithPassword(
 // ---------------------------------------------------------------------------
 // Method C: Guest Login — auto-generated credentials, instant access
 // ---------------------------------------------------------------------------
-export async function loginAsGuest(redirectTo?: string): Promise<{ error: string | null }> {
+export async function loginAsGuest(redirectTo?: string, deviceFingerprint?: string): Promise<{ error: string | null }> {
   // True anonymous sign-in: no fake email address, so Supabase never sends
   // a confirmation email that bounces (guest.giveawayapp.com is not a real
   // mailbox and bounced mail risks the project's email sending).
@@ -174,7 +175,7 @@ export async function loginAsGuest(redirectTo?: string): Promise<{ error: string
   const user = data.user;
   if (user) {
     // Internal placeholder only in the profile table; never an auth email.
-    await ensureProfile(user.id, `guest-${user.id}@guest.giveawayapp.com`, "Guest", null);
+    await ensureProfile(user.id, `guest-${user.id}@guest.giveawayapp.com`, "Guest", null, deviceFingerprint);
   }
 
   revalidatePath("/", "layout");

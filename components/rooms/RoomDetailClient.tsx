@@ -24,6 +24,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { RoomDetail, RoomState } from "@/lib/types";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 
 // Lazy-load the heavy DrawingAnimation component (SSR disabled)
 const DrawingAnimation = dynamic(
@@ -69,6 +70,7 @@ export function RoomDetailClient({
   flags,
 }: RoomDetailClientProps) {
   const router = useRouter();
+  const { t } = useTranslation();
 
   // Strict local view state
   const [currentView, setCurrentView] = useState<RoomState>(room.state);
@@ -233,10 +235,10 @@ export function RoomDetailClient({
       <div className="space-y-4">
         <div className="neo-badge neo-badge-finished inline-flex items-center gap-1.5">
           <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-          Draw complete
+          {t("drawComplete")}
         </div>
         <p className="text-sm" style={{ color: "var(--color-muted-foreground)" }}>
-          Refreshing results…
+          {t("refreshingResults")}
         </p>
       </div>
     );
@@ -248,7 +250,7 @@ export function RoomDetailClient({
         <div className="flex items-center justify-between flex-wrap gap-2">
           <span className="neo-badge neo-badge-drawing inline-flex items-center gap-1.5">
             <span className="h-2 w-2 shrink-0 animate-pulse rounded-full border border-current bg-rose-500" aria-hidden="true" />
-            Draw in progress
+            {t("drawInProgress")}
           </span>
           <ConnectionStatus roomId={room.id} />
         </div>
@@ -276,7 +278,7 @@ export function RoomDetailClient({
           aria-live="polite"
         >
           <Users className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-          {participantCount} participant{participantCount !== 1 ? "s" : ""} joined
+          {participantCount} {participantCount !== 1 ? t("participantsJoined") : t("participantJoined")}
         </span>
         <ConnectionStatus roomId={room.id} />
       </div>
@@ -288,7 +290,7 @@ export function RoomDetailClient({
       >
         <span className="flex items-center gap-1.5 text-sm font-bold">
           <Clock className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-          Closes in
+          {t("closesIn")}
         </span>
         <CountdownTimer
           deadline={room.deadline}
@@ -304,11 +306,10 @@ export function RoomDetailClient({
       {isHost ? (
         <div className="neo-card p-5 text-center">
           <h2 className="font-black text-lg mb-2" style={{ fontFamily: "var(--font-display)" }}>
-            You are the host
+            {t("youAreHost")}
           </h2>
           <p className="text-sm font-medium" style={{ color: "var(--color-muted-foreground)" }}>
-            The host cannot join their own giveaway, so number picking is off for you.
-            Share the room link and watch participants join below.
+            {t("hostCannotJoin")}
           </p>
         </div>
       ) : myNumber !== null ? (
@@ -322,10 +323,10 @@ export function RoomDetailClient({
           </div>
           <p className="flex items-center justify-center gap-1.5 font-bold text-sm" style={{ color: "var(--color-primary)" }}>
             <Check className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-            Your number is locked in.
+            {t("yourNumberLocked")}
           </p>
           <p className="text-xs mt-1" style={{ color: "var(--color-muted-foreground)" }}>
-            The draw runs after the deadline, or sooner if the host starts it.
+            {t("drawAfterDeadline")}
           </p>
         </div>
       ) : (
@@ -335,7 +336,7 @@ export function RoomDetailClient({
             className="font-black text-lg mb-4"
             style={{ fontFamily: "var(--font-display)" }}
           >
-            Pick your number
+            {t("pickYourNumber")}
           </h2>
           <div className={isJoining ? "opacity-50 pointer-events-none" : ""}>
             <NumberSelector
@@ -353,7 +354,7 @@ export function RoomDetailClient({
                 className="inline-block w-4 h-4 border-2 border-[var(--color-primary)] border-t-transparent rounded-full animate-spin"
                 aria-hidden="true"
               />
-              <span className="text-sm font-medium">Locking in your number…</span>
+              <span className="text-sm font-medium">{t("lockingNumber")}</span>
             </div>
           )}
 
@@ -362,7 +363,7 @@ export function RoomDetailClient({
             <AlertDialogContent className="neo-card p-6 rounded-none">
               <AlertDialogHeader>
                 <AlertDialogTitle className="font-display font-black text-xl">
-                  Confirm your number
+                  {t("confirmNumber")}
                 </AlertDialogTitle>
                 <AlertDialogDescription className="text-sm font-medium" style={{ color: "var(--color-muted-foreground)" }}>
                   Lock in number {pendingNumber}? This choice cannot be changed.
@@ -370,7 +371,7 @@ export function RoomDetailClient({
               </AlertDialogHeader>
               <AlertDialogFooter className="mt-6 gap-3">
                 <AlertDialogCancel className="neo-btn neo-btn-outline w-full sm:w-auto m-0">
-                  Batal
+                  {t("cancel")}
                 </AlertDialogCancel>
                 <AlertDialogAction
                   onClick={(e) => {
@@ -382,7 +383,7 @@ export function RoomDetailClient({
                   }}
                   className="neo-btn neo-btn-primary w-full sm:w-auto m-0"
                 >
-                  Lock number
+                  {t("lockNumber")}
                 </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
@@ -391,7 +392,7 @@ export function RoomDetailClient({
       )}
 
       {/* Participant list */}
-      <section aria-label="Participants">
+      <section aria-label={t("participants")}>
         <h2
           className="font-black text-base mb-3"
           style={{ fontFamily: "var(--font-display)" }}

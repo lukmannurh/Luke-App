@@ -5,7 +5,7 @@ import { ArrowLeft, Coins, Crown, Gift, Trophy, Clock } from "lucide-react";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { ShareRoomButton } from "@/components/rooms/ShareRoomButton";
 import { PrizeClaim } from "@/components/rooms/PrizeClaim";
-import { getRoomById } from "@/lib/services/rooms.service";
+import { getRoomById, sanitizeRoomForViewer } from "@/lib/services/rooms.service";
 import { WinnerDisplay } from "@/components/drawing/WinnerDisplay";
 import { ParticipantList } from "@/components/participants/ParticipantList";
 import { DeleteRoomButton } from "@/components/rooms/DeleteRoomButton";
@@ -21,8 +21,7 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { id } = await params;
-  const supabase = await createClient();
-  const room = await getRoomById(supabase, id).catch(() => null);
+  const room = await getRoomById(createAdminClient(), id).catch(() => null);
   if (!room) return { title: "Room not found: Luke App" };
   return {
     title: `${room.title}: Luke App`,
@@ -39,15 +38,16 @@ export default async function RoomDetailPage({ params }: PageProps) {
   const { id } = await params;
   const supabase = await createClient();
 
-  const [room, authResult] = await Promise.all([
-    getRoomById(supabase, id).catch(() => null),
+  const [fullRoom, authResult] = await Promise.all([
+    getRoomById(createAdminClient(), id).catch(() => null),
     supabase.auth.getUser(),
   ]);
 
-  if (!room) notFound();
+  if (!fullRoom) notFound();
 
   const currentUserId = authResult.data.user?.id ?? "";
-  const isHost = currentUserId === room.host_id;
+  const isHost = currentUserId === fullRoom.host_id;
+  const room = sanitizeRoomForViewer(fullRoom, currentUserId);
   // Host-only dupe signals from device/IP hashes.
   let flags: Record<string, string[]> | undefined;
   if (isHost) {

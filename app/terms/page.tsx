@@ -27,7 +27,7 @@ export default function TermsPage() {
         <section>
           <h2 className="font-display text-lg">Credits</h2>
           <p className="mt-1">
-            New accounts receive 500 welcome credits once. Credits have no cash value,
+            New accounts receive 500 welcome credits once per device. A later account on the same device starts at 0 welcome credits. Credits have no cash value,
             cannot be bought, sold, withdrawn, or transferred between accounts. A host may
             put credits into a room prize pool; the pool is split between winners, and it
             is refunded if nobody joins or the host deletes the active room.

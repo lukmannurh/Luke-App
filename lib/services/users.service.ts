@@ -123,9 +123,9 @@ export async function getUserProfile(
         .eq("user_id", userId),
 
       supabase
-        .from("rooms")
+        .from("public_rooms")
         .select("id", { count: "exact", head: true })
-        .eq("host_id", userId),
+        .eq("is_host", true),
     ]);
 
   if (userResult.error || !userResult.data) {

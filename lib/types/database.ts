@@ -237,8 +237,41 @@ export type Database = {
         Update: { user_id?: string | null; claim_id?: string | null; last_win_at?: string | null };
         Relationships: [];
       };
+      welcome_device_claims: {
+        Row: { device_hash: string; user_id: string; claimed_at: string };
+        Insert: { device_hash: string; user_id: string; claimed_at?: string };
+        Update: { user_id?: string; claimed_at?: string };
+        Relationships: [];
+      };
     };
-    Views: Record<string, never>;
+    Views: {
+      public_rooms: {
+        Row: {
+          id: string;
+          title: string;
+          description: string;
+          min_number: number;
+          max_number: number;
+          deadline: string;
+          total_winners: number;
+          prize_pool: number;
+          state: "active" | "drawing" | "finished";
+          created_at: string;
+          drawing_completed_at: string | null;
+          drawing_participant_count: number | null;
+          host_username: string | null;
+          host_avatar_url: string | null;
+          is_host: boolean;
+          share_code: string | null;
+          participant_count: number;
+        };
+        Relationships: [];
+      };
+      public_profiles: {
+        Row: { id: string; username: string; avatar_url: string | null };
+        Relationships: [];
+      };
+    };
     Functions: {
       adjust_credits: {
         Args: { p_user_id: string; p_amount: number; p_description: string };

@@ -25,7 +25,7 @@ export function LocalTime({ iso, format = "timestamp", className }: LocalTimePro
   let text = "";
   if (format === "timestamp") text = formatTimestamp(iso, locale);
   else if (format === "deadline") text = formatDeadline(iso, locale);
-  else if (format === "relative") text = relativeTime(iso);
+  else if (format === "relative") text = relativeTime(iso, locale);
 
   return <span className={className}>{text}</span>;
 }

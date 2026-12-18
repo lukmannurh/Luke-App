@@ -20,6 +20,7 @@ import { StateBadge } from "@/components/rooms/RoomCard";
 import { formatDistanceToNow } from "date-fns";
 
 import { LanguageSelector } from "@/components/profile/LanguageSelector";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 import { Coins, UserRound } from "lucide-react";
 
 interface ProfileData {
@@ -33,6 +34,7 @@ interface ProfileData {
 export function ProfileClient() {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
+  const { t, language } = useTranslation();
   const { data: session } = useMySession();
   const userId = session?.userId ?? null;
 
@@ -47,7 +49,7 @@ export function ProfileClient() {
       const [{ data: participations }, { count: hostedCount }, { count: winCount }, { data: transactions }] =
         await Promise.all([
           supabase.from("participants").select("room_id, selected_number, rooms(id, title, state, deadline)").eq("user_id", userId).order("joined_at", { ascending: false }).limit(10),
-          supabase.from("rooms").select("id", { count: "exact", head: true }).eq("host_id", userId),
+          supabase.from("public_rooms").select("id", { count: "exact", head: true }).eq("is_host", true),
           supabase.from("winners").select("id", { count: "exact", head: true }).eq("user_id", userId),
           supabase.from("transactions").select("*").eq("user_id", userId).order("created_at", { ascending: false }).limit(20),
         ]);
@@ -72,7 +74,7 @@ export function ProfileClient() {
   if (!session || (loading && !p)) {
     return (
       <div aria-busy="true">
-        <h1 className="font-display text-3xl leading-tight tracking-tight">Profile</h1>
+        <h1 className="font-display text-3xl leading-tight tracking-tight">{t("profile")}</h1>
         <div className="brutal mt-5 h-28 animate-pulse rounded-2xl bg-card" />
         <div className="mt-4 grid grid-cols-3 gap-3">
           {[0, 1, 2].map((i) => <div key={i} className="brutal h-20 animate-pulse rounded-2xl bg-card" />)}
@@ -83,9 +85,9 @@ export function ProfileClient() {
 
   return (
     <>
-      <h1 className="font-display text-3xl leading-tight tracking-tight">Profile</h1>
+      <h1 className="font-display text-3xl leading-tight tracking-tight">{t("profile")}</h1>
       <p className="mt-1 text-sm font-medium text-muted-foreground">
-        Credits and room history.
+        {t("profileSubtitle")}
       </p>
 
       {/* Avatar + identity card */}
@@ -100,19 +102,19 @@ export function ProfileClient() {
         </div>
         <div>
           <p className="font-display text-xl leading-none">{p?.username ?? "Anonymous"}</p>
-          <p className="mt-1 text-sm font-medium">{isGuest ? "Guest account" : user.email}</p>
+          <p className="mt-1 text-sm font-medium">{isGuest ? t("guestAccount") : user.email}</p>
           <span className="brutal-press-sm mt-2 inline-flex items-center gap-1.5 rounded-lg bg-coin px-2.5 py-0.5 font-display text-sm text-coin-foreground">
             <Coins className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-            {(p?.credits ?? 0).toLocaleString()} credits
+            {(p?.credits ?? 0).toLocaleString(language === "id" ? "id-ID" : "en-US")} {t("credits").toLowerCase()}
           </span>
         </div>
       </div>
 
       {/* Stats */}
       <div className="mt-4 grid grid-cols-3 gap-3">
-        <Stat label="Joined" value={participations?.length ?? 0} accent="bg-sky text-sky-foreground" />
-        <Stat label="Wins" value={winCount ?? 0} accent="bg-lime text-lime-foreground" />
-        <Stat label="Hosted" value={hostedCount ?? 0} accent="bg-pink text-pink-foreground" />
+        <Stat label={t("joined")} value={participations?.length ?? 0} accent="bg-sky text-sky-foreground" />
+        <Stat label={t("wins")} value={winCount ?? 0} accent="bg-lime text-lime-foreground" />
+        <Stat label={t("hosted")} value={hostedCount ?? 0} accent="bg-pink text-pink-foreground" />
       </div>
 
       {/* Transactions */}
@@ -121,7 +123,7 @@ export function ProfileClient() {
       {/* Recent activity */}
       {participations && participations.length > 0 && (
         <section className="mt-6">
-          <h2 className="font-display text-lg">Recent Activity</h2>
+          <h2 className="font-display text-lg">{t("recentActivity")}</h2>
           <div className="mt-3 flex flex-col gap-2">
             {participations.map((p) => {
               const room = Array.isArray(p.rooms) ? p.rooms[0] : p.rooms;
@@ -135,7 +137,7 @@ export function ProfileClient() {
                   <div className="min-w-0">
                     <p className="truncate font-bold">{room.title}</p>
                     <p className="text-xs font-medium text-muted-foreground">
-                      Number #{p.selected_number} · {formatDistanceToNow(new Date(room.deadline), { addSuffix: true })}
+                      {t("number")} #{p.selected_number} · {formatDistanceToNow(new Date(room.deadline), { addSuffix: true })}
                     </p>
                   </div>
                   <StateBadge state={room.state} />
@@ -148,7 +150,7 @@ export function ProfileClient() {
 
       {/* Account settings */}
       <section className="mt-6">
-        <h2 className="font-display text-lg">Account Settings</h2>
+        <h2 className="font-display text-lg">{t("accountSettings")}</h2>
         <div className="mt-3 flex flex-col gap-4">
 
 
@@ -159,27 +161,27 @@ export function ProfileClient() {
             </div>
           </div>
           <div className="brutal rounded-2xl bg-card p-5 text-card-foreground">
-            <h3 className="font-display text-base">Change Username</h3>
+            <h3 className="font-display text-base">{t("changeUsername")}</h3>
             <div className="mt-3">
               <UpdateUsernameForm currentUsername={p?.username ?? ""} />
             </div>
           </div>
           <div className="brutal rounded-2xl bg-card p-5 text-card-foreground">
-            <h3 className="font-display text-base">Change Password</h3>
+            <h3 className="font-display text-base">{t("changePassword")}</h3>
             <div className="mt-3">
               {hasPassword ? (
               <UpdatePasswordForm />
             ) : (
               <p className="text-sm font-medium text-muted-foreground">
                 {isGuest
-                  ? "Guest accounts have no password. Sign in with email or Google to keep this account."
-                  : "You sign in with Google, so there is no password to change."}
+                  ? t("guestNoPassword")
+                  : t("googleNoPassword")}
               </p>
             )}
             </div>
           </div>
           <div className="brutal rounded-2xl bg-card p-5 text-card-foreground">
-            <h3 className="font-display text-base">Profile Photo</h3>
+            <h3 className="font-display text-base">{t("profilePhoto")}</h3>
             <div className="mt-3">
               <AvatarUpload currentAvatar={p?.avatar_url ?? null} userId={user.id} />
             </div>

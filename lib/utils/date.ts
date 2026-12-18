@@ -65,7 +65,8 @@ export function formatTimestamp(iso: string, locale = "en-US"): string {
     day: "numeric",
     hour: "numeric",
     minute: "2-digit",
-    hour12: true,
+    // Indonesian uses 24-hour "12.15"; English keeps "12:15 PM".
+    hour12: !locale.startsWith("id"),
     timeZone: "Asia/Jakarta",
   }).format(new Date(iso));
 }
@@ -87,7 +88,7 @@ export function formatDeadline(iso: string, locale = "en-US"): string {
   const timeFormatter = new Intl.DateTimeFormat(locale, {
     hour: "numeric",
     minute: "2-digit",
-    hour12: true,
+    hour12: !locale.startsWith("id"),
     timeZone: "Asia/Jakarta",
   });
   return `${dateFormatter.format(date)} · ${timeFormatter.format(date)}`;
@@ -108,7 +109,7 @@ export function isDeadlinePassed(
  * Returns a relative time string ("2 hours ago", "in 3 days").
  * Falls back to a formatted date for anything > 7 days away.
  */
-export function relativeTime(iso: string): string {
+export function relativeTime(iso: string, locale = "en-US"): string {
   const diff = new Date(iso).getTime() - Date.now();
   const abs = Math.abs(diff);
   const past = diff < 0;
@@ -119,22 +120,24 @@ export function relativeTime(iso: string): string {
 
   let label: string;
 
+  const id = locale.startsWith("id");
   if (abs < minute) {
-    label = "just now";
-    return label;
+    return id ? "baru saja" : "just now";
   } else if (abs < hour) {
     const mins = Math.round(abs / minute);
-    label = `${mins} minute${mins !== 1 ? "s" : ""}`;
+    label = id ? `${mins} menit` : `${mins} minute${mins !== 1 ? "s" : ""}`;
   } else if (abs < day) {
     const hrs = Math.round(abs / hour);
-    label = `${hrs} hour${hrs !== 1 ? "s" : ""}`;
+    label = id ? `${hrs} jam` : `${hrs} hour${hrs !== 1 ? "s" : ""}`;
   } else if (abs < 7 * day) {
     const days = Math.round(abs / day);
-    label = `${days} day${days !== 1 ? "s" : ""}`;
+    label = id ? `${days} hari` : `${days} day${days !== 1 ? "s" : ""}`;
   } else {
-    return formatDeadline(iso);
+    return formatDeadline(iso, locale);
   }
 
-  return past ? `${label} ago` : `in ${label}`;
+  return id
+    ? past ? `${label} lalu` : `dalam ${label}`
+    : past ? `${label} ago` : `in ${label}`;
 }
 

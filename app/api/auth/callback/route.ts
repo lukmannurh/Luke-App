@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
     authUser.user_metadata?.picture ||
     null;
 
-  await ensureProfile(authUser.id, authUser.email!, username, avatarUrl);
+  await ensureProfile(authUser.id, authUser.email!, username, avatarUrl, cookieStore.get("luke_fp")?.value ?? null);
 
   // Redirect to the intended page or home
   const safe = next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : "/rooms";

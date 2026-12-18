@@ -61,7 +61,11 @@ name) and make the remaining path expensive and visible to the host.
 ## Credits economy
 
 - Creating a room is **free**. Each user can host at most one active room.
-- New users receive **500 credits once** (guest, email, and Google alike).
+- New users receive **500 welcome credits once per device** (guest, email,
+  and Google alike). A later account on the same device still works, it
+  just starts at 0 welcome credits, so alt accounts cannot fund prize
+  pools. The device fingerprint is client-supplied and can be spoofed;
+  this closes the cheap path, it is not identity proof.
 - Credits **cannot be transferred** between users.
 - A host may optionally fund a prize pool from their own credits. The pool is
   deducted at creation, refunded if the room is deleted or ends empty, and
@@ -82,7 +86,8 @@ name) and make the remaining path expensive and visible to the host.
 - Installable PWA (Serwist service worker, offline fallback, home-screen
   shortcuts to Rooms and Chat).
 - Admin dashboard with real aggregate statistics.
-- Rate limits on signup, sign-in, chat, room creation, and joining.
+- Rate limits in the app layer on signup, sign-in, chat, room creation,
+  and joining (see Accepted risks for what that does not cover).
 
 ## Tech stack
 
@@ -140,7 +145,7 @@ app/                  Next.js routes
   room/[code]/        public share-link entry (auto guest)
 components/           UI by area: rooms, participants, chat, profile, pwa
 lib/                  services, Supabase clients, types, utils
-supabase/migrations/  schema, RLS, RPCs, anti-dupe, cleanup (001-017)
+supabase/migrations/  schema, RLS, RPCs, anti-dupe, cleanup (001-021)
 public/               icons, manifest assets, service worker output
 ```
 
@@ -155,8 +160,49 @@ public/               icons, manifest assets, service worker output
 - Secrets live only in environment variables. `SUPABASE_SERVICE_ROLE_KEY` and
   `CRON_SECRET` must never be exposed to the browser or committed.
 
+## Accepted risks
+
+These are deliberate design choices with known consequences. They are not
+"fixed", and this section exists so nobody reads the security notes above
+as claiming otherwise. (Round-2 audit by Light, 18 December 2026.)
+
+- **Email autoconfirm is on** (`mailer_autoconfirm`), decided 17 December
+  2026 to stop Supabase restricting the project's email sending after
+  bounced mail from the old fake-guest-email system. Signup is open and
+  an email address is not verified, so someone can register with an
+  address they do not own. Mitigations: guest entry is anonymous and
+  sends no email, fake signup domains are rejected in the app, and the
+  welcome bonus is once per device. Captcha (Turnstile) and custom SMTP
+  are deferred by the owner, not installed.
+- **CSP keeps `unsafe-inline`** for scripts and styles. A nonce CSP
+  would force every tab page dynamic and undo the static-CDN shell
+  performance work. Consequence: if an XSS ever appears, CSP will not
+  contain it. React escaping is the actual XSS defence today; stored-XSS
+  probes in room titles and chat render as text.
+- **The session token is readable by browser JavaScript.** The Supabase
+  browser client reads and writes the session cookie, so it cannot be
+  HttpOnly (it is Secure and SameSite=Lax). Combined with the CSP point
+  above: a future XSS would mean full session theft. There is no known
+  XSS today.
+- **App-layer rate limits do not protect direct Supabase Auth API
+  calls.** The publishable key is public, so `/auth/v1/token` and
+  `/auth/v1/signup` can be called directly, bypassing the app's signup /
+  sign-in limiters. Supabase Auth has no configurable per-IP limit for
+  password sign-in in the project config; the limits that do exist are
+  set to: anonymous sign-ins 30/hour/IP (kept high so a whole group on
+  shared Wi-Fi can join), OTP and verify 10/hour/IP, email sent 2/hour,
+  token refresh 150 per 5 minutes/IP. Password guessing against the
+  direct API is therefore only slowed by Supabase's built-in behaviour,
+  not by this app.
+- **Room contents are public to signed-in users** (list and history are
+  transparency features). What is not public: `host_id` and other
+  hosts' `share_code` are revoked from the user API and only exposed
+  through the column-limited `public_rooms` view (`share_code` only to
+  the host themself), and API/page responses strip both for non-hosts.
+  Writes from clients are denied; all writes go through the server.
+
 ## Status
 
 Actively used for community e-wallet giveaways. Last major update:
-17 December 2026 (anti-dupe guest entry, share links, e-wallet winner
-verification).
+18 December 2026 (round-2 audit follow-up: welcome credits once per
+device, public_rooms column limits, accepted-risks documentation).
