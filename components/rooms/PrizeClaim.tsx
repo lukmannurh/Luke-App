@@ -6,11 +6,15 @@ import { useTranslation } from "@/components/i18n/LanguageContext";
 
 type Claim = { id: string; winner_user_id: string; ewallet_type: string; ewallet_number: string; owner_name: string; name_flag?: string | null; status: string; verify_code?: string | null };
 
-export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, winnerInfo }: { roomId: string; roomTitle?: string; isWinner: boolean; isHost: boolean; winnerInfo?: { username: string; number: number } | null }) {
+export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, winnerInfo }: { roomId: string; roomTitle?: string; isWinner: boolean; isHost: boolean; winnerInfo?: { username: string; number: number; claimDeadline?: string | null } | null }) {
   const router = useRouter();
   const { t } = useTranslation();
   const statusLabel = (st: string) => st === "claimed" ? t("claimStatusClaimed") : st === "sent" ? t("claimStatusSent") : st === "cancelled" ? t("claimStatusCancelled") : st;
   const [claims, setClaims] = useState<Claim[]>([]);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  useEffect(() => { const id = setInterval(() => setNowMs(Date.now()), 1000); return () => clearInterval(id); }, []);
+  const deadlineMs = winnerInfo?.claimDeadline ? new Date(winnerInfo.claimDeadline).getTime() : null;
+  const remainSec = deadlineMs ? Math.max(0, Math.floor((deadlineMs - nowMs) / 1000)) : null;
   const [type, setType] = useState("DANA"); const [number, setNumber] = useState(""); const [owner, setOwner] = useState("");
   const [busy, setBusy] = useState(false);
   const load = () => fetch(`/api/rooms/${roomId}/claim`).then((r) => r.json()).then((d) => setClaims(d.claims ?? [])).catch(() => {});
@@ -35,7 +39,12 @@ export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, winnerInfo }: 
     <section className="neo-card mt-6 p-5">
       {isWinner && !mine && (
         <form onSubmit={submit} className="mt-3 flex flex-col gap-3">
-          <p className="text-sm font-medium">{t("claimWonDesc")} {t("claimNoEdit")} {t("claimDeadlineNote")}</p>
+          <p className="text-sm font-medium">{t("claimWonDesc")} {t("claimNoEdit")} {t("claimDeadlineNote")}
+          {remainSec !== null && !mine && (
+            <span className="mt-2 block text-lg font-black text-red-600">
+              {String(Math.floor(remainSec / 60)).padStart(2, "0")}:{String(remainSec % 60).padStart(2, "0")}
+            </span>
+          )}</p>
           <select value={type} onChange={(e) => setType(e.target.value)} className="brutal min-h-[48px] rounded-xl bg-card px-3 text-base" aria-label="E-wallet type">
             {["DANA", "OVO", "GoPay", "ShopeePay", "LinkAja", "Sakuku", "DOKU"].map((x) => <option key={x} value={x}>{x}</option>)}
             <option value="Bank">{t("claimTypeBank")}</option>
