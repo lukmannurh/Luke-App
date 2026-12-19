@@ -19,9 +19,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!cancelled) return NextResponse.json({ error: { message: "That user is not a winner." } }, { status: 400 });
   const { data: parts } = await admin.from("participants").select("user_id,selected_number").eq("room_id", id);
   const winnerIds = new Set((winners ?? []).map((w) => w.user_id));
-  const pool = (parts ?? []).filter((p) => !winnerIds.has(p.user_id));
+  const { data: disq } = await admin.from("room_disqualified" as never).select("user_id").eq("room_id", id) as { data: { user_id: string }[] | null };
+  const disqIds = new Set((disq ?? []).map((d) => d.user_id));
+  const pool = (parts ?? []).filter((p) => !winnerIds.has(p.user_id) && !disqIds.has(p.user_id) && p.user_id !== cancelledUserId);
   if (!pool.length) return NextResponse.json({ error: { message: "No replacement participants left." } }, { status: 409 });
   const pick = pool[randomInt(pool.length)];
+  await admin.from("room_disqualified" as never).insert({ room_id: id, user_id: cancelledUserId, reason: "host" } as never);
   await admin.from("prize_claims").update({ status: "cancelled" }).eq("room_id", id).eq("winner_user_id", cancelledUserId);
   await admin.from("winners").delete().eq("id", cancelled.id);
   const seq = Math.max(...(winners ?? []).map((w) => w.sequence), 0) + 1;
