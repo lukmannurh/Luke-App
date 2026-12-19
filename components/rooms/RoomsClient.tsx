@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 import { createClient } from "@/lib/supabase/client";
 import { useCachedQuery } from "@/lib/client-cache";
 import { RoomList } from "@/components/rooms/RoomList";
@@ -8,6 +9,9 @@ import type { RoomListItem, RoomState } from "@/lib/types";
 
 /** Room list read browser -> Supabase Singapore, cached across tabs. */
 export function RoomsClient() {
+  const { t } = useTranslation();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<"all" | RoomState>("all");
   const supabase = useMemo(() => createClient(), []);
   const { data: rooms, loading, error } = useCachedQuery<RoomListItem[]>(
     "rooms-list",
@@ -51,5 +55,24 @@ export function RoomsClient() {
     );
   if (error || !rooms)
     return <p className="mt-4 text-sm font-medium text-muted-foreground">Failed to load rooms. Pull to retry.</p>;
-  return <RoomList rooms={rooms} />;
+  const shown = rooms.filter((r) =>
+    (filter === "all" || r.state === filter) &&
+    (r.title + " " + r.host.username).toLowerCase().includes(query.toLowerCase()));
+  return (
+    <div>
+      <div className="mt-4 flex flex-col gap-2">
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchRooms")}
+          className="neo-input min-h-[48px] w-full px-3" type="search" />
+        <div className="flex gap-2">
+          {(["all", "active", "finished"] as const).map((f) => (
+            <button key={f} type="button" onClick={() => setFilter(f)}
+              className={`brutal-press-sm min-h-[44px] rounded-lg px-3 font-bold ${filter === f ? "bg-primary text-primary-foreground" : "bg-card"}`}>
+              {f === "all" ? t("filterAll") : f === "active" ? t("active") : t("finished")}
+            </button>
+          ))}
+        </div>
+      </div>
+      <RoomList rooms={shown} />
+    </div>
+  );
 }
