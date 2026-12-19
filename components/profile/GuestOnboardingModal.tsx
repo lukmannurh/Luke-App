@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { claimUsername } from "@/app/(dashboard)/profile/actions";
 import { useTranslation } from "@/components/i18n/LanguageContext";
 import { deviceFingerprint } from "@/lib/device-fingerprint";
+import { cacheGet, cacheSet } from "@/lib/client-cache";
+import type { MySession } from "@/lib/use-my-profile";
 
 export function GuestOnboardingModal({
   needsUsername,
@@ -47,6 +49,17 @@ export function GuestOnboardingModal({
       return;
     }
 
+    // Update the cached session in place so header/profile show the new
+    // username instantly; router.refresh alone left the guest name up
+    // until the cache TTL expired.
+    const session = cacheGet<MySession>("my-session");
+    if (session?.profile) {
+      cacheSet<MySession>("my-session", {
+        ...session,
+        profile: { ...session.profile, username: candidate },
+      });
+    }
+    window.localStorage.setItem("luke-username-ok", session?.userId ?? "1");
     setDismissed(true);
     router.refresh();
   }
