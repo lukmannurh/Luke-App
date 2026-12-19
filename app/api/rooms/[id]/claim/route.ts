@@ -19,11 +19,11 @@ async function ctx(id: string) {
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params; const c = await ctx(id);
   if (!c?.room) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  let q = c.admin.from("prize_claims").select("id,winner_user_id,ewallet_type,ewallet_number,owner_name,name_flag,status,claimed_at,sent_at,verify_code").eq("room_id", id);
+  let q = c.admin.from("prize_claims").select("id,winner_user_id,ewallet_type,ewallet_number,owner_name,name_flag,status,claimed_at,sent_at,verify_code" as never).eq("room_id", id);
   if (!(c.isAdmin || c.room.host_id === c.user.id)) q = q.eq("winner_user_id", c.user.id);
   const { data } = await q;
   const hostView = c.isAdmin || c.room.host_id === c.user.id;
-  const claims = (data ?? []).map((cl: Record<string, unknown>) => hostView ? cl : { ...cl, name_flag: null });
+  const claims = ((data ?? []) as unknown as Record<string, unknown>[]).map((cl: Record<string, unknown>) => hostView ? cl : { ...cl, name_flag: null });
   return NextResponse.json({ claims });
 }
 
