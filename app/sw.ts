@@ -48,3 +48,21 @@ self.addEventListener("fetch", (event) => {
 });
 
 serwist.addEventListeners();
+
+self.addEventListener("push", (event) => {
+  let data: { title?: string; body?: string; url?: string } = {};
+  try { data = event.data?.json() ?? {}; } catch { data = { body: event.data?.text() }; }
+  event.waitUntil(
+    self.registration.showNotification(data.title ?? "Luke App", {
+      body: data.body ?? "Kamu menang! Klaim dalam 5 menit.",
+      icon: "/icon-192.png",
+      badge: "/icon-192.png",
+      data: { url: data.url ?? "/rooms" },
+    })
+  );
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = (event.notification.data as { url?: string })?.url ?? "/rooms";
+  event.waitUntil(self.clients.openWindow(url));
+});
