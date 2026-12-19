@@ -193,6 +193,7 @@ export default async function RoomDetailPage({ params }: PageProps) {
                 sequence: w.sequence,
               }))}
               currentUserId={currentUserId}
+              isHost={isHost}
             />
           </section>
 
