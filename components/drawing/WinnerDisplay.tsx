@@ -11,6 +11,7 @@ const DrawingAnimation = dynamic(
 import { useTranslation } from "@/components/i18n/LanguageContext";
 import { LocalTime } from "@/components/shared/LocalTime";
 import { Trophy, Users } from "lucide-react";
+import { DrawVideoButton } from "@/components/drawing/DrawVideoButton";
 
 interface WinnerEntry {
   userId: string;
@@ -72,6 +73,9 @@ export function WinnerDisplay({ room, winners, currentUserId }: WinnerDisplayPro
           >
             {t("replayDraw")}
           </button>
+          <div className="mt-3">
+            <DrawVideoButton roomTitle={room.title} winners={sortedWinners} participantCount={room.drawingParticipantCount ?? winners.length} />
+          </div>
           {replaying > 0 && (
             <div className="mt-4">
               <DrawingAnimation
