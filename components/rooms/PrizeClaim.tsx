@@ -37,9 +37,12 @@ export function PrizeClaim({ roomId, isWinner, isHost }: { roomId: string; isWin
         <form onSubmit={submit} className="mt-3 flex flex-col gap-3">
           <p className="text-sm font-medium">{t("claimWonDesc")}</p>
           <select value={type} onChange={(e) => setType(e.target.value)} className="brutal min-h-[48px] rounded-xl bg-card px-3 text-base" aria-label="E-wallet type">
-            {["DANA", "OVO", "GoPay", "ShopeePay"].map((t) => <option key={t}>{t}</option>)}
+            {["DANA", "OVO", "GoPay", "ShopeePay"].map((x) => <option key={x} value={x}>{x}</option>)}
+            <option value="Bank">{t("claimTypeBank")}</option>
+            <option value="Pulsa">{t("claimTypePulsa")}</option>
+            <option value="Lainnya">{t("claimTypeOther")}</option>
           </select>
-          <input value={number} onChange={(e) => setNumber(e.target.value)} placeholder="08xxxxxxxxxx" inputMode="tel" required className="brutal min-h-[48px] rounded-xl bg-card px-3 text-base" aria-label="E-wallet number" />
+          <input value={number} onChange={(e) => setNumber(e.target.value)} placeholder={t("claimDetailPlaceholder")} inputMode={type === "Lainnya" ? "text" : "tel"} required className="brutal min-h-[48px] rounded-xl bg-card px-3 text-base" aria-label="E-wallet number" />
           <input value={owner} onChange={(e) => setOwner(e.target.value)} placeholder={t("claimOwnerPlaceholder")} required className="brutal min-h-[48px] rounded-xl bg-card px-3 text-base" aria-label="Owner name" />
           <button disabled={busy} className="brutal-press min-h-[48px] rounded-xl bg-lime px-4 font-bold text-lime-foreground disabled:opacity-50">{t("claimPrizeBtn")}</button>
         </form>
