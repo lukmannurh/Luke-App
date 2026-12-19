@@ -136,6 +136,7 @@ function NavTab({
     <Link
       href={href}
       prefetch={true}
+      onPointerDown={() => onNavigate(href)}
       onClick={() => onNavigate(href)}
       id={id}
       className={`relative flex min-h-[60px] min-w-0 flex-1 touch-manipulation select-none flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 font-display text-xs leading-none [-webkit-tap-highlight-color:transparent] transition-transform duration-75 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 active:scale-[0.94] ${
