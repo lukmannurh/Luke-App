@@ -216,7 +216,7 @@ export async function getRoomById(
       `
       *,
       participants(id, room_id, user_id, selected_number, joined_at),
-      winners(id, room_id, user_id, selected_number, sequence, selected_at)
+      winners(id, room_id, user_id, selected_number, sequence, selected_at, claim_deadline)
     `
     )
     .eq("id", roomId)
@@ -268,6 +268,7 @@ export async function getRoomById(
       selected_number: w.selected_number,
       sequence: w.sequence,
       selected_at: w.selected_at,
+      claim_deadline: (w as { claim_deadline?: string | null }).claim_deadline ?? null,
       user: profileOrUnknown(profiles, w.user_id),
     })),
     participant_count: (row.participants ?? []).length,
