@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useTranslation } from "@/components/i18n/LanguageContext";
 
-type Claim = { id: string; winner_user_id: string; ewallet_type: string; ewallet_number: string; owner_name: string; name_flag?: string | null; status: string };
+type Claim = { id: string; winner_user_id: string; ewallet_type: string; ewallet_number: string; owner_name: string; name_flag?: string | null; status: string; verify_code?: string | null };
 
 export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, winnerInfo }: { roomId: string; roomTitle?: string; isWinner: boolean; isHost: boolean; winnerInfo?: { username: string; number: number } | null }) {
   const router = useRouter();
@@ -37,7 +37,7 @@ export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, winnerInfo }: 
         <form onSubmit={submit} className="mt-3 flex flex-col gap-3">
           <p className="text-sm font-medium">{t("claimWonDesc")}</p>
           <select value={type} onChange={(e) => setType(e.target.value)} className="brutal min-h-[48px] rounded-xl bg-card px-3 text-base" aria-label="E-wallet type">
-            {["DANA", "OVO", "GoPay", "ShopeePay"].map((x) => <option key={x} value={x}>{x}</option>)}
+            {["DANA", "OVO", "GoPay", "ShopeePay", "LinkAja", "Sakuku", "DOKU"].map((x) => <option key={x} value={x}>{x}</option>)}
             <option value="Bank">{t("claimTypeBank")}</option>
             <option value="Pulsa">{t("claimTypePulsa")}</option>
             <option value="Lainnya">{t("claimTypeOther")}</option>
@@ -51,7 +51,7 @@ export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, winnerInfo }: 
         <ul className="mt-3 space-y-2">
           {claims.map((c) => (
             <li key={c.id} className="flex flex-wrap items-center gap-2 text-sm font-medium">
-              <span>{c.ewallet_type} {isHost ? c.ewallet_number : c.ewallet_number.replace(/(\d{4})\d+(\d{3})/, "$1••••$2")} · {c.owner_name} · <b>{statusLabel(c.status)}</b>{isHost && c.name_flag ? <> · <b className="text-red-600">⚠ {t("claimSimilarName")}: {c.name_flag.replace("similar_name:", "")}</b></> : null}</span>
+              <span>{c.ewallet_type} {isHost ? c.ewallet_number : c.ewallet_number.replace(/(\d{4})\d+(\d{3})/, "$1••••$2")} · {c.owner_name} · <b>{statusLabel(c.status)}</b>{isHost && c.verify_code ? <> · <b>{c.verify_code}</b></> : null}{isHost && c.name_flag ? <> · <b className="text-red-600">⚠ {t("claimSimilarName")}: {c.name_flag.replace("similar_name:", "")}</b></> : null}</span>
               {isHost && c.status === "claimed" && (<>
                 <button className="brutal-press-sm rounded-lg bg-lime px-2 py-1 font-bold text-lime-foreground" onClick={() => mark(c.id, "sent")}>{t("claimMarkSent")}</button>
                 <button className="brutal-press-sm rounded-lg bg-pink px-2 py-1 font-bold" onClick={() => mark(c.id, "cancelled")}>{t("cancel")}</button>
@@ -64,7 +64,7 @@ export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, winnerInfo }: 
       {isWinner && mine && mine.status === "claimed" && (
         <a
           href={`https://wa.me/6285156084217?text=${encodeURIComponent(
-            `Halo, saya pemenang giveaway Luke App.\n\nRoom: ${roomTitle ?? "-"}\nUsername: ${winnerInfo?.username ?? "-"}\nNomor menang: ${winnerInfo?.number ?? "-"}\nTujuan hadiah: ${mine.ewallet_type} ${mine.ewallet_number}\nNama pemilik: ${mine.owner_name}\n\nMohon dikonfirmasi, terima kasih.`
+            `Halo, saya pemenang giveaway Luke App.\n\nRoom: ${roomTitle ?? "-"}\nUsername: ${winnerInfo?.username ?? "-"}\nNomor menang: ${winnerInfo?.number ?? "-"}\nNomor E-wallet/Rekening: ${mine.ewallet_type} ${mine.ewallet_number}\nNama E-wallet/Rekening: ${mine.owner_name}\nKode verifikasi: ${mine.verify_code ?? "-"}\n\nMohon dikonfirmasi, terima kasih.`
           )}`}
           target="_blank" rel="noopener noreferrer"
           className="brutal-press mt-3 flex min-h-[48px] items-center justify-center rounded-xl bg-lime px-4 font-bold text-lime-foreground"
