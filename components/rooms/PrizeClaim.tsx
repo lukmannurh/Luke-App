@@ -29,6 +29,8 @@ export function PrizeClaim({ roomId, isWinner, isHost }: { roomId: string; isWin
     load(); router.refresh();
   }
   if (!isWinner && !isHost) return null;
+  // Host with no claims yet: nothing to show, no empty card.
+  if (isHost && !isWinner && claims.length === 0) return null;
   return (
     <section className="neo-card mt-6 p-5">
       {isWinner && !mine && (
