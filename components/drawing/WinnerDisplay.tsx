@@ -50,6 +50,10 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
   const alerted = useRef(false);
   const iWon = winners.some((w) => w.userId === currentUserId);
   useEffect(() => {
+    fetch("/api/push/notify-winners", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ roomId: room.id }) }).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
     if (!iWon || alerted.current) return;
     alerted.current = true;
     try {
@@ -126,7 +130,16 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
             {copied ? t("copied") : t("copyAnnouncement")}
           </button>
           {"Notification" in (typeof window !== "undefined" ? window : {}) && typeof Notification !== "undefined" && Notification.permission === "default" && (
-            <button type="button" onClick={() => Notification.requestPermission()}
+            <button type="button" onClick={async () => {
+              const perm = await Notification.requestPermission();
+              if (perm !== "granted" || !("serviceWorker" in navigator)) return;
+              const reg = await navigator.serviceWorker.ready;
+              const key = "BEqJovhJXfej-UzZ2-8maejPXI75SRN2EuCMVPxxrOs32UfQilemv7jyHz6TxwoRuqB3Jqx-fLZLE0hxiRBXLKk";
+              const raw = atob(key.replace(/-/g, "+").replace(/_/g, "/"));
+              const appKey = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+              const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
+              await fetch("/api/push/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sub) });
+            }}
               className="brutal-press mt-3 min-h-[48px] w-full rounded-xl bg-card px-4 font-bold text-card-foreground">
               {t("enableWinnerAlert")}
             </button>
