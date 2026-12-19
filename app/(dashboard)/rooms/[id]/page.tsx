@@ -13,6 +13,7 @@ import { RoomDetailClient } from "@/components/rooms/RoomDetailClient";
 import { StateBadge } from "@/components/rooms/RoomCard";
 import { LocalTime } from "@/components/shared/LocalTime";
 import { Tr } from "@/components/i18n/Tr";
+import { createHash } from "crypto";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -60,6 +61,22 @@ export default async function RoomDetailPage({ params }: PageProps) {
     : { data: [] as { id: string; username: string }[] };
   const disqName = new Map((disqProfiles ?? []).map((pr) => [pr.id, pr.username]));
   const disqualified = (disqRows ?? []).map((d) => ({ username: disqName.get(d.user_id) ?? "Unknown", reason: d.reason }));
+  // Public draw proof: fingerprint of participants+numbers+winners.
+  const proofSource = [
+    fullRoom.id,
+    ...fullRoom.participants.map((pt) => `${pt.user.username}:${pt.selected_number}`).sort(),
+    ...fullRoom.winners.map((w) => `W${w.sequence}:${w.user.username}:${w.selected_number}`),
+  ].join("|");
+  const drawProof = createHash("sha256").update(proofSource).digest("hex").slice(0, 16).toUpperCase();
+  // Public claim status (names + status only, never numbers).
+  const { data: claimRows } = await adminForDisq
+    .from("prize_claims").select("winner_user_id,status").eq("room_id", id).neq("status", "cancelled");
+  const claimIds = (claimRows ?? []).map((c) => c.winner_user_id);
+  const { data: claimProfiles } = claimIds.length
+    ? await adminForDisq.from("public_profiles").select("id,username").in("id", claimIds)
+    : { data: [] as { id: string; username: string }[] };
+  const claimName = new Map((claimProfiles ?? []).map((pr) => [pr.id, pr.username]));
+  const publicClaims = (claimRows ?? []).map((c) => ({ username: claimName.get(c.winner_user_id) ?? "Unknown", status: c.status }));
   const isHost = currentUserId === fullRoom.host_id;
   const room = sanitizeRoomForViewer(fullRoom, currentUserId);
   // Host-only dupe signals. Exact device matches are blocked at join, so
@@ -208,6 +225,8 @@ export default async function RoomDetailPage({ params }: PageProps) {
               currentUserId={currentUserId}
               isHost={isHost}
               disqualified={disqualified}
+              drawProof={drawProof}
+              publicClaims={publicClaims}
             />
           </section>
 
