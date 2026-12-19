@@ -48,6 +48,11 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       throw new Error("Failed to load winners.");
     }
 
+    const { data: profiles } = await supabase
+      .from("public_profiles")
+      .select("id, username, avatar_url")
+      .in("id", (winners ?? []).map((w) => w.user_id));
+    const profileMap = new Map((profiles ?? []).map((pr) => [pr.id, pr]));
     const formattedWinners = (winners ?? []).map((w) => ({
       id: w.id,
       roomId: w.room_id,
@@ -57,8 +62,8 @@ export async function GET(_request: NextRequest, { params }: RouteParams) {
       selectedAt: w.selected_at,
       user: {
         id: w.user?.id ?? w.user_id,
-        username: w.user?.username ?? "Unknown",
-        avatarUrl: w.user?.avatar_url ?? null,
+        username: profileMap.get(w.user_id)?.username ?? w.user?.username ?? "Unknown",
+        avatarUrl: profileMap.get(w.user_id)?.avatar_url ?? w.user?.avatar_url ?? null,
       },
     }));
 
