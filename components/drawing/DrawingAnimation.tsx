@@ -188,11 +188,11 @@ export function DrawingAnimation({
           </div>
         ) : participantCount > 0 ? (
           <div className="flex flex-col items-center justify-center p-6 bg-white border-[3px] border-[var(--color-border)] shadow-[4px_4px_0px_var(--color-border)]">
-            <span className="font-bold text-xl text-[var(--color-muted-foreground)] animate-pulse">Waiting for results…</span>
+            <span className="font-bold text-xl text-[var(--color-muted-foreground)] animate-pulse">{t("waitingForResults")}</span>
           </div>
         ) : (
           <div className="flex flex-col items-center justify-center p-6 bg-white border-[3px] border-[var(--color-border)] shadow-[4px_4px_0px_var(--color-border)]">
-            <span className="font-bold text-xl text-[var(--color-muted-foreground)]">No participants</span>
+            <span className="font-bold text-xl text-[var(--color-muted-foreground)]">{t("noParticipantsYet")}</span>
           </div>
         )}
       </div>
@@ -223,7 +223,7 @@ export function DrawingAnimation({
       <p className="mt-6 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm font-bold" style={{ color: "var(--color-muted-foreground)" }}>
         <span className="inline-flex items-center gap-1.5">
           <Users className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-          {participantCount} participants
+          {participantCount} {t(participantCount === 1 ? "participantCount" : "participantsCount")}
         </span>
         <span aria-hidden="true">·</span>
         <span className="inline-flex items-center gap-1.5">
