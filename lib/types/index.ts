@@ -59,6 +59,7 @@ export interface Winner {
   selected_number: number;
   sequence: number;
   selected_at: string;
+  claim_deadline?: string | null;
 }
 
 // ──────────────────────────────────────────────
