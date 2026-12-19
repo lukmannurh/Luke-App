@@ -366,7 +366,7 @@ export function RoomDetailClient({
                   {t("confirmNumber")}
                 </AlertDialogTitle>
                 <AlertDialogDescription className="text-sm font-medium" style={{ color: "var(--color-muted-foreground)" }}>
-                  Lock in number {pendingNumber}? This choice cannot be changed.
+                  {t("lockInNumberDesc").replace("{n}", String(pendingNumber))}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter className="mt-6 gap-3">
