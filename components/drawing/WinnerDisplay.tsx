@@ -1,6 +1,13 @@
 "use client";
 
 import Image from "next/image";
+import { useState } from "react";
+import dynamic from "next/dynamic";
+
+const DrawingAnimation = dynamic(
+  () => import("@/components/drawing/DrawingAnimation").then((m) => m.DrawingAnimation),
+  { ssr: false }
+);
 import { useTranslation } from "@/components/i18n/LanguageContext";
 import { LocalTime } from "@/components/shared/LocalTime";
 import { Trophy, Users } from "lucide-react";
@@ -32,6 +39,7 @@ interface WinnerDisplayProps {
  */
 export function WinnerDisplay({ room, winners, currentUserId }: WinnerDisplayProps) {
   const { t } = useTranslation();
+  const [replaying, setReplaying] = useState(0);
   const sortedWinners = [...winners].sort((a, b) => a.sequence - b.sequence);
 
   return (
@@ -54,6 +62,29 @@ export function WinnerDisplay({ room, winners, currentUserId }: WinnerDisplayPro
           </p>
         </div>
       </div>
+
+      {winners.length > 0 && (
+        <div className="mb-4">
+          <button
+            type="button"
+            onClick={() => setReplaying((n) => n + 1)}
+            className="brutal-press min-h-[48px] w-full rounded-xl bg-primary px-4 font-bold text-primary-foreground"
+          >
+            {t("replayDraw")}
+          </button>
+          {replaying > 0 && (
+            <div className="mt-4">
+              <DrawingAnimation
+                key={replaying}
+                roomId={room.id}
+                totalWinners={winners.length}
+                participantCount={room.drawingParticipantCount ?? winners.length}
+              />
+              <p className="mt-2 text-center text-xs font-medium text-muted-foreground">{t("replayNote")}</p>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Winner list */}
       {sortedWinners.length === 0 ? (
