@@ -34,13 +34,15 @@ interface WinnerDisplayProps {
   currentUserId?: string;
   isHost?: boolean;
   disqualified?: { username: string; reason: string }[];
+  drawProof?: string;
+  publicClaims?: { username: string; status: string }[];
 }
 
 /**
  * WinnerDisplay — Server Component.
  * Static display of winners in sequence order. No realtime needed.
  */
-export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualified }: WinnerDisplayProps) {
+export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualified, drawProof, publicClaims }: WinnerDisplayProps) {
   const [busyId, setBusyId] = useState<string | null>(null);
   async function disqualify(userId: string) {
     if (!window.confirm(t("disqualifyConfirm"))) return;
@@ -182,6 +184,22 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
         </ol>
       )}
 
+      {publicClaims && publicClaims.length > 0 && (
+        <div className="neo-card mt-4 p-4">
+          <h3 className="font-display text-base">{t("claimStatusPublic")}</h3>
+          <ul className="mt-2 space-y-1 text-sm font-medium">
+            {publicClaims.map((c, i) => (
+              <li key={i}>{c.username} — <b>{c.status === "sent" ? t("claimStatusSent") : t("claimStatusClaimed")}</b></li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {drawProof && (
+        <div className="neo-card mt-4 p-4">
+          <h3 className="font-display text-base">{t("drawProof")}: <span className="font-mono">{drawProof}</span></h3>
+          <p className="mt-1 text-sm font-medium text-muted-foreground">{t("drawProofDesc")}</p>
+        </div>
+      )}
       {disqualified && disqualified.length > 0 && (
         <div className="neo-card mt-4 p-4">
           <h3 className="font-display text-base">{t("disqualifiedHeading")}</h3>
