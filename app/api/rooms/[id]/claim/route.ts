@@ -37,8 +37,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const type = String(body.ewalletType ?? "");
   const number = String(body.ewalletNumber ?? "").replace(/[\s-]/g, "").replace(/^\+62/, "0");
   const owner = String(body.ownerName ?? "").trim();
-  if (!["DANA", "OVO", "GoPay", "ShopeePay"].includes(type) || !/^08\d{8,13}$/.test(number) || owner.length < 3)
-    return NextResponse.json({ error: { message: "Enter a valid e-wallet type, number (08…) and owner name." } }, { status: 400 });
+  const TYPES = ["DANA", "OVO", "GoPay", "ShopeePay", "Bank", "Pulsa", "Lainnya"];
+  const detailOk =
+    type === "Bank" ? /^\d{6,20}$/.test(number)
+    : type === "Lainnya" ? number.length >= 3 && number.length <= 100
+    : /^08\d{8,13}$/.test(number);
+  if (!TYPES.includes(type) || !detailOk || owner.length < 3)
+    return NextResponse.json({ error: { message: "Enter a valid prize type, detail (number/account/contact) and owner name." } }, { status: 400 });
   const { data: result, error } = await c.admin.rpc("claim_prize_tx", {
     p_room_id: id, p_user_id: c.user.id, p_type: type, p_number: number,
     p_number_hash: hash(number), p_owner_name: owner,
@@ -46,12 +51,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (error || !result) return NextResponse.json({ error: { message: "Claim failed." } }, { status: 500 });
   if (!result.ok) {
     const map: Record<string, [number, string]> = {
-      invalid_name: [400, "Enter the e-wallet owner name."],
+      invalid_name: [400, "Enter the owner name."],
       not_winner: [403, "Only a winner of this room can claim."],
       already_claimed: [409, "You have already claimed for this room."],
-      number_bound: [409, "This e-wallet number is already bound to another account."],
-      number_recent_win: [409, "This e-wallet already won within the last 30 days."],
-      name_recent_win: [409, "This e-wallet owner name already won within the last 30 days. One owner name can only win once per 30 days."],
+      number_bound: [409, "This detail is already bound to another account."],
+      number_recent_win: [409, "This detail already won within the last 30 days."],
+      name_recent_win: [409, "This owner name already won within the last 30 days. One owner name can only win once per 30 days."],
     };
     const [status, message] = map[result.code ?? ""] ?? [409, "Claim rejected."];
     return NextResponse.json({ error: { message } }, { status });
