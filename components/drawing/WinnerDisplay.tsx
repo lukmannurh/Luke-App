@@ -33,13 +33,14 @@ interface WinnerDisplayProps {
   /** Current authenticated user's ID — used to highlight their win */
   currentUserId?: string;
   isHost?: boolean;
+  disqualified?: { username: string; reason: string }[];
 }
 
 /**
  * WinnerDisplay — Server Component.
  * Static display of winners in sequence order. No realtime needed.
  */
-export function WinnerDisplay({ room, winners, currentUserId, isHost }: WinnerDisplayProps) {
+export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualified }: WinnerDisplayProps) {
   const [busyId, setBusyId] = useState<string | null>(null);
   async function disqualify(userId: string) {
     if (!window.confirm(t("disqualifyConfirm"))) return;
@@ -181,6 +182,18 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost }: WinnerDi
         </ol>
       )}
 
+      {disqualified && disqualified.length > 0 && (
+        <div className="neo-card mt-4 p-4">
+          <h3 className="font-display text-base">{t("disqualifiedHeading")}</h3>
+          <ul className="mt-2 space-y-1 text-sm font-medium">
+            {disqualified.map((d, i) => (
+              <li key={i}>
+                <span className="line-through">{d.username}</span> — {d.reason === "claim_timeout" ? t("reasonClaimTimeout") : t("reasonHost")}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
