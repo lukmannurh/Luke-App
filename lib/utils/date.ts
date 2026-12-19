@@ -67,7 +67,6 @@ export function formatTimestamp(iso: string, locale = "en-US"): string {
     minute: "2-digit",
     // Indonesian uses 24-hour "12.15"; English keeps "12:15 PM".
     hour12: !locale.startsWith("id"),
-    timeZone: "Asia/Jakarta",
   }).format(new Date(iso));
 }
 
@@ -83,13 +82,11 @@ export function formatDeadline(iso: string, locale = "en-US"): string {
     month: "short",
     day: "numeric",
     year: "numeric",
-    timeZone: "Asia/Jakarta",
   });
   const timeFormatter = new Intl.DateTimeFormat(locale, {
     hour: "numeric",
     minute: "2-digit",
     hour12: !locale.startsWith("id"),
-    timeZone: "Asia/Jakarta",
   });
   return `${dateFormatter.format(date)} · ${timeFormatter.format(date)}`;
 }
