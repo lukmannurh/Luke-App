@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 
 const DrawingAnimation = dynamic(
@@ -43,7 +43,41 @@ interface WinnerDisplayProps {
  * Static display of winners in sequence order. No realtime needed.
  */
 export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualified, drawProof, publicClaims }: WinnerDisplayProps) {
+  const { t } = useTranslation();
+  const sortedWinners = [...winners].sort((a, b) => a.sequence - b.sequence);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const alerted = useRef(false);
+  const iWon = winners.some((w) => w.userId === currentUserId);
+  useEffect(() => {
+    if (!iWon || alerted.current) return;
+    alerted.current = true;
+    try {
+      const ctx = new AudioContext();
+      [880, 1174, 1568].forEach((f, i) => {
+        const o = ctx.createOscillator(); const g = ctx.createGain();
+        o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.15, ctx.currentTime + i * 0.18);
+        o.start(ctx.currentTime + i * 0.18); o.stop(ctx.currentTime + i * 0.18 + 0.16);
+      });
+    } catch { /* sound optional */ }
+    if ("Notification" in window && Notification.permission === "granted") {
+      new Notification("Luke App", { body: t("youWonAlert") });
+    }
+    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  }, [iWon, t]);
+  async function copyAnnouncement() {
+    const lines = [
+      `Hasil undian: ${room.title}`,
+      ...sortedWinners.map((w) => `#${w.sequence} ${w.username} - nomor ${w.selectedNumber}`),
+      ...(disqualified ?? []).map((d) => `Didiskualifikasi: ${d.username} (${d.reason === "claim_timeout" ? t("reasonClaimTimeout") : t("reasonHost")})`),
+      ...(publicClaims ?? []).map((c) => `Klaim ${c.username}: ${c.status === "sent" ? t("claimStatusSent") : t("claimStatusClaimed")}`),
+      drawProof ? `${t("drawProof")}: ${drawProof}` : "",
+      "Pemenang klaim di web dalam 5 menit, lalu konfirmasi WhatsApp tanpa mengubah format.",
+    ].filter(Boolean);
+    await navigator.clipboard.writeText(lines.join("\n"));
+    setCopied(true); setTimeout(() => setCopied(false), 2000);
+  }
   async function disqualify(userId: string) {
     if (!window.confirm(t("disqualifyConfirm"))) return;
     setBusyId(userId);
@@ -55,9 +89,7 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
     if (res.ok) window.location.reload();
     else alert((await res.json().catch(() => ({})))?.error?.message ?? "Redraw failed.");
   }
-  const { t } = useTranslation();
   const [replaying, setReplaying] = useState(0);
-  const sortedWinners = [...winners].sort((a, b) => a.sequence - b.sequence);
 
   return (
     <section aria-label={t("drawCompleteHeading")}>
@@ -89,6 +121,16 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
           >
             {t("replayDraw")}
           </button>
+          <button type="button" onClick={copyAnnouncement}
+            className="brutal-press mt-3 min-h-[48px] w-full rounded-xl bg-card px-4 font-bold text-card-foreground">
+            {copied ? t("copied") : t("copyAnnouncement")}
+          </button>
+          {"Notification" in (typeof window !== "undefined" ? window : {}) && typeof Notification !== "undefined" && Notification.permission === "default" && (
+            <button type="button" onClick={() => Notification.requestPermission()}
+              className="brutal-press mt-3 min-h-[48px] w-full rounded-xl bg-card px-4 font-bold text-card-foreground">
+              {t("enableWinnerAlert")}
+            </button>
+          )}
           <div className="mt-3">
             <DrawVideoButton roomTitle={room.title} winners={sortedWinners} participantCount={room.drawingParticipantCount ?? winners.length} />
           </div>
