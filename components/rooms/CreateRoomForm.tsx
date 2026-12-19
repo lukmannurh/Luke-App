@@ -213,6 +213,16 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
         <label htmlFor="description" className="block font-bold text-sm">
           {t("description")} <span aria-hidden="true">*</span>
         </label>
+        <button
+          type="button"
+          onClick={() => {
+            const el = document.getElementById("description") as HTMLTextAreaElement | null;
+            if (el) { el.value = t("standardRules"); el.dispatchEvent(new Event("input", { bubbles: true })); }
+          }}
+          className="brutal-press-sm min-h-[40px] rounded-lg bg-card px-3 text-sm font-bold"
+        >
+          {t("fillStandardRules")}
+        </button>
         <textarea
           id="description"
           name="description"
