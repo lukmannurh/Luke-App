@@ -6,7 +6,7 @@ import { useTranslation } from "@/components/i18n/LanguageContext";
 
 type Claim = { id: string; winner_user_id: string; ewallet_type: string; ewallet_number: string; owner_name: string; name_flag?: string | null; status: string };
 
-export function PrizeClaim({ roomId, isWinner, isHost }: { roomId: string; isWinner: boolean; isHost: boolean }) {
+export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, winnerInfo }: { roomId: string; roomTitle?: string; isWinner: boolean; isHost: boolean; winnerInfo?: { username: string; number: number } | null }) {
   const router = useRouter();
   const { t } = useTranslation();
   const statusLabel = (st: string) => st === "claimed" ? t("claimStatusClaimed") : st === "sent" ? t("claimStatusSent") : st === "cancelled" ? t("claimStatusCancelled") : st;
@@ -61,6 +61,17 @@ export function PrizeClaim({ roomId, isWinner, isHost }: { roomId: string; isWin
         </ul>
       )}
       {isWinner && mine && <p className="mt-2 text-sm">Status: <b>{statusLabel(mine.status)}</b>{mine.status === "claimed" ? ` — ${t("claimWaitingHost")}.` : ""}</p>}
+      {isWinner && mine && mine.status === "claimed" && (
+        <a
+          href={`https://wa.me/6285156084217?text=${encodeURIComponent(
+            `Halo, saya pemenang giveaway Luke App.\n\nRoom: ${roomTitle ?? "-"}\nUsername: ${winnerInfo?.username ?? "-"}\nNomor menang: ${winnerInfo?.number ?? "-"}\nTujuan hadiah: ${mine.ewallet_type} ${mine.ewallet_number}\nNama pemilik: ${mine.owner_name}\n\nMohon dikonfirmasi, terima kasih.`
+          )}`}
+          target="_blank" rel="noopener noreferrer"
+          className="brutal-press mt-3 flex min-h-[48px] items-center justify-center rounded-xl bg-lime px-4 font-bold text-lime-foreground"
+        >
+          {t("claimWaConfirm")}
+        </a>
+      )}
     </section>
   );
 }
