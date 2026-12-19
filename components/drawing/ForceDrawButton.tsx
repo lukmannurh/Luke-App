@@ -136,7 +136,7 @@ export function ForceDrawButton({ room, currentUserId, participantCount = 0 }: F
             <AlertDialogDescription className="text-sm font-medium" style={{ color: "var(--color-muted-foreground)" }}>
               {participantCount === 0
                 ? t("drawNoParticipants")
-                : t("drawWithParticipants").replace("{count}", String(participantCount))}
+                : t("drawWithParticipants").replace("{count}", String(participantCount)).replace("{label}", t(participantCount === 1 ? "participantCount" : "participantsCount"))}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="mt-6 gap-3">
