@@ -13,6 +13,8 @@ interface WinnerEntry { username: string; selectedNumber: number; sequence: numb
 export function DrawVideoButton({ roomTitle, winners, participantCount }: { roomTitle: string; winners: WinnerEntry[]; participantCount: number }) {
   const { t } = useTranslation();
   const [busy, setBusy] = useState(false);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [ext, setExt] = useState("webm");
 
   async function record() {
     if (busy || winners.length === 0) return;
@@ -23,7 +25,8 @@ export function DrawVideoButton({ roomTitle, winners, participantCount }: { room
       canvas.width = W; canvas.height = H;
       const ctx = canvas.getContext("2d")!;
       const stream = canvas.captureStream(30);
-      const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
+      const mime = MediaRecorder.isTypeSupported("video/mp4") ? "video/mp4"
+        : MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
       const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 4_000_000 });
       const chunks: Blob[] = [];
       rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
@@ -76,26 +79,38 @@ export function DrawVideoButton({ roomTitle, winners, participantCount }: { room
       };
       requestAnimationFrame(draw);
       await done;
-      const blob = new Blob(chunks, { type: "video/webm" });
+      const isMp4 = mime.startsWith("video/mp4");
+      const blob = new Blob(chunks, { type: isMp4 ? "video/mp4" : "video/webm" });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `luke-app-undian-${roomTitle.replace(/[^\w-]+/g, "-").slice(0, 40) || "room"}.webm`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      setExt(isMp4 ? "mp4" : "webm");
+      setVideoUrl(url);
     } finally {
       setBusy(false);
     }
   }
 
   return (
-    <button
-      type="button"
-      onClick={record}
-      disabled={busy}
-      className="brutal-press min-h-[48px] w-full rounded-xl bg-card px-4 font-bold text-card-foreground disabled:opacity-60"
-    >
-      {busy ? t("makingVideo") : t("downloadDrawVideo")}
-    </button>
+    <div>
+      <button
+        type="button"
+        onClick={record}
+        disabled={busy}
+        className="brutal-press min-h-[48px] w-full rounded-xl bg-card px-4 font-bold text-card-foreground disabled:opacity-60"
+      >
+        {busy ? t("makingVideo") : t("playDrawVideo")}
+      </button>
+      {videoUrl && (
+        <div className="mt-3">
+          <video src={videoUrl} controls autoPlay playsInline className="w-full rounded-xl border-2 border-[var(--color-border)]" />
+          <a
+            href={videoUrl}
+            download={`luke-app-undian-${roomTitle.replace(/[^\w-]+/g, "-").slice(0, 40) || "room"}.${ext}`}
+            className="brutal-press mt-3 flex min-h-[48px] items-center justify-center rounded-xl bg-primary px-4 font-bold text-primary-foreground"
+          >
+            {t("downloadDrawVideo")} (.{ext})
+          </a>
+        </div>
+      )}
+    </div>
   );
 }
