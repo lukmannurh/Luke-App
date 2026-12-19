@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createHash } from "crypto";
+import { createHash, randomBytes } from "crypto";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { claimLimiter } from "@/lib/utils/rate-limit";
 
@@ -19,7 +19,7 @@ async function ctx(id: string) {
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params; const c = await ctx(id);
   if (!c?.room) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  let q = c.admin.from("prize_claims").select("id,winner_user_id,ewallet_type,ewallet_number,owner_name,name_flag,status,claimed_at,sent_at").eq("room_id", id);
+  let q = c.admin.from("prize_claims").select("id,winner_user_id,ewallet_type,ewallet_number,owner_name,name_flag,status,claimed_at,sent_at,verify_code").eq("room_id", id);
   if (!(c.isAdmin || c.room.host_id === c.user.id)) q = q.eq("winner_user_id", c.user.id);
   const { data } = await q;
   const hostView = c.isAdmin || c.room.host_id === c.user.id;
@@ -37,7 +37,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const type = String(body.ewalletType ?? "");
   const number = String(body.ewalletNumber ?? "").replace(/[\s-]/g, "").replace(/^\+62/, "0");
   const owner = String(body.ownerName ?? "").trim();
-  const TYPES = ["DANA", "OVO", "GoPay", "ShopeePay", "Bank", "Pulsa", "Lainnya"];
+  const TYPES = ["DANA", "OVO", "GoPay", "ShopeePay", "LinkAja", "Sakuku", "DOKU", "Bank", "Pulsa", "Lainnya"];
   const detailOk =
     type === "Bank" ? /^\d{6,20}$/.test(number)
     : type === "Lainnya" ? number.length >= 3 && number.length <= 100
@@ -61,7 +61,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     const [status, message] = map[result.code ?? ""] ?? [409, "Claim rejected."];
     return NextResponse.json({ error: { message } }, { status });
   }
-  return NextResponse.json({ claim: result.claim }, { status: 201 });
+  // Unique verification code for this claim. The winner's WhatsApp format
+  // carries it; the host matches it in the app. A copied old format has the
+  // wrong code and cannot fake a win in another room.
+  const code = "LK-" + randomBytes(4).toString("hex").toUpperCase();
+  const claimId = (result.claim as { id?: string } | null)?.id;
+  if (claimId) await c.admin.from("prize_claims").update({ verify_code: code } as never).eq("id", claimId);
+  return NextResponse.json({ claim: { ...(result.claim as object), verify_code: code } }, { status: 201 });
 }
 
 /** PATCH: host/admin marks sent or cancels a claim. */
