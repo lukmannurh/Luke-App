@@ -46,7 +46,7 @@ export function WinnerDisplay({ room, winners, currentUserId }: WinnerDisplayPro
             {t("drawCompleteHeading")}
           </h2>
           <p className="text-sm font-medium mt-1" style={{ color: "var(--color-accent-foreground)" }}>
-            {room.drawingParticipantCount ?? 0} {t("participantsCount")} · {winners.length}{" "}
+            {(room.drawingParticipantCount ?? 0)} {t((room.drawingParticipantCount ?? 0) === 1 ? "participantCount" : "participantsCount")} · {winners.length}{" "}
             {t(winners.length === 1 ? "winner" : "winners")}
             {room.drawingCompletedAt && (
               <> · <LocalTime iso={room.drawingCompletedAt} format="timestamp" /></>
