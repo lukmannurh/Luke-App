@@ -63,6 +63,17 @@ export function ParticipantList({
 
   return (
     <div>
+      {isHost && (
+        <button type="button" onClick={() => {
+          const rows = [["username", "number", "joined_at"], ...participants.map((x) => [x.user.username, String(x.selected_number), x.joined_at])];
+          const csv = rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(",")).join("\n");
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+          a.download = "luke-app-peserta.csv"; a.click();
+        }} className="brutal-press-sm mb-3 min-h-[44px] rounded-lg bg-card px-3 font-bold">
+          {t("exportCsv")}
+        </button>
+      )}
       <p
         className="text-sm font-bold mb-3"
         style={{ color: "var(--color-muted-foreground)" }}
