@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { AutoGuest } from "./AutoGuest";
+import { Tr } from "@/components/i18n/Tr";
 
 export const dynamic = "force-dynamic";
 
@@ -58,9 +59,9 @@ export default async function ShareRoomPage({ params }: { params: Promise<{ code
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center px-4 text-center">
         <h1 className="font-display text-2xl">{room.title}</h1>
-        <p className="mt-3 text-sm font-medium">This giveaway has finished, so new participants can no longer join.</p>
-        <Link className="mt-4 font-bold underline" href="/login">Sign in to see the result</Link>
-        <Link className="mt-2 font-bold underline" href="/">Back to Luke App</Link>
+        <p className="mt-3 text-sm font-medium"><Tr k="shareFinished" /></p>
+        <Link className="mt-4 font-bold underline" href="/login"><Tr k="signInSeeResult" /></Link>
+        <Link className="mt-2 font-bold underline" href="/"><Tr k="backToApp" /></Link>
       </main>
     );
   }
