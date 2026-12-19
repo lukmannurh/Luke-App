@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useRef, useEffect } from "react";
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 
 interface NumberDropdownProps {
   roomId: string;
@@ -23,6 +24,7 @@ export function NumberDropdown({
   selectedNumber,
   onSelect,
 }: NumberDropdownProps) {
+  const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -173,7 +175,7 @@ export function NumberDropdown({
                         </span>
                       )}
                       {isTaken && !isSelected && (
-                        <span className="text-xs" aria-label="taken">Taken</span>
+                        <span className="text-xs" aria-label="taken">{t("takenLabel")}</span>
                       )}
                     </button>
                   </li>
