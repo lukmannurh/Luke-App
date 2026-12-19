@@ -86,7 +86,7 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
   return (
     <div className="flex flex-col gap-4 w-full">
       {/* ----- Email/Password Form ----- */}
-      <form action={currentAction} className="flex flex-col gap-3">
+      <form action={currentAction} noValidate className="flex flex-col gap-3">
         <input type="hidden" name="redirectTo" value={redirectTo} />
         <input type="hidden" name="deviceFingerprint" value={fingerprint} />
 
