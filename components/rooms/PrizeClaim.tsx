@@ -35,7 +35,7 @@ export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, winnerInfo }: 
     <section className="neo-card mt-6 p-5">
       {isWinner && !mine && (
         <form onSubmit={submit} className="mt-3 flex flex-col gap-3">
-          <p className="text-sm font-medium">{t("claimWonDesc")}</p>
+          <p className="text-sm font-medium">{t("claimWonDesc")} {t("claimNoEdit")}</p>
           <select value={type} onChange={(e) => setType(e.target.value)} className="brutal min-h-[48px] rounded-xl bg-card px-3 text-base" aria-label="E-wallet type">
             {["DANA", "OVO", "GoPay", "ShopeePay", "LinkAja", "Sakuku", "DOKU"].map((x) => <option key={x} value={x}>{x}</option>)}
             <option value="Bank">{t("claimTypeBank")}</option>
@@ -64,7 +64,7 @@ export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, winnerInfo }: 
       {isWinner && mine && mine.status === "claimed" && (
         <a
           href={`https://wa.me/6285156084217?text=${encodeURIComponent(
-            `Halo, saya pemenang giveaway Luke App.\n\nRoom: ${roomTitle ?? "-"}\nUsername: ${winnerInfo?.username ?? "-"}\nNomor menang: ${winnerInfo?.number ?? "-"}\nNomor E-wallet/Rekening: ${mine.ewallet_type} ${mine.ewallet_number}\nNama E-wallet/Rekening: ${mine.owner_name}\nKode verifikasi: ${mine.verify_code ?? "-"}\n\nMohon dikonfirmasi, terima kasih.`
+            `Halo, saya pemenang giveaway Luke App.\n\nRoom: ${roomTitle ?? "-"}\nUsername: ${winnerInfo?.username ?? "-"}\nNomor menang: ${winnerInfo?.number ?? "-"}\nNomor E-wallet/Rekening: ${mine.ewallet_type} ${mine.ewallet_number}\nNama E-wallet/Rekening: ${mine.owner_name}\nKode verifikasi: ${mine.verify_code ?? "-"}\n\nMohon dikonfirmasi, terima kasih.\n(Format dibuat otomatis dari web Luke App, jangan diubah manual.)`
           )}`}
           target="_blank" rel="noopener noreferrer"
           className="brutal-press mt-3 flex min-h-[48px] items-center justify-center rounded-xl bg-lime px-4 font-bold text-lime-foreground"
