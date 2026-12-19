@@ -151,6 +151,7 @@ export type Database = {
           selected_number: number;
           sequence: number;
           selected_at: string;
+          claim_deadline: string | null;
         };
         Insert: {
           id?: string;
@@ -159,6 +160,7 @@ export type Database = {
           selected_number: number;
           sequence: number;
           selected_at?: string;
+          claim_deadline?: string | null;
         };
         Update: Record<string, never>;
         Relationships: [
