@@ -47,6 +47,19 @@ export default async function RoomDetailPage({ params }: PageProps) {
   if (!fullRoom) notFound();
 
   const currentUserId = authResult.data.user?.id ?? "";
+  // Disqualified list with reasons, visible to everyone in the room.
+  const adminForDisq = createAdminClient();
+  const { data: disqRows } = await adminForDisq
+    .from("room_disqualified" as never)
+    .select("user_id,reason,created_at")
+    .eq("room_id", id)
+    .order("created_at") as { data: { user_id: string; reason: string }[] | null };
+  const disqIds = (disqRows ?? []).map((d) => d.user_id);
+  const { data: disqProfiles } = disqIds.length
+    ? await adminForDisq.from("public_profiles").select("id,username").in("id", disqIds)
+    : { data: [] as { id: string; username: string }[] };
+  const disqName = new Map((disqProfiles ?? []).map((pr) => [pr.id, pr.username]));
+  const disqualified = (disqRows ?? []).map((d) => ({ username: disqName.get(d.user_id) ?? "Unknown", reason: d.reason }));
   const isHost = currentUserId === fullRoom.host_id;
   const room = sanitizeRoomForViewer(fullRoom, currentUserId);
   // Host-only dupe signals. Exact device matches are blocked at join, so
@@ -194,6 +207,7 @@ export default async function RoomDetailPage({ params }: PageProps) {
               }))}
               currentUserId={currentUserId}
               isHost={isHost}
+              disqualified={disqualified}
             />
           </section>
 
