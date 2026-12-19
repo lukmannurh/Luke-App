@@ -292,6 +292,7 @@ export function RoomDetailClient({
           <Clock className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
           {t("closesIn")}
         </span>
+        <span className="text-xs font-medium">{t("autoDrawNote")}</span>
         <CountdownTimer
           deadline={room.deadline}
           variant="full"
