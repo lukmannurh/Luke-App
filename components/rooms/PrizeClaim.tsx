@@ -35,7 +35,7 @@ export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, winnerInfo }: 
     <section className="neo-card mt-6 p-5">
       {isWinner && !mine && (
         <form onSubmit={submit} className="mt-3 flex flex-col gap-3">
-          <p className="text-sm font-medium">{t("claimWonDesc")} {t("claimNoEdit")}</p>
+          <p className="text-sm font-medium">{t("claimWonDesc")} {t("claimNoEdit")} {t("claimDeadlineNote")}</p>
           <select value={type} onChange={(e) => setType(e.target.value)} className="brutal min-h-[48px] rounded-xl bg-card px-3 text-base" aria-label="E-wallet type">
             {["DANA", "OVO", "GoPay", "ShopeePay", "LinkAja", "Sakuku", "DOKU"].map((x) => <option key={x} value={x}>{x}</option>)}
             <option value="Bank">{t("claimTypeBank")}</option>
