@@ -32,13 +32,26 @@ interface WinnerDisplayProps {
   winners: WinnerEntry[];
   /** Current authenticated user's ID — used to highlight their win */
   currentUserId?: string;
+  isHost?: boolean;
 }
 
 /**
  * WinnerDisplay — Server Component.
  * Static display of winners in sequence order. No realtime needed.
  */
-export function WinnerDisplay({ room, winners, currentUserId }: WinnerDisplayProps) {
+export function WinnerDisplay({ room, winners, currentUserId, isHost }: WinnerDisplayProps) {
+  const [busyId, setBusyId] = useState<string | null>(null);
+  async function disqualify(userId: string) {
+    if (!window.confirm(t("disqualifyConfirm"))) return;
+    setBusyId(userId);
+    const res = await fetch(`/api/rooms/${room.id}/redraw`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ cancelledUserId: userId }),
+    });
+    setBusyId(null);
+    if (res.ok) window.location.reload();
+    else alert((await res.json().catch(() => ({})))?.error?.message ?? "Redraw failed.");
+  }
   const { t } = useTranslation();
   const [replaying, setReplaying] = useState(0);
   const sortedWinners = [...winners].sort((a, b) => a.sequence - b.sequence);
@@ -155,6 +168,12 @@ export function WinnerDisplay({ room, winners, currentUserId }: WinnerDisplayPro
                   <p className="text-sm" style={{ color: "var(--color-muted-foreground)" }}>
                     {t("winningNumber")} <strong>{winner.selectedNumber}</strong>
                   </p>
+                  {isHost && (
+                    <button type="button" disabled={busyId === winner.userId} onClick={() => disqualify(winner.userId)}
+                      className="brutal-press-sm mt-2 min-h-[40px] rounded-lg bg-pink px-3 text-sm font-bold disabled:opacity-60">
+                      {t("disqualify")}
+                    </button>
+                  )}
                 </div>
               </li>
             );
