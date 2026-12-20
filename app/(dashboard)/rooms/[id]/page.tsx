@@ -68,6 +68,31 @@ export default async function RoomDetailPage({ params }: PageProps) {
     ...fullRoom.winners.map((w) => `W${w.sequence}:${w.user.username}:${w.selected_number}`),
   ].join("|");
   const drawProof = createHash("sha256").update(proofSource).digest("hex").slice(0, 16).toUpperCase();
+  // C3: keep every proof code. A replacement winner changes the code, so
+  // record each new code with its winner snapshot; old announcements stay
+  // verifiable against the history list. Self-healing on page load covers
+  // redraws from the host button and the claim-timeout cron alike.
+  const winnersSnapshot = fullRoom.winners
+    .slice().sort((a, b) => a.sequence - b.sequence)
+    .map((w) => `#${w.sequence} ${w.user.username} (${w.selected_number})`).join(", ");
+  let drawProofHistory: { proof: string; winners: string; createdAt: string }[] = [];
+  if (fullRoom.state === "finished") {
+    const { data: histRows } = await adminForDisq
+      .from("draw_proof_history" as never).select("proof,winners,created_at")
+      .eq("room_id", id).order("created_at") as { data: { proof: string; winners: string; created_at: string }[] | null };
+    drawProofHistory = (histRows ?? []).map((h) => ({ proof: h.proof, winners: h.winners, createdAt: h.created_at }));
+    if (!drawProofHistory.some((h) => h.proof === drawProof)) {
+      const nowIso = new Date().toISOString();
+      await adminForDisq.from("draw_proof_history" as never)
+        .insert({ room_id: id, proof: drawProof, winners: winnersSnapshot } as never);
+      drawProofHistory = [...drawProofHistory, { proof: drawProof, winners: winnersSnapshot, createdAt: nowIso }];
+    }
+  }
+  // C4: WhatsApp confirmation goes to the host's own profile number.
+  const { data: hostRow } = await adminForDisq
+    .from("users").select("whatsapp_number" as never).eq("id", fullRoom.host_id)
+    .maybeSingle() as { data: { whatsapp_number: string | null } | null };
+  const hostWhatsapp = hostRow?.whatsapp_number ?? null;
   // Public claim status (names + status only, never numbers).
   const { data: claimRows } = await adminForDisq
     .from("prize_claims").select("winner_user_id,status").eq("room_id", id).neq("status", "cancelled");
@@ -226,6 +251,7 @@ export default async function RoomDetailPage({ params }: PageProps) {
               isHost={isHost}
               disqualified={disqualified}
               drawProof={drawProof}
+              drawProofHistory={drawProofHistory}
               publicClaims={publicClaims}
             />
           </section>
@@ -239,7 +265,7 @@ export default async function RoomDetailPage({ params }: PageProps) {
                 currentUserId={currentUserId}
                 flags={flags} roomId={room.id} isHost={isHost}
               />
-              <PrizeClaim roomId={room.id} roomTitle={room.title} isHost={isHost} isWinner={room.winners.some((w) => w.user_id === currentUserId)} winnerInfo={(() => { const w = room.winners.find((x) => x.user_id === currentUserId); return w ? { username: w.user.username, number: w.selected_number, claimDeadline: w.claim_deadline ?? null } : null; })()} />
+              <PrizeClaim roomId={room.id} roomTitle={room.title} isHost={isHost} hostWhatsapp={hostWhatsapp} isWinner={room.winners.some((w) => w.user_id === currentUserId)} winnerInfo={(() => { const w = room.winners.find((x) => x.user_id === currentUserId); return w ? { username: w.user.username, number: w.selected_number, claimDeadline: w.claim_deadline ?? null } : null; })()} />
             </div>
           </section>
         </>
