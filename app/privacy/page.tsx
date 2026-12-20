@@ -30,8 +30,7 @@ export default function PrivacyPage() {
           <p className="mt-1">
             Only a winner is asked for an e-wallet type, number, and account owner name,
             at claim time. Only the host of that room (and the app admin) can see them.
-            A hashed form of the number and the normalized owner name are kept to enforce
-            the one-win-per-30-days rule. Never put your e-wallet number in your username.
+            Never put your e-wallet number in your username.
           </p>
         </section>
         <section>

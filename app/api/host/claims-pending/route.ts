@@ -20,6 +20,6 @@ export async function GET() {
     .from("prize_claims")
     .select("id", { count: "exact", head: true })
     .in("room_id", roomIds)
-    .eq("status", "claimed");
+    .in("status", ["pending_detail", "claimed"]);
   return NextResponse.json({ count: count ?? 0 });
 }

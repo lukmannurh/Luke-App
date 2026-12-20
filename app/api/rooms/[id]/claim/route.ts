@@ -24,17 +24,55 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!(c.isAdmin || c.room.host_id === c.user.id)) q = q.eq("winner_user_id", c.user.id);
   const { data } = await q;
   const hostView = c.isAdmin || c.room.host_id === c.user.id;
-  const claims = ((data ?? []) as unknown as Record<string, unknown>[]).map((cl: Record<string, unknown>) => hostView ? cl : { ...cl, name_flag: null });
+  const rows = (data ?? []) as unknown as Record<string, unknown>[];
+  const ids = [...new Set(rows.map((r) => r.winner_user_id as string))];
+  const { data: profiles } = ids.length
+    ? await c.admin.from("public_profiles").select("id,username").in("id", ids)
+    : { data: [] as { id: string; username: string }[] };
+  const names = new Map((profiles ?? []).map((pr) => [pr.id, pr.username]));
+  const claims = rows.map((cl) => ({
+    ...(hostView ? cl : { ...cl, name_flag: null }),
+    username: names.get(cl.winner_user_id as string) ?? "Unknown",
+  }));
   return NextResponse.json({ claims });
 }
 
-/** POST: winner claims with e-wallet. One number = one account, one win/30d. */
+/** POST: two steps. {press:true} locks the claim and stops the 5-minute
+ *  timer; then payout details are submitted without time pressure. */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params; const c = await ctx(id);
   if (!c?.room) return NextResponse.json({ error: "Not found" }, { status: 404 });
   if (!claimLimiter.check(`claim:${c.user.id}`).allowed)
     return NextResponse.json({ error: { message: "Too many claim attempts. Try again later." } }, { status: 429 });
   const body = await req.json().catch(() => ({}));
+  if (body.press === true) {
+    const { data: result, error } = (await c.admin.rpc("press_claim_tx" as never, {
+      p_room_id: id, p_user_id: c.user.id,
+    } as never)) as { data: { ok: boolean; code?: string; existing?: boolean; claim?: { id?: string; verify_code?: string | null } } | null; error: unknown };
+    if (error || !result) return NextResponse.json({ error: { message: "Claim failed." } }, { status: 500 });
+    if (!result.ok) {
+      const map: Record<string, [number, string]> = {
+        not_winner: [403, "Only a winner of this room can claim."],
+        too_late: [409, "Claim time is over. The win passes to a replacement."],
+      };
+      const [status, message] = map[result.code ?? ""] ?? [409, "Claim rejected."];
+      return NextResponse.json({ error: { message } }, { status });
+    }
+    const claim = result.claim as { id?: string; verify_code?: string | null };
+    let code = claim.verify_code ?? null;
+    if (claim.id && !code) {
+      code = "LK-" + randomBytes(4).toString("hex").toUpperCase();
+      await c.admin.from("prize_claims").update({ verify_code: code } as never).eq("id", claim.id);
+    }
+    if (!result.existing) {
+      await sendPush([c.room.host_id], {
+        title: "Luke App",
+        body: `Pemenang menekan klaim di ${c.room.title}. Detail hadiah menyusul.`,
+        url: `/rooms/${id}`,
+      });
+    }
+    return NextResponse.json({ claim: { ...claim, verify_code: code } }, { status: result.existing ? 200 : 201 });
+  }
   const type = String(body.ewalletType ?? "");
   const number = String(body.ewalletNumber ?? "").replace(/[\s-]/g, "").replace(/^\+62/, "0");
   const owner = String(body.ownerName ?? "").trim();
@@ -55,9 +93,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       invalid_name: [400, "Enter the owner name."],
       not_winner: [403, "Only a winner of this room can claim."],
       already_claimed: [409, "You have already claimed for this room."],
-      number_bound: [409, "This detail is already bound to another account."],
-      number_recent_win: [409, "This detail already won within the last 30 days."],
-      name_recent_win: [409, "This owner name already won within the last 30 days. One owner name can only win once per 30 days."],
     };
     const [status, message] = map[result.code ?? ""] ?? [409, "Claim rejected."];
     return NextResponse.json({ error: { message } }, { status });
@@ -65,9 +100,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   // Unique verification code for this claim. The winner's WhatsApp format
   // carries it; the host matches it in the app. A copied old format has the
   // wrong code and cannot fake a win in another room.
-  const code = "LK-" + randomBytes(4).toString("hex").toUpperCase();
+  const existingCode = (result.claim as { verify_code?: string | null } | null)?.verify_code;
+  const code = existingCode ?? "LK-" + randomBytes(4).toString("hex").toUpperCase();
   const claimId = (result.claim as { id?: string } | null)?.id;
-  if (claimId) await c.admin.from("prize_claims").update({ verify_code: code } as never).eq("id", claimId);
+  if (claimId && !existingCode) await c.admin.from("prize_claims").update({ verify_code: code } as never).eq("id", claimId);
   // Tell the host at once: push to their registered devices. The Home-tab
   // badge (claims-pending) covers hosts without push.
   await sendPush([c.room.host_id], {
@@ -90,14 +126,5 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     .update({ status, sent_at: status === "sent" ? new Date().toISOString() : null })
     .eq("id", body.claimId).eq("room_id", id).select().single();
   if (error) return NextResponse.json({ error: { message: "Update failed." } }, { status: 500 });
-  if (status === "cancelled") {
-    // Free BOTH 30-day locks: the owner name and the e-wallet number.
-    // (Before this, cancel freed the name only, so a redrawn replacement
-    // using the same number stayed blocked for 30 days.)
-    await c.admin.from("ewallet_name_wins").update({ last_win_at: null }).eq("claim_id", body.claimId);
-    const numberHash = (data as { number_hash?: string }).number_hash;
-    if (numberHash)
-      await c.admin.from("ewallet_bindings").update({ last_win_at: null }).eq("number_hash", numberHash);
-  }
   return NextResponse.json({ claim: data });
 }

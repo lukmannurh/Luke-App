@@ -78,7 +78,7 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
       `${t("announceResult")}: ${room.title}`,
       ...sortedWinners.map((w) => `#${w.sequence} ${w.username} - ${t("announceNumber")} ${w.selectedNumber}`),
       ...(disqualified ?? []).map((d) => `${t("announceDisqualified")}: ${d.username} (${d.reason === "claim_timeout" ? t("reasonClaimTimeout") : t("reasonHost")})`),
-      ...(publicClaims ?? []).map((c) => `${t("announceClaim")} ${c.username}: ${c.status === "sent" ? t("claimStatusSent") : t("claimStatusClaimed")}`),
+      ...(publicClaims ?? []).map((c) => `${t("announceClaim")} ${c.username}: ${c.status === "sent" ? t("claimStatusSent") : c.status === "pending_detail" ? t("claimStatusPendingDetail") : t("claimStatusClaimed")}`),
       drawProof ? `${t("drawProof")}: ${drawProof}` : "",
       t("announceFooter"),
     ].filter(Boolean);
@@ -273,7 +273,7 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
           <h3 className="font-display text-base">{t("claimStatusPublic")}</h3>
           <ul className="mt-2 space-y-1 text-sm font-medium">
             {publicClaims.map((c, i) => (
-              <li key={i}>{c.username} — <b>{c.status === "sent" ? t("claimStatusSent") : t("claimStatusClaimed")}</b></li>
+              <li key={i}>{c.username} — <b>{c.status === "sent" ? t("claimStatusSent") : c.status === "pending_detail" ? t("claimStatusPendingDetail") : t("claimStatusClaimed")}</b></li>
             ))}
           </ul>
         </div>

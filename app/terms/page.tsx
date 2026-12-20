@@ -40,7 +40,6 @@ export default function TermsPage() {
             <li>One device, one participant per room. A participant on the host&apos;s device is blocked.</li>
             <li>One active room per host at a time.</li>
             <li>Your username must not be your e-wallet number. Only a winner is asked for an e-wallet number and the account owner name, and only the host can see them.</li>
-            <li>One e-wallet number and one e-wallet owner name can win only once per 30 days.</li>
             <li>Duplicate accounts, bots, or other attempts to bend a draw can be removed by the host, and a prize obtained that way can be cancelled and redrawn.</li>
           </ul>
         </section>
