@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { RoomDetail, RoomState } from "@/lib/types";
 import { useTranslation } from "@/components/i18n/LanguageContext";
+import { JOINED_ROOM_EVENT } from "@/components/pwa/PushPrompt";
 
 // Lazy-load the heavy DrawingAnimation component (SSR disabled)
 const DrawingAnimation = dynamic(
@@ -222,6 +223,11 @@ export function RoomDetailClient({
         setTakenNumbers((prev) => [...prev, selectedNumber]);
         refetchParticipants();
         toast.success(`Number ${selectedNumber} locked in. Good luck.`);
+        // Second-chance notification offer for users who chose Later
+        // on the first-visit prompt (PushPrompt decides visibility).
+        window.dispatchEvent(
+          new CustomEvent(JOINED_ROOM_EVENT, { detail: { roomId: room.id } })
+        );
 
         // 2. Refresh Server Components (ParticipantList will update)
         router.refresh();
