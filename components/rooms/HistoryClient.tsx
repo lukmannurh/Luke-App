@@ -142,7 +142,7 @@ export function HistoryClient() {
                         {room.winners.length > 1 && <span className="text-muted-foreground"> + {room.winners.length - 1} {t("more")}</span>}
                       </p>
                     ) : (
-                      <p className="mt-1 text-sm text-muted-foreground">{t("noParticipants")}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">{(room.drawing_participant_count ?? 0) > 0 ? t("noWinners") : t("noParticipants")}</p>
                     )}
                     <div className="mt-2 flex flex-wrap gap-x-3 text-xs font-bold text-muted-foreground">
                       <span>{t("by")} {room.hostName}</span>
