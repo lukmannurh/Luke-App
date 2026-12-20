@@ -65,6 +65,15 @@ export const createRoomSchema = z
       .max(100000, "Prize pool is too large")
       .optional()
       .default(0),
+
+    // Claim expiry choice: minutes, or null = never expires.
+    claimExpiryMinutes: z
+      .union([z.literal(1), z.literal(3), z.literal(5), z.literal(10), z.literal(15), z.literal(30), z.literal(60), z.null()])
+      .optional()
+      .default(5),
+
+    // Host WhatsApp for this room (optional; can be filled after a claim).
+    hostWhatsapp: z.string().max(20).optional().default(""),
   })
   .refine((data) => data.maxNumber > data.minNumber, {
     message: "Maximum number must be greater than minimum number",

@@ -56,7 +56,7 @@ export function MobileNav() {
         .then((d) => { if (!cancelled) setPendingClaims(Number(d.count ?? 0)); })
         .catch(() => {});
     load();
-    const id = window.setInterval(load, 30000);
+    const id = window.setInterval(() => { if (!document.hidden) load(); }, 8000);
     return () => { cancelled = true; window.clearInterval(id); };
   }, [myId, pathname]);
   const pathnameRef = useRef(pathname);

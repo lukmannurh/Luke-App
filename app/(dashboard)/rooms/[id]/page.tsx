@@ -91,11 +91,19 @@ export default async function RoomDetailPage({ params }: PageProps) {
       drawProofHistory = [...drawProofHistory, { proof: drawProof, winners: winnersSnapshot, createdAt: nowIso }];
     }
   }
-  // C4: WhatsApp confirmation goes to the host's own profile number.
-  const { data: hostRow } = await adminForDisq
-    .from("users").select("whatsapp_number" as never).eq("id", fullRoom.host_id)
-    .maybeSingle() as { data: { whatsapp_number: string | null } | null };
-  const hostWhatsapp = hostRow?.whatsapp_number ?? null;
+  // WhatsApp confirmation goes to the number saved on THIS room;
+  // legacy profile number only as fallback for older rooms.
+  const { data: roomWa } = await adminForDisq
+    .from("rooms").select("host_whatsapp,claim_expiry_minutes" as never).eq("id", id)
+    .maybeSingle() as { data: { host_whatsapp: string | null; claim_expiry_minutes: number | null } | null };
+  let hostWhatsapp = roomWa?.host_whatsapp ?? null;
+  if (!hostWhatsapp) {
+    const { data: hostRow } = await adminForDisq
+      .from("users").select("whatsapp_number" as never).eq("id", fullRoom.host_id)
+      .maybeSingle() as { data: { whatsapp_number: string | null } | null };
+    hostWhatsapp = hostRow?.whatsapp_number ?? null;
+  }
+  const claimExpiryMinutes = roomWa ? roomWa.claim_expiry_minutes : 5;
   // Public claim status (names + status only, never numbers).
   const { data: claimRows } = await adminForDisq
     .from("prize_claims").select("winner_user_id,status").eq("room_id", id).neq("status", "cancelled");
@@ -259,7 +267,7 @@ export default async function RoomDetailPage({ params }: PageProps) {
             />
           </section>
 
-          <PrizeClaim roomId={room.id} roomTitle={room.title} isHost={isHost} hostWhatsapp={hostWhatsapp} isWinner={room.winners.some((w) => w.user_id === currentUserId)} winnerInfo={(() => { const w = room.winners.find((x) => x.user_id === currentUserId); return w ? { username: w.user.username, number: w.selected_number, claimDeadline: w.claim_deadline ?? null } : null; })()} />
+          <PrizeClaim roomId={room.id} roomTitle={room.title} isHost={isHost} hostWhatsapp={hostWhatsapp} claimExpiryMinutes={claimExpiryMinutes} isWinner={room.winners.some((w) => w.user_id === currentUserId)} winnerInfo={(() => { const w = room.winners.find((x) => x.user_id === currentUserId); return w ? { username: w.user.username, number: w.selected_number, claimDeadline: w.claim_deadline ?? null } : null; })()} />
 
           {/* All participants */}
           <section className="mt-6">

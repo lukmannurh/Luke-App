@@ -22,13 +22,13 @@ export function RoomList({ rooms }: { rooms: RoomListItem[] }) {
   return (
     <>
       {/* Filter tabs */}
-      <div className="flex gap-2 overflow-x-auto pb-1">
+      <div className="mt-3 flex snap-x gap-2 overflow-x-auto px-0.5 pb-3 pt-1 [-webkit-overflow-scrolling:touch]">
         {FILTERS.map((f) => (
           <button
             key={f.key}
             type="button"
             onClick={() => setFilter(f.key)}
-            className={`brutal-press-sm min-h-[44px] flex-shrink-0 rounded-xl px-4 py-2 font-display text-sm ${
+            className={`brutal-press-sm min-h-[44px] shrink-0 snap-start whitespace-nowrap rounded-xl px-4 py-2 font-display text-sm ${
               filter === f.key
                 ? "bg-primary text-primary-foreground"
                 : "bg-card text-card-foreground"

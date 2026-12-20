@@ -9,7 +9,6 @@ import { useMySession } from "@/lib/use-my-profile";
 import { UpdateUsernameForm } from "@/components/profile/UpdateUsernameForm";
 import { UpdatePasswordForm } from "@/components/profile/UpdatePasswordForm";
 import { LinkGoogleButton } from "@/components/profile/LinkGoogleButton";
-import { WhatsAppNumberForm } from "@/components/profile/WhatsAppNumberForm";
 import nextDynamic from "next/dynamic";
 // Avatar upload pulls image-compression code; split it out of the profile
 // page's initial JS and load it after first paint.
@@ -182,7 +181,6 @@ export function ProfileClient() {
             )}
             </div>
           </div>
-          <WhatsAppNumberForm />
           <LinkGoogleButton />
           <div className="brutal rounded-2xl bg-card p-5 text-card-foreground">
             <h3 className="font-display text-base">{t("profilePhoto")}</h3>

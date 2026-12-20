@@ -11,7 +11,7 @@ async function ctx(id: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
   const admin = createAdminClient();
-  const { data: room } = await admin.from("rooms").select("id,host_id,state,title").eq("id", id).maybeSingle();
+  const { data: room } = await admin.from("rooms").select("id,host_id,state,title,host_whatsapp,claim_expiry_minutes" as never).eq("id", id).maybeSingle() as { data: { id: string; host_id: string; state: string; title: string; host_whatsapp: string | null; claim_expiry_minutes: number | null } | null };
   const { data: profile } = await admin.from("users").select("role").eq("id", user.id).maybeSingle();
   return { user, admin, room, isAdmin: profile?.role === "admin" };
 }
@@ -20,7 +20,7 @@ async function ctx(id: string) {
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params; const c = await ctx(id);
   if (!c?.room) return NextResponse.json({ error: "Not found" }, { status: 404 });
-  let q = c.admin.from("prize_claims").select("id,winner_user_id,ewallet_type,ewallet_number,owner_name,name_flag,status,claimed_at,sent_at,verify_code" as never).eq("room_id", id);
+  let q = c.admin.from("prize_claims").select("id,winner_user_id,ewallet_type,ewallet_number,owner_name,name_flag,status,claimed_at,sent_at,verify_code,bank_name,transfer_fee,operator,note" as never).eq("room_id", id);
   if (!(c.isAdmin || c.room.host_id === c.user.id)) q = q.eq("winner_user_id", c.user.id);
   const { data } = await q;
   const hostView = c.isAdmin || c.room.host_id === c.user.id;
@@ -30,11 +30,23 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     ? await c.admin.from("public_profiles").select("id,username").in("id", ids)
     : { data: [] as { id: string; username: string }[] };
   const names = new Map((profiles ?? []).map((pr) => [pr.id, pr.username]));
+  const { data: winnerRows } = await c.admin.from("winners")
+    .select("user_id,selected_number,sequence").eq("room_id", id);
+  const winNum = new Map((winnerRows ?? []).map((w) => [w.user_id, w]));
   const claims = rows.map((cl) => ({
     ...(hostView ? cl : { ...cl, name_flag: null }),
     username: names.get(cl.winner_user_id as string) ?? "Unknown",
+    winning_number: winNum.get(cl.winner_user_id as string)?.selected_number ?? null,
+    sequence: winNum.get(cl.winner_user_id as string)?.sequence ?? null,
   }));
-  return NextResponse.json({ claims });
+  // Room WhatsApp first; legacy profile number as fallback for old rooms.
+  let hostWhatsapp = c.room.host_whatsapp ?? null;
+  if (!hostWhatsapp) {
+    const { data: hostRow } = await c.admin.from("users").select("whatsapp_number" as never)
+      .eq("id", c.room.host_id).maybeSingle() as { data: { whatsapp_number: string | null } | null };
+    hostWhatsapp = hostRow?.whatsapp_number ?? null;
+  }
+  return NextResponse.json({ claims, hostWhatsapp, claimExpiryMinutes: c.room.claim_expiry_minutes ?? null });
 }
 
 /** POST: two steps. {press:true} locks the claim and stops the 5-minute
@@ -76,16 +88,22 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const type = String(body.ewalletType ?? "");
   const number = String(body.ewalletNumber ?? "").replace(/[\s-]/g, "").replace(/^\+62/, "0");
   const owner = String(body.ownerName ?? "").trim();
+  const bankName = String(body.bankName ?? "").trim().slice(0, 60);
+  const operator = String(body.operator ?? "").trim().slice(0, 40);
+  const note = String(body.note ?? "").trim().slice(0, 200);
+  const feeRaw = body.transferFee === "" || body.transferFee == null ? null : Number(body.transferFee);
+  const feeOk = feeRaw === null || (Number.isInteger(feeRaw) && feeRaw >= 0 && feeRaw <= 10000000);
   const TYPES = ["DANA", "OVO", "GoPay", "ShopeePay", "LinkAja", "Sakuku", "DOKU", "Bank", "Pulsa", "Lainnya"];
   const detailOk =
-    type === "Bank" ? /^\d{6,20}$/.test(number)
-    : type === "Lainnya" ? number.length >= 3 && number.length <= 100
-    : /^08\d{8,13}$/.test(number);
-  if (!TYPES.includes(type) || !detailOk || owner.length < 3)
-    return NextResponse.json({ error: { message: "Enter a valid prize type, detail (number/account/contact) and owner name." } }, { status: 400 });
+    type === "Bank" ? /^\d{6,20}$/.test(number) && bankName.length >= 2 && owner.length >= 3
+    : type === "Pulsa" ? /^08\d{8,13}$/.test(number)
+    : type === "Lainnya" ? number.length >= 3 && number.length <= 100 && owner.length >= 3
+    : /^08\d{8,13}$/.test(number) && owner.length >= 3;
+  if (!TYPES.includes(type) || !detailOk || !feeOk)
+    return NextResponse.json({ error: { message: "Fill every required field (*) for this prize type with a valid value." } }, { status: 400 });
   const { data: result, error } = await c.admin.rpc("claim_prize_tx", {
     p_room_id: id, p_user_id: c.user.id, p_type: type, p_number: number,
-    p_number_hash: hash(number), p_owner_name: owner,
+    p_number_hash: hash(number), p_owner_name: owner.length >= 3 ? owner : "Tanpa nama",
   });
   if (error || !result) return NextResponse.json({ error: { message: "Claim failed." } }, { status: 500 });
   if (!result.ok) {
@@ -103,7 +121,14 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const existingCode = (result.claim as { verify_code?: string | null } | null)?.verify_code;
   const code = existingCode ?? "LK-" + randomBytes(4).toString("hex").toUpperCase();
   const claimId = (result.claim as { id?: string } | null)?.id;
-  if (claimId && !existingCode) await c.admin.from("prize_claims").update({ verify_code: code } as never).eq("id", claimId);
+  if (claimId) await c.admin.from("prize_claims").update({
+    ...(existingCode ? {} : { verify_code: code }),
+    bank_name: type === "Bank" ? bankName : null,
+    transfer_fee: type === "Bank" ? feeRaw : null,
+    operator: type === "Pulsa" ? (operator || null) : null,
+    note: note || null,
+    owner_name: owner || null,
+  } as never).eq("id", claimId);
   // Tell the host at once: push to their registered devices. The Home-tab
   // badge (claims-pending) covers hosts without push.
   await sendPush([c.room.host_id], {

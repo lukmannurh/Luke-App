@@ -28,6 +28,13 @@ import { parseFingerprint } from "@/lib/utils/fingerprint";
 
 type SupabaseDB = SupabaseClient<Database>;
 
+/** 08…/62…/+62… -> 62…; empty/invalid -> null. */
+export function normalizeWhatsapp(raw?: string | null): string | null {
+  let n = String(raw ?? "").replace(/\D/g, "");
+  if (n.startsWith("0")) n = "62" + n.slice(1);
+  return /^62\d{8,14}$/.test(n) ? n : null;
+}
+
 // ──────────────────────────────────────────────
 // createRoom
 // ──────────────────────────────────────────────
@@ -40,6 +47,8 @@ export interface CreateRoomData {
   deadline: string;
   totalWinners: number;
   prizePool?: number;
+  claimExpiryMinutes?: number | null;
+  hostWhatsapp?: string;
   deviceFingerprint: string;
 }
 
@@ -66,7 +75,7 @@ export async function createRoom(
     throw validationError("Room data is invalid.", fields);
   }
 
-  const { title, description, minNumber, maxNumber, deadline, totalWinners, prizePool, deviceFingerprint } =
+  const { title, description, minNumber, maxNumber, deadline, totalWinners, prizePool, claimExpiryMinutes, hostWhatsapp, deviceFingerprint } =
     result.data;
 
   // Creating a room is FREE; the optional prize pool is deducted in the
@@ -103,6 +112,8 @@ export async function createRoom(
   const { error: hashError } = await supabase
     .from("rooms")
     .update({
+      claim_expiry_minutes: claimExpiryMinutes ?? null,
+      host_whatsapp: normalizeWhatsapp(hostWhatsapp),
       host_device_hash: fp?.deviceHash ?? null,
       host_legacy_hash: fp?.legacyDeviceHash ?? null,
       host_model_hash: fp?.modelHash ?? null,

@@ -58,7 +58,7 @@ export function RoomsClient() {
     (r.title + " " + r.host.username).toLowerCase().includes(query.toLowerCase()));
   return (
     <div>
-      <div className="mt-4 flex flex-col gap-2">
+      <div className="mt-6">
         <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("searchRooms")}
           className="neo-input min-h-[48px] w-full px-3" type="search" />
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useMounted } from "@/lib/hooks/useMounted";
 import { deviceFingerprint } from "@/lib/device-fingerprint";
 import { useRouter } from "next/navigation";
@@ -72,6 +72,14 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
   const mounted = useMounted();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [claimExpiry, setClaimExpiry] = useState<string>("5");
+  const [hostWhatsapp, setHostWhatsapp] = useState("");
+  // Prefill from the number already saved on the account (Lukman/admin),
+  // editable per room; nothing is set in Profile any more.
+  useEffect(() => {
+    fetch("/api/profile/whatsapp").then((r) => r.json())
+      .then((d) => { if (d.whatsappNumber) setHostWhatsapp(d.whatsappNumber); }).catch(() => {});
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -117,6 +125,8 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
       deadline: deadlineDate.toISOString(),
       totalWinners: data.totalWinners,
       prizePool: data.prizePool,
+      claimExpiryMinutes: claimExpiry === "never" ? null : Number(claimExpiry),
+      hostWhatsapp,
     };
 
     try {
@@ -217,7 +227,12 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
           type="button"
           onClick={() => {
             const el = document.getElementById("description") as HTMLTextAreaElement | null;
-            if (el) { el.value = t("standardRules"); el.dispatchEvent(new Event("input", { bubbles: true })); }
+            if (el) {
+              el.value = claimExpiry === "never"
+                ? t("standardRulesNoExpiry")
+                : t("standardRulesExpiry").replace("{minutes}", claimExpiry);
+              el.dispatchEvent(new Event("input", { bubbles: true }));
+            }
           }}
           className="brutal-press-sm min-h-[40px] rounded-lg bg-card px-3 text-sm font-bold"
         >
@@ -375,6 +390,33 @@ export function CreateRoomForm({ credits = 0 }: { credits?: number }) {
             {errors.prizePool}
           </p>
         )}
+      </div>
+
+      {/* Claim expiry choice */}
+      <div className="space-y-1">
+        <label htmlFor="claimExpiry" className="block font-bold text-sm">
+          {t("claimExpiryLabel")} <span aria-hidden="true">*</span>
+        </label>
+        <select id="claimExpiry" value={claimExpiry} onChange={(e) => setClaimExpiry(e.target.value)}
+          className="neo-input" style={{ appearance: "none", cursor: "pointer" }}>
+          {[1, 3, 5, 10, 15, 30, 60].map((m) => (
+            <option key={m} value={m}>{t("claimExpiryMinutes").replace("{minutes}", String(m))}</option>
+          ))}
+          <option value="never">{t("claimExpiryNever")}</option>
+        </select>
+        <p className="text-xs" style={{ color: "var(--color-muted-foreground)" }}>{t("claimExpiryHint")}</p>
+      </div>
+
+      {/* Host WhatsApp for this room */}
+      <div className="space-y-1">
+        <label htmlFor="hostWhatsapp" className="block font-bold text-sm">
+          {t("hostWhatsappRoomLabel")}
+        </label>
+        <input id="hostWhatsapp" value={hostWhatsapp} onChange={(e) => setHostWhatsapp(e.target.value)}
+          placeholder={t("whatsappPlaceholder")} inputMode="tel" autoComplete="tel" className="neo-input" />
+        <p className="text-xs" style={{ color: "var(--color-muted-foreground)" }}>
+          {t("hostWhatsappRoomHint")} {t("whatsappFormatHint")}
+        </p>
       </div>
 
       {/* Submit */}
