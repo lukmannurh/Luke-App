@@ -35,6 +35,7 @@ interface WinnerDisplayProps {
   isHost?: boolean;
   disqualified?: { username: string; reason: string }[];
   drawProof?: string;
+  drawProofHistory?: { proof: string; winners: string; createdAt: string }[];
   publicClaims?: { username: string; status: string }[];
 }
 
@@ -42,7 +43,7 @@ interface WinnerDisplayProps {
  * WinnerDisplay — Server Component.
  * Static display of winners in sequence order. No realtime needed.
  */
-export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualified, drawProof, publicClaims }: WinnerDisplayProps) {
+export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualified, drawProof, drawProofHistory, publicClaims }: WinnerDisplayProps) {
   const { t } = useTranslation();
   const sortedWinners = [...winners].sort((a, b) => a.sequence - b.sequence);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -72,12 +73,12 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
   }, [iWon, t]);
   async function copyAnnouncement() {
     const lines = [
-      `Hasil undian: ${room.title}`,
-      ...sortedWinners.map((w) => `#${w.sequence} ${w.username} - nomor ${w.selectedNumber}`),
-      ...(disqualified ?? []).map((d) => `Didiskualifikasi: ${d.username} (${d.reason === "claim_timeout" ? t("reasonClaimTimeout") : t("reasonHost")})`),
-      ...(publicClaims ?? []).map((c) => `Klaim ${c.username}: ${c.status === "sent" ? t("claimStatusSent") : t("claimStatusClaimed")}`),
+      `${t("announceResult")}: ${room.title}`,
+      ...sortedWinners.map((w) => `#${w.sequence} ${w.username} - ${t("announceNumber")} ${w.selectedNumber}`),
+      ...(disqualified ?? []).map((d) => `${t("announceDisqualified")}: ${d.username} (${d.reason === "claim_timeout" ? t("reasonClaimTimeout") : t("reasonHost")})`),
+      ...(publicClaims ?? []).map((c) => `${t("announceClaim")} ${c.username}: ${c.status === "sent" ? t("claimStatusSent") : t("claimStatusClaimed")}`),
       drawProof ? `${t("drawProof")}: ${drawProof}` : "",
-      "Pemenang klaim di web dalam 5 menit, lalu konfirmasi WhatsApp tanpa mengubah format.",
+      t("announceFooter"),
     ].filter(Boolean);
     await navigator.clipboard.writeText(lines.join("\n"));
     setCopied(true); setTimeout(() => setCopied(false), 2000);
@@ -167,7 +168,7 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
           <span className="brutal mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-card text-card-foreground">
             <Users className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
           </span>
-          <p className="font-bold mt-3">{t("noParticipantsNoWinners")}</p>
+          <p className="font-bold mt-3">{(room.drawingParticipantCount ?? 0) > 0 ? t("noWinnersLeft") : t("noParticipantsNoWinners")}</p>
         </div>
       ) : (
         <ol className="space-y-3" aria-label="Winners list">
@@ -253,6 +254,16 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
         <div className="neo-card mt-4 p-4">
           <h3 className="font-display text-base">{t("drawProof")}: <span className="font-mono">{drawProof}</span></h3>
           <p className="mt-1 text-sm font-medium text-muted-foreground">{t("drawProofDesc")}</p>
+          {drawProofHistory && drawProofHistory.length > 1 && (
+            <div className="mt-3">
+              <h4 className="text-sm font-bold">{t("drawProofHistory")}</h4>
+              <ul className="mt-1 space-y-1 text-sm font-medium">
+                {drawProofHistory.map((h, i) => (
+                  <li key={i}><span className="font-mono">{h.proof}</span>{h.winners ? <> — {h.winners}</> : null} · <LocalTime iso={h.createdAt} format="timestamp" /></li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
       {disqualified && disqualified.length > 0 && (
