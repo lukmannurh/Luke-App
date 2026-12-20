@@ -83,8 +83,11 @@ export default async function RoomDetailPage({ params }: PageProps) {
     drawProofHistory = (histRows ?? []).map((h) => ({ proof: h.proof, winners: h.winners, createdAt: h.created_at }));
     if (!drawProofHistory.some((h) => h.proof === drawProof)) {
       const nowIso = new Date().toISOString();
+      // Idempotent: unique (room_id, proof) + ignoreDuplicates, so
+      // concurrent page loads cannot add duplicate history rows.
       await adminForDisq.from("draw_proof_history" as never)
-        .insert({ room_id: id, proof: drawProof, winners: winnersSnapshot } as never);
+        .upsert({ room_id: id, proof: drawProof, winners: winnersSnapshot } as never,
+          { onConflict: "room_id,proof", ignoreDuplicates: true });
       drawProofHistory = [...drawProofHistory, { proof: drawProof, winners: winnersSnapshot, createdAt: nowIso }];
     }
   }

@@ -47,6 +47,8 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
   const { t } = useTranslation();
   const sortedWinners = [...winners].sort((a, b) => a.sequence - b.sequence);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [redrawError, setRedrawError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const alerted = useRef(false);
   const iWon = winners.some((w) => w.userId === currentUserId);
@@ -83,16 +85,20 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
     await navigator.clipboard.writeText(lines.join("\n"));
     setCopied(true); setTimeout(() => setCopied(false), 2000);
   }
+  // Inline confirmation, never window.confirm/alert: native dialogs block
+  // the main thread and freeze the page in embedded/automated browsers
+  // (Light audit round 2, 20 Dec 2026).
   async function disqualify(userId: string) {
-    if (!window.confirm(t("disqualifyConfirm"))) return;
-    setBusyId(userId);
-    const res = await fetch(`/api/rooms/${room.id}/redraw`, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cancelledUserId: userId }),
-    });
-    setBusyId(null);
-    if (res.ok) window.location.reload();
-    else alert((await res.json().catch(() => ({})))?.error?.message ?? "Redraw failed.");
+    setBusyId(userId); setRedrawError(null);
+    try {
+      const res = await fetch(`/api/rooms/${room.id}/redraw`, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ cancelledUserId: userId }),
+      });
+      if (res.ok) { window.location.reload(); return; }
+      setRedrawError((await res.json().catch(() => ({})))?.error?.message ?? "Redraw failed.");
+    } catch { setRedrawError("Redraw failed."); }
+    setBusyId(null); setConfirmId(null);
   }
   const [replaying, setReplaying] = useState(0);
 
@@ -227,11 +233,26 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
                   <p className="text-sm" style={{ color: "var(--color-muted-foreground)" }}>
                     {t("winningNumber")} <strong>{winner.selectedNumber}</strong>
                   </p>
-                  {isHost && (
-                    <button type="button" disabled={busyId === winner.userId} onClick={() => disqualify(winner.userId)}
+                  {isHost && confirmId !== winner.userId && (
+                    <button type="button" disabled={busyId === winner.userId} onClick={() => { setRedrawError(null); setConfirmId(winner.userId); }}
                       className="brutal-press-sm mt-2 min-h-[40px] rounded-lg bg-pink px-3 text-sm font-bold disabled:opacity-60">
                       {t("disqualify")}
                     </button>
+                  )}
+                  {isHost && confirmId === winner.userId && (
+                    <span className="mt-2 block rounded-lg border-2 border-[var(--color-border)] bg-card p-3">
+                      <span className="block text-sm font-bold">{t("disqualifyConfirm")}</span>
+                      <span className="mt-2 flex gap-2">
+                        <button type="button" disabled={busyId === winner.userId} onClick={() => disqualify(winner.userId)}
+                          className="brutal-press-sm min-h-[40px] rounded-lg bg-pink px-3 text-sm font-bold disabled:opacity-60">
+                          {t("disqualify")}
+                        </button>
+                        <button type="button" disabled={busyId === winner.userId} onClick={() => setConfirmId(null)}
+                          className="brutal-press-sm min-h-[40px] rounded-lg bg-card px-3 text-sm font-bold disabled:opacity-60">
+                          {t("cancel")}
+                        </button>
+                      </span>
+                    </span>
                   )}
                 </div>
               </li>
@@ -240,6 +261,9 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
         </ol>
       )}
 
+      {redrawError && (
+        <p role="alert" className="neo-card mt-4 p-4 text-sm font-bold">{redrawError}</p>
+      )}
       {publicClaims && publicClaims.length > 0 && (
         <div className="neo-card mt-4 p-4">
           <h3 className="font-display text-base">{t("claimStatusPublic")}</h3>
