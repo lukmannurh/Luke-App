@@ -39,9 +39,11 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     winning_number: winNum.get(cl.winner_user_id as string)?.selected_number ?? null,
     sequence: winNum.get(cl.winner_user_id as string)?.sequence ?? null,
   }));
-  // Room WhatsApp first; legacy profile number as fallback for old rooms.
-  let hostWhatsapp = c.room.host_whatsapp ?? null;
-  if (!hostWhatsapp) {
+  // Host WhatsApp is private: only the host/admin and actual winners of
+  // this room may see it. Any other signed-in user gets null.
+  const isWinner = (winnerRows ?? []).some((w) => w.user_id === c.user.id);
+  let hostWhatsapp = hostView || isWinner ? (c.room.host_whatsapp ?? null) : null;
+  if ((hostView || isWinner) && !hostWhatsapp) {
     const { data: hostRow } = await c.admin.from("users").select("whatsapp_number" as never)
       .eq("id", c.room.host_id).maybeSingle() as { data: { whatsapp_number: string | null } | null };
     hostWhatsapp = hostRow?.whatsapp_number ?? null;

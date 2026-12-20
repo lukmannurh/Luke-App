@@ -9,6 +9,7 @@ const withSerwist = withSerwistInit({
 });
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   experimental: {
     // Router cache: tab pages stay reusable for 30s, so switching back to a
     // tab shows the previous data instantly and revalidates in background
@@ -66,7 +67,7 @@ const nextConfig: NextConfig = {
           // escaping is the XSS defence, CSP is defence-in-depth here.
           "script-src 'self' 'unsafe-inline'",
           "style-src 'self' 'unsafe-inline'",
-          "img-src 'self' data: blob: https:",
+          "img-src 'self' data: blob: https://*.supabase.co https://*.googleusercontent.com",
           "font-src 'self' data:",
           "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
           "worker-src 'self' blob:",

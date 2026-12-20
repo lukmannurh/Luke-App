@@ -9,6 +9,33 @@ import { createServerClient } from "@supabase/ssr";
  * Protected routes: everything else
  */
 export async function proxy(request: NextRequest) {
+  // CSRF defence-in-depth for cookie-authenticated API mutations.
+  // SameSite=Lax already withholds the session cookie on cross-site POSTs
+  // in modern browsers, but the server must not rely on that alone:
+  // a mutating /api/* request whose Origin (or Sec-Fetch-Site) is
+  // cross-site is rejected outright. Bearer-authenticated cron/draw
+  // routes are exempt (no cookie involved). Requests with no Origin
+  // header (non-browser clients) pass; browsers always send Origin on
+  // cross-site POSTs.
+  const method = request.method.toUpperCase();
+  if (
+    ["POST", "PUT", "PATCH", "DELETE"].includes(method) &&
+    request.nextUrl.pathname.startsWith("/api/") &&
+    !request.nextUrl.pathname.startsWith("/api/cron") &&
+    !/^\/api\/rooms\/[^/]+\/draw$/.test(request.nextUrl.pathname)
+  ) {
+    const origin = request.headers.get("origin");
+    const fetchSite = request.headers.get("sec-fetch-site");
+    let originHost: string | null = null;
+    try { originHost = origin ? new URL(origin).host : null; } catch { originHost = "invalid"; }
+    if ((originHost && originHost !== request.nextUrl.host) || fetchSite === "cross-site") {
+      return NextResponse.json(
+        { error: { code: "FORBIDDEN", message: "Cross-site request rejected." } },
+        { status: 403 }
+      );
+    }
+  }
+
   if (request.nextUrl.pathname.startsWith('/release/') || request.nextUrl.pathname.endsWith('.apk')) {
     return NextResponse.next();
   }
