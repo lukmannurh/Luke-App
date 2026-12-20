@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Home, History, User, ShieldAlert, MessageCircle } from "lucide-react";
@@ -43,16 +43,78 @@ export function MobileNav() {
   const { t } = useTranslation();
   const [hasUnread, setHasUnread] = useState(false);
   const supabase = useMemo(() => createClient(), []);
+  const myId = session?.userId ?? null;
+  const pathnameRef = useRef(pathname);
+  const myIdRef = useRef(myId);
+  useEffect(() => {
+    pathnameRef.current = pathname;
+    myIdRef.current = myId;
+  }, [pathname, myId]);
+
+  // Opening chat marks everything read, persistently per user, so the dot
+  // does not reappear after leaving the tab or reloading. The badge is
+  // derived from pathname, so no state reset is needed here.
+  useEffect(() => {
+    if (pathname === "/chat") {
+      const timer = window.setTimeout(() => setHasUnread(false), 0);
+      if (myId) {
+        try {
+          window.localStorage.setItem(`luke-chat-last-read:${myId}`, new Date().toISOString());
+        } catch {
+          // Storage unavailable; in-memory reset still applies.
+        }
+      }
+      return () => window.clearTimeout(timer);
+    }
+  }, [pathname, myId]);
+
+  // On load (or user change), detect messages that arrived while away.
+  useEffect(() => {
+    if (!myId || pathnameRef.current === "/chat") return;
+    let cancelled = false;
+    (async () => {
+      let lastRead: string | null = null;
+      try {
+        lastRead = window.localStorage.getItem(`luke-chat-last-read:${myId}`);
+      } catch {
+        lastRead = null;
+      }
+      if (!lastRead) {
+        // First run for this user: treat history as read, no false dot.
+        try {
+          window.localStorage.setItem(`luke-chat-last-read:${myId}`, new Date().toISOString());
+        } catch {
+          // Ignore storage failures.
+        }
+        return;
+      }
+      const { data } = await supabase
+        .from("global_chat")
+        .select("created_at,user_id")
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (cancelled) return;
+      const latest = data?.[0];
+      if (latest && latest.user_id !== myId && latest.created_at > lastRead) {
+        setHasUnread(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [myId, supabase]);
 
   useEffect(() => {
-    // Subscribe to global chat
+    // Subscribe once; refs keep pathname/user current without resubscribing.
+    // Reactions and deletes are UPDATE/DELETE, so they never light the dot.
     const channel = supabase
       .channel("mobile-nav-chat")
       .on(
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "global_chat" },
-        () => {
-          if (pathname !== "/chat") {
+        (payload) => {
+          const sender = (payload.new as { user_id?: string } | null)?.user_id;
+          if (pathnameRef.current !== "/chat" && sender !== myIdRef.current) {
             setHasUnread(true);
           }
         }
@@ -62,7 +124,7 @@ export function MobileNav() {
     return () => {
       supabase.removeChannel(channel);
     };
-  }, [pathname, supabase]);
+  }, [supabase]);
 
   if (pathname === "/") return null;
 
