@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useTranslation } from "@/components/i18n/LanguageContext";
+import Link from "next/link";
 
 type Claim = { id: string; winner_user_id: string; ewallet_type: string; ewallet_number: string; owner_name: string; name_flag?: string | null; status: string; verify_code?: string | null };
 
@@ -33,10 +34,28 @@ export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, hostWhatsapp, 
     load(); router.refresh();
   }
   if (!isWinner && !isHost) return null;
-  // Host with no claims yet: nothing to show, no empty card.
-  if (isHost && !isWinner && claims.length === 0) return null;
+  const pending = claims.filter((c) => c.status === "claimed").length;
   return (
-    <section className="neo-card mt-6 p-5">
+    <section className="neo-card mt-6 p-5" aria-label={t("hostClaimsHeading")}>
+      {isHost && (
+        <div className="mb-3">
+          <h3 className="flex flex-wrap items-center gap-2 font-display text-lg">
+            {t("hostClaimsHeading")}
+            {pending > 0 && (
+              <span className="inline-flex min-h-[24px] items-center rounded-full bg-[#FF4500] px-2 text-xs font-black text-white">
+                {t("hostClaimsPending").replace("{count}", String(pending))}
+              </span>
+            )}
+          </h3>
+          {claims.length === 0 && <p className="mt-1 text-sm font-medium text-muted-foreground">{t("hostClaimsEmpty")}</p>}
+          {!hostWhatsapp && (
+            <p className="mt-2 text-sm font-bold">
+              {t("hostNoWhatsapp")}{" "}
+              <Link href="/profile" className="underline">{t("hostSetWhatsapp")}</Link>
+            </p>
+          )}
+        </div>
+      )}
       {isWinner && !mine && (
         <form onSubmit={submit} className="mt-3 flex flex-col gap-3">
           <p className="text-sm font-medium">{t("claimWonDesc")} {t("claimNoEdit")} {t("claimDeadlineNote")}
@@ -74,6 +93,8 @@ export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, hostWhatsapp, 
         <p className="mt-3 text-sm font-medium">{t("claimWaNoHostNumber")}</p>
       )}
       {isWinner && mine && mine.status === "claimed" && hostWhatsapp && (
+        <>
+        <p className="mt-3 text-sm font-bold">{t("claimWaNext")}</p>
         <a
           href={`https://wa.me/${hostWhatsapp}?text=${encodeURIComponent(
             `Halo, saya pemenang giveaway Luke App.\n\nRoom: ${roomTitle ?? "-"}\nUsername: ${winnerInfo?.username ?? "-"}\nNomor menang: ${winnerInfo?.number ?? "-"}\nNomor E-wallet/Rekening: ${mine.ewallet_type} ${mine.ewallet_number}\nNama E-wallet/Rekening: ${mine.owner_name}\nKode verifikasi: ${mine.verify_code ?? "-"}\n\nMohon dikonfirmasi, terima kasih.\n(Format dibuat otomatis dari web Luke App, jangan diubah manual.)`
@@ -83,6 +104,7 @@ export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, hostWhatsapp, 
         >
           {t("claimWaConfirm")}
         </a>
+        </>
       )}
     </section>
   );

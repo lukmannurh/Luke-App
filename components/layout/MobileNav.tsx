@@ -42,8 +42,23 @@ export function MobileNav() {
   const shownPath = pendingHref ?? pathname;
   const { t } = useTranslation();
   const [hasUnread, setHasUnread] = useState(false);
+  const [pendingClaims, setPendingClaims] = useState(0);
   const supabase = useMemo(() => createClient(), []);
   const myId = session?.userId ?? null;
+  // Host claim badge: poll pending winner claims so a new claim lights the
+  // Home tab even without push. Refresh on tab change and every 30s.
+  useEffect(() => {
+    if (!myId) return;
+    let cancelled = false;
+    const load = () =>
+      fetch("/api/host/claims-pending")
+        .then((r) => r.json())
+        .then((d) => { if (!cancelled) setPendingClaims(Number(d.count ?? 0)); })
+        .catch(() => {});
+    load();
+    const id = window.setInterval(load, 30000);
+    return () => { cancelled = true; window.clearInterval(id); };
+  }, [myId, pathname]);
   const pathnameRef = useRef(pathname);
   const myIdRef = useRef(myId);
   useEffect(() => {
@@ -140,6 +155,7 @@ export function MobileNav() {
           Icon={navItems[0].icon}
           id={navItems[0].id}
           active={shownPath === "/rooms" || shownPath.startsWith("/rooms/") && !shownPath.startsWith("/rooms/history") && !shownPath.startsWith("/rooms/create")}
+          badgeCount={pendingClaims}
         />
         <NavTab onNavigate={setPendingHref}
           href={navItems[1].href}
@@ -184,6 +200,7 @@ function NavTab({
   id,
   active,
   badge,
+  badgeCount,
   onNavigate,
 }: {
   href: string;
@@ -192,6 +209,7 @@ function NavTab({
   id: string;
   active: boolean;
   badge?: boolean;
+  badgeCount?: number;
   onNavigate: (href: string) => void;
 }) {
   const { t } = useTranslation();
@@ -214,6 +232,11 @@ function NavTab({
       <span className="pointer-events-none max-w-full truncate">{label}</span>
       {badge && (
         <span aria-label={t("unreadMessages")} className="absolute top-1 right-2 h-3 w-3 rounded-full bg-[#FF4500] border-2 border-black"></span>
+      )}
+      {!!badgeCount && badgeCount > 0 && (
+        <span aria-label={t("pendingClaims")} className="absolute top-0.5 right-1 flex min-h-[20px] min-w-[20px] items-center justify-center rounded-full bg-[#FF4500] px-1 text-[11px] font-black text-white border-2 border-black">
+          {badgeCount > 9 ? "9+" : badgeCount}
+        </span>
       )}
     </Link>
   );

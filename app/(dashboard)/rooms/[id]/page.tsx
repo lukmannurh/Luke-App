@@ -259,6 +259,8 @@ export default async function RoomDetailPage({ params }: PageProps) {
             />
           </section>
 
+          <PrizeClaim roomId={room.id} roomTitle={room.title} isHost={isHost} hostWhatsapp={hostWhatsapp} isWinner={room.winners.some((w) => w.user_id === currentUserId)} winnerInfo={(() => { const w = room.winners.find((x) => x.user_id === currentUserId); return w ? { username: w.user.username, number: w.selected_number, claimDeadline: w.claim_deadline ?? null } : null; })()} />
+
           {/* All participants */}
           <section className="mt-6">
             <h2 className="font-display text-lg"><Tr k="participantsHeading" /></h2>
@@ -268,7 +270,6 @@ export default async function RoomDetailPage({ params }: PageProps) {
                 currentUserId={currentUserId}
                 flags={flags} roomId={room.id} isHost={isHost}
               />
-              <PrizeClaim roomId={room.id} roomTitle={room.title} isHost={isHost} hostWhatsapp={hostWhatsapp} isWinner={room.winners.some((w) => w.user_id === currentUserId)} winnerInfo={(() => { const w = room.winners.find((x) => x.user_id === currentUserId); return w ? { username: w.user.username, number: w.selected_number, claimDeadline: w.claim_deadline ?? null } : null; })()} />
             </div>
           </section>
         </>

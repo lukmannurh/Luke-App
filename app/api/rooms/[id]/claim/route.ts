@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createHash, randomBytes } from "crypto";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 import { claimLimiter } from "@/lib/utils/rate-limit";
+import { sendPush } from "@/lib/push";
 
 const hash = (v: string) => createHash("sha256").update("luke-ewallet:" + v).digest("hex");
 
@@ -10,7 +11,7 @@ async function ctx(id: string) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
   const admin = createAdminClient();
-  const { data: room } = await admin.from("rooms").select("id,host_id,state").eq("id", id).maybeSingle();
+  const { data: room } = await admin.from("rooms").select("id,host_id,state,title").eq("id", id).maybeSingle();
   const { data: profile } = await admin.from("users").select("role").eq("id", user.id).maybeSingle();
   return { user, admin, room, isAdmin: profile?.role === "admin" };
 }
@@ -67,6 +68,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const code = "LK-" + randomBytes(4).toString("hex").toUpperCase();
   const claimId = (result.claim as { id?: string } | null)?.id;
   if (claimId) await c.admin.from("prize_claims").update({ verify_code: code } as never).eq("id", claimId);
+  // Tell the host at once: push to their registered devices. The Home-tab
+  // badge (claims-pending) covers hosts without push.
+  await sendPush([c.room.host_id], {
+    title: "Luke App",
+    body: `Klaim pemenang masuk di ${c.room.title}. Buka room untuk cek dan kirim hadiahnya.`,
+    url: `/rooms/${id}`,
+  });
   return NextResponse.json({ claim: { ...(result.claim as object), verify_code: code } }, { status: 201 });
 }
 

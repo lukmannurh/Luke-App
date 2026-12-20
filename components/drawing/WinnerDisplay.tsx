@@ -132,10 +132,13 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
           >
             {t("replayDraw")}
           </button>
-          <button type="button" onClick={copyAnnouncement}
-            className="brutal-press mt-3 min-h-[48px] w-full rounded-xl bg-card px-4 font-bold text-card-foreground">
-            {copied ? t("copied") : t("copyAnnouncement")}
-          </button>
+          {isHost && (
+            <button type="button" onClick={copyAnnouncement}
+              className="brutal-press mt-3 min-h-[48px] w-full rounded-xl bg-card px-4 font-bold text-card-foreground">
+              {copied ? t("copied") : t("copyAnnouncement")}
+            </button>
+          )}
+          <p className="mt-2 text-center text-xs font-medium text-muted-foreground">{t("replayNote")}</p>
           {"Notification" in (typeof window !== "undefined" ? window : {}) && typeof Notification !== "undefined" && Notification.permission === "default" && (
             <button type="button" onClick={async () => {
               const perm = await Notification.requestPermission();
@@ -186,6 +189,7 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
                 className="neo-card p-4 flex items-center gap-4"
                 style={{
                   background: isCurrentUser ? "#eff6ff" : undefined,
+                  color: isCurrentUser ? "#111827" : undefined,
                   boxShadow: isCurrentUser
                     ? "var(--shadow-neo-primary)"
                     : "var(--shadow-neo)",
@@ -226,11 +230,11 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
                     {isCurrentUser && (
                       <span className="brutal-press-sm inline-flex shrink-0 items-center gap-1 rounded-full bg-coin px-2 py-0.5 text-xs font-bold text-coin-foreground">
                         <Trophy className="h-3.5 w-3.5" strokeWidth={2.5} aria-hidden="true" />
-                        You
+                        <span className="capitalize">{t("you")}</span>
                       </span>
                     )}
                   </p>
-                  <p className="text-sm" style={{ color: "var(--color-muted-foreground)" }}>
+                  <p className="text-sm" style={{ color: isCurrentUser ? "#374151" : "var(--color-muted-foreground)" }}>
                     {t("winningNumber")} <strong>{winner.selectedNumber}</strong>
                   </p>
                   {isHost && confirmId !== winner.userId && (
