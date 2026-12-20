@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/sonner";
 import { OfflineBanner } from "@/components/layout/OfflineBanner";
 import { ServiceWorkerUpdate } from "@/components/pwa/ServiceWorkerUpdate";
+import { PushPrompt } from "@/components/pwa/PushPrompt";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { LanguageProvider } from "@/components/i18n/LanguageContext";
@@ -95,6 +96,7 @@ export default function RootLayout({
             </a>
             <OfflineBanner />
           <ServiceWorkerUpdate />
+            <PushPrompt />
             {children}
           </LanguageProvider>
           <Toaster
