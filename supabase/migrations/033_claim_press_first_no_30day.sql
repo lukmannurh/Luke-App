@@ -57,6 +57,7 @@ declare
   v_norm text := public.normalize_owner_name(p_owner_name);
   v_similar text;
   v_claim public.prize_claims%rowtype;
+  v_has_claim boolean;
 begin
   if v_norm = '' or length(v_norm) < 3 then
     return jsonb_build_object('ok', false, 'code', 'invalid_name');
@@ -67,7 +68,8 @@ begin
   select * into v_claim from public.prize_claims
   where room_id = p_room_id and winner_user_id = p_user_id and status <> 'cancelled'
   limit 1;
-  if found and v_claim.status in ('claimed','sent') then
+  v_has_claim := found;
+  if v_has_claim and v_claim.status in ('claimed','sent') then
     return jsonb_build_object('ok', false, 'code', 'already_claimed');
   end if;
 
@@ -80,7 +82,7 @@ begin
   order by similarity(owner_name_norm, v_norm) desc
   limit 1;
 
-  if found then
+  if v_has_claim then
     update public.prize_claims set
       ewallet_type = p_type, ewallet_number = p_number, number_hash = p_number_hash,
       owner_name = p_owner_name, owner_name_norm = v_norm,
