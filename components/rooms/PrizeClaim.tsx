@@ -6,7 +6,7 @@ import { useTranslation } from "@/components/i18n/LanguageContext";
 
 type Claim = { id: string; winner_user_id: string; ewallet_type: string; ewallet_number: string; owner_name: string; name_flag?: string | null; status: string; verify_code?: string | null };
 
-export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, winnerInfo }: { roomId: string; roomTitle?: string; isWinner: boolean; isHost: boolean; winnerInfo?: { username: string; number: number; claimDeadline?: string | null } | null }) {
+export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, hostWhatsapp, winnerInfo }: { roomId: string; roomTitle?: string; isWinner: boolean; isHost: boolean; hostWhatsapp?: string | null; winnerInfo?: { username: string; number: number; claimDeadline?: string | null } | null }) {
   const router = useRouter();
   const { t } = useTranslation();
   const statusLabel = (st: string) => st === "claimed" ? t("claimStatusClaimed") : st === "sent" ? t("claimStatusSent") : st === "cancelled" ? t("claimStatusCancelled") : st;
@@ -25,8 +25,8 @@ export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, winnerInfo }: 
     e.preventDefault(); setBusy(true);
     const r = await fetch(`/api/rooms/${roomId}/claim`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ewalletType: type, ewalletNumber: number, ownerName: owner }) });
     const d = await r.json(); setBusy(false);
-    if (!r.ok) { toast.error(d.error?.message ?? t("claimFailedToast")); return; }
-    toast.success(t("claimSentToast")); load();
+    if (!r.ok) { toast.dismiss("claim-toast"); toast.error(d.error?.message ?? t("claimFailedToast"), { id: "claim-toast" }); return; }
+    toast.dismiss("claim-toast"); toast.success(t("claimSentToast"), { id: "claim-toast" }); load();
   }
   async function mark(claimId: string, status: string) {
     await fetch(`/api/rooms/${roomId}/claim`, { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ claimId, status }) });
@@ -70,9 +70,12 @@ export function PrizeClaim({ roomId, roomTitle, isWinner, isHost, winnerInfo }: 
         </ul>
       )}
       {isWinner && mine && <p className="mt-2 text-sm">Status: <b>{statusLabel(mine.status)}</b>{mine.status === "claimed" ? ` — ${t("claimWaitingHost")}.` : ""}</p>}
-      {isWinner && mine && mine.status === "claimed" && (
+      {isWinner && mine && mine.status === "claimed" && !hostWhatsapp && (
+        <p className="mt-3 text-sm font-medium">{t("claimWaNoHostNumber")}</p>
+      )}
+      {isWinner && mine && mine.status === "claimed" && hostWhatsapp && (
         <a
-          href={`https://wa.me/6285156084217?text=${encodeURIComponent(
+          href={`https://wa.me/${hostWhatsapp}?text=${encodeURIComponent(
             `Halo, saya pemenang giveaway Luke App.\n\nRoom: ${roomTitle ?? "-"}\nUsername: ${winnerInfo?.username ?? "-"}\nNomor menang: ${winnerInfo?.number ?? "-"}\nNomor E-wallet/Rekening: ${mine.ewallet_type} ${mine.ewallet_number}\nNama E-wallet/Rekening: ${mine.owner_name}\nKode verifikasi: ${mine.verify_code ?? "-"}\n\nMohon dikonfirmasi, terima kasih.\n(Format dibuat otomatis dari web Luke App, jangan diubah manual.)`
           )}`}
           target="_blank" rel="noopener noreferrer"
