@@ -123,7 +123,13 @@ export async function createRoom(
     logger.error("[rooms.service] host_device_hash update failed", hashError, { roomId: created.id });
   }
   logger.info("[rooms.service] Room created", { roomId: created.id, userId });
-  return created;
+  // Return the values just written, not the pre-update RPC row (which still
+  // carries the column defaults, e.g. claim_expiry_minutes = 5).
+  return {
+    ...created,
+    claim_expiry_minutes: claimExpiryMinutes ?? null,
+    host_whatsapp: normalizeWhatsapp(hostWhatsapp),
+  } as Room;
 }
 
 // ──────────────────────────────────────────────
