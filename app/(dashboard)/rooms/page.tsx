@@ -3,7 +3,7 @@ import { RoomsClient } from "@/components/rooms/RoomsClient";
 import { RoomsHero } from "@/components/rooms/RoomsHero";
 
 export const metadata: Metadata = {
-  title: "Rooms: Luke App",
+  title: { absolute: "Room: Luke App" },
   description: "Join a room and pick your number before the deadline.",
 };
 

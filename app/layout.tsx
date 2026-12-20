@@ -8,6 +8,7 @@ import { ServiceWorkerUpdate } from "@/components/pwa/ServiceWorkerUpdate";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { ThemeProvider } from "@/components/theme/ThemeProvider";
 import { LanguageProvider } from "@/components/i18n/LanguageContext";
+import { Tr } from "@/components/i18n/Tr";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -25,11 +26,11 @@ const archivoBlack = Archivo_Black({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'),
   title: {
-    default: "Luke App: community giveaway rooms",
+    default: "Luke App: room giveaway komunitas",
     template: "%s | Luke App",
   },
   description:
-    "Community giveaway rooms. Pick a number, wait for the draw. New users start with 500 credits.",
+    "Room giveaway komunitas. Pilih nomor, tunggu undiannya. Pengguna baru mulai dengan 500 kredit.",
   keywords: ["giveaway", "community", "lucky draw", "winner", "raffle"],
   authors: [{ name: "Giveaway App" }],
   robots: "index, follow",
@@ -43,16 +44,16 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-icon.png", sizes: "180x180", type: "image/png" }],
   },
   openGraph: {
-    title: "Luke App: community giveaway rooms",
+    title: "Luke App: room giveaway komunitas",
     description:
-      "Pick a number, wait for the draw. New users start with 500 credits.",
+      "Pilih nomor, tunggu undiannya. Pengguna baru mulai dengan 500 kredit.",
     type: "website",
     images: [{ url: "/og.png", width: 512, height: 512, alt: "Luke App" }],
   },
   twitter: {
     card: "summary",
-    title: "Luke App: community giveaway rooms",
-    description: "Pick a number, wait for the draw. New users start with 500 credits.",
+    title: "Luke App: room giveaway komunitas",
+    description: "Pilih nomor, tunggu undiannya. Pengguna baru mulai dengan 500 kredit.",
     images: ["/og.png"],
   },
 };
@@ -77,7 +78,7 @@ export default function RootLayout({
 }>) {
 
   return (
-    <html lang="en" className={cn(spaceGrotesk.variable, archivoBlack.variable, "w-full max-w-full overflow-x-hidden")} suppressHydrationWarning>
+    <html lang="id" className={cn(spaceGrotesk.variable, archivoBlack.variable, "w-full max-w-full overflow-x-hidden")} suppressHydrationWarning>
       <head>
       </head>
       <body className="antialiased min-h-dvh bg-[var(--color-background)] text-[var(--color-foreground)] transition-colors duration-300 w-full max-w-full overflow-x-hidden">
@@ -90,7 +91,7 @@ export default function RootLayout({
           <LanguageProvider>
             {/* Skip to main content — first focusable element for keyboard/screen reader users */}
             <a href="#main-content" className="skip-to-content sr-only focus:not-sr-only">
-              Skip to main content
+              <Tr k="skipToContent" />
             </a>
             <OfflineBanner />
           <ServiceWorkerUpdate />

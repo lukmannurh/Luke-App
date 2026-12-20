@@ -1,6 +1,17 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { useTranslation } from "@/components/i18n/LanguageContext";
+import type { DictionaryKey } from "@/lib/i18n/dictionaries";
+
+function LoadingLabel({ k, className, children }: { k: DictionaryKey; className?: string; children?: React.ReactNode }) {
+  const { t } = useTranslation();
+  return (
+    <div className={className} aria-busy="true" aria-label={t(k)}>
+      {children}
+    </div>
+  );
+}
 
 interface NumberSelectorProps {
   roomId: string;
@@ -19,11 +30,7 @@ const NumberGrid = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div
-        className="flex flex-wrap gap-1.5"
-        aria-busy="true"
-        aria-label="Loading number grid…"
-      >
+      <LoadingLabel k="loadingNumberGrid" className="flex flex-wrap gap-1.5">
         {Array.from({ length: 20 }).map((_, i) => (
           <div
             key={i}
@@ -32,7 +39,7 @@ const NumberGrid = dynamic(
             aria-hidden="true"
           />
         ))}
-      </div>
+      </LoadingLabel>
     ),
   }
 );
@@ -42,12 +49,7 @@ const NumberDropdown = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div
-        className="neo-input animate-pulse"
-        style={{ background: "var(--color-muted)" }}
-        aria-busy="true"
-        aria-label="Loading number picker…"
-      />
+      <LoadingLabel k="loadingNumberPicker" className="neo-input animate-pulse" />
     ),
   }
 );
@@ -57,12 +59,7 @@ const NumberInput = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div
-        className="neo-input animate-pulse"
-        style={{ background: "var(--color-muted)" }}
-        aria-busy="true"
-        aria-label="Loading number input…"
-      />
+      <LoadingLabel k="loadingNumberInput" className="neo-input animate-pulse" />
     ),
   }
 );

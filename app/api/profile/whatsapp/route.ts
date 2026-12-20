@@ -17,8 +17,9 @@ export async function POST(req: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Not authenticated." }, { status: 401 });
   const body = await req.json().catch(() => ({}));
-  let number = String(body.whatsappNumber ?? "").replace(/[\s+-]/g, "");
+  let number = String(body.whatsappNumber ?? "").replace(/\D/g, "");
   if (number.startsWith("0")) number = "62" + number.slice(1);
+  else if (number.startsWith("8")) number = "62" + number;
   if (number !== "" && !/^62\d{8,13}$/.test(number))
     return NextResponse.json({ error: "Enter a valid WhatsApp number, e.g. 081234567890." }, { status: 400 });
   const admin = createAdminClient();

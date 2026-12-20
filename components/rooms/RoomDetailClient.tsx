@@ -31,14 +31,19 @@ const DrawingAnimation = dynamic(
   () => import("@/components/drawing/DrawingAnimation").then((m) => m.DrawingAnimation),
   {
     ssr: false,
-    loading: () => (
-      <div className="neo-card p-8 text-center" aria-busy="true" aria-label="Loading draw animation…">
-        <Dices className="mx-auto mb-4 h-10 w-10 animate-pulse" strokeWidth={2.5} aria-hidden="true" />
-        <p className="font-bold" style={{ fontFamily: "var(--font-display)" }}>Loading draw…</p>
-      </div>
-    ),
+    loading: () => <DrawLoading />,
   }
 );
+
+function DrawLoading() {
+  const { t } = useTranslation();
+  return (
+    <div className="neo-card p-8 text-center" aria-busy="true" aria-label={t("loadingDrawAnimation")}>
+      <Dices className="mx-auto mb-4 h-10 w-10 animate-pulse" strokeWidth={2.5} aria-hidden="true" />
+      <p className="font-bold" style={{ fontFamily: "var(--font-display)" }}>{t("loadingDraw")}</p>
+    </div>
+  );
+}
 
 interface RoomDetailClientProps {
   room: RoomDetail;

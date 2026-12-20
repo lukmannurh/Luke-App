@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 import { ArrowLeft, Gift, Lock, Smartphone, TriangleAlert, Zap } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Sign in: Luke App",
+  title: { absolute: "Masuk: Luke App" },
   description: "Sign in with Google or email, or play as a guest.",
   robots: "noindex",
 };

@@ -53,7 +53,7 @@ export function RoomsClient() {
       </div>
     );
   if (error || !rooms)
-    return <p className="mt-4 text-sm font-medium text-muted-foreground">Failed to load rooms. Pull to retry.</p>;
+    return <p className="mt-4 text-sm font-medium text-muted-foreground">{t("roomsLoadFailed")}</p>;
   const shown = rooms.filter((r) =>
     (r.title + " " + r.host.username).toLowerCase().includes(query.toLowerCase()));
   return (

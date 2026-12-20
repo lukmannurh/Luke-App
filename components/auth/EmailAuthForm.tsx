@@ -219,7 +219,7 @@ export function EmailAuthForm({ redirectTo = "/", mode }: EmailAuthFormProps) {
               boxShadow: "var(--shadow-neo)",
               minHeight: "48px",
             }}
-            aria-label="Play as a guest without creating an account"
+            aria-label={t("playAsGuestAria")}
           >
             {isGuestPending ? (
               <>

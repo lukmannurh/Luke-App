@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { cacheGet, cacheSet } from "@/lib/client-cache";
 import { fetchPublicProfiles, profileOrUnknown } from "@/lib/public-profiles";
-import { Send, X, ArrowDown, Globe, Reply, Copy } from "lucide-react";
+import { Send, X, ArrowDown, Globe, Reply, Copy, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslation } from "@/components/i18n/LanguageContext";
 
@@ -79,6 +79,8 @@ export default function GlobalChatPage() {
   const [isLoading, setIsLoading] = useState(() => !cacheGet("chat-messages"));
   const [replyingTo, setReplyingTo] = useState<ChatMessage | null>(null);
   const [activePopoverMsgId, setActivePopoverMsgId] = useState<string | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [myUsername, setMyUsername] = useState<string | null>(null);
   const [showScrollArrow, setShowScrollArrow] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
@@ -144,6 +146,10 @@ export default function GlobalChatPage() {
     async function loadData() {
       const { data: { session } } = await supabase.auth.getSession();
       setCurrentUserId(session?.user?.id ?? null);
+      if (session?.user?.id) {
+        const mineProfile = await fetchPublicProfiles(supabase, [session.user.id]);
+        setMyUsername(mineProfile.get(session.user.id)?.username ?? null);
+      }
 
       const { data, error } = await supabase
         .from("global_chat")
@@ -228,6 +234,7 @@ export default function GlobalChatPage() {
     // Optimistic: show instantly, swap in the real row, roll back on error.
     const tempId = `temp-${Date.now()}`;
     const mine = [...messages].reverse().find((m) => m.user_id === currentUserId);
+    const myUsers = mine?.users ?? (myUsername ? { username: myUsername } : null);
     setMessages((prev) => [
       ...prev,
       {
@@ -237,7 +244,7 @@ export default function GlobalChatPage() {
         created_at: new Date().toISOString(),
         parent_id: parentId,
         reactions: null,
-        users: mine?.users ?? null,
+        users: myUsers,
       },
     ]);
 
@@ -253,7 +260,7 @@ export default function GlobalChatPage() {
 
     if (error || !inserted) {
       setMessages((prev) => prev.filter((m) => m.id !== tempId));
-      toast.error("Failed to send message.");
+      toast.error(t("chatSendFailed"));
       setNewMessage(msgText);
     } else {
       setMessages((prev) => {
@@ -285,8 +292,27 @@ export default function GlobalChatPage() {
       setMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, reactions: data as Record<string, string> } : m)));
     }
     if (error) {
-      toast.error("Reaction failed. Try again.");
+      toast.error(t("chatReactionFailed"));
       setMessages((prev) => prev.map((m) => (m.id === msgId ? { ...m, reactions: currentReactions } : m)));
+    }
+  }
+
+  async function handleDelete(msgId: string) {
+    setConfirmDeleteId(null);
+    setActivePopoverMsgId(null);
+    const removed = messages.find((m) => m.id === msgId);
+    setMessages((prev) => prev.filter((m) => m.id !== msgId));
+    const { error } = await supabase
+      .from("global_chat")
+      .delete()
+      .eq("id", msgId)
+      .eq("user_id", currentUserId ?? "");
+    if (error) {
+      toast.error(t("chatDeleteFailed"));
+      if (removed) setMessages((prev) => [...prev, removed].sort((a, b) => a.created_at.localeCompare(b.created_at)));
+    } else {
+      toast.success(t("chatDeleted"));
+      cacheSet("chat-messages", messages.filter((m) => m.id !== msgId));
     }
   }
 
@@ -362,7 +388,7 @@ export default function GlobalChatPage() {
                   <div className={`relative max-w-[82%] sm:max-w-[65%] ${isMe ? "" : ""}`}>
                     <div
                       tabIndex={0}
-                      aria-label="Message actions"
+                      aria-label={t("chatMessageActions")}
                       onClick={() => { if (!longPressedRef.current) setActivePopoverMsgId(activePopoverMsgId === msg.id ? null : msg.id); longPressedRef.current = false; }}
                       onKeyDown={(e) => { if (e.key === "Enter") setActivePopoverMsgId(activePopoverMsgId === msg.id ? null : msg.id); }}
                       onPointerDown={(e) => handlePointerDown(msg.id, e)}
@@ -371,7 +397,7 @@ export default function GlobalChatPage() {
                       onPointerUp={handlePointerUpOrLeave}
                       onPointerLeave={handlePointerUpOrLeave}
                       onContextMenu={(e) => { if (window.matchMedia("(max-width: 768px)").matches) e.preventDefault(); }}
-                      className={`rounded-xl px-2.5 py-1.5 text-[15px] leading-snug shadow-sm ${
+                      className={`rounded-xl px-2.5 py-1.5 ${hasReactions ? "pb-5" : ""} text-[15px] leading-snug shadow-sm ${
                         isMe
                           ? "rounded-tr-sm bg-[#d9fdd3] text-zinc-900 dark:bg-[#005c4b] dark:text-white"
                           : "rounded-tl-sm bg-white text-zinc-900 dark:bg-[#202c33] dark:text-zinc-50"
@@ -380,12 +406,12 @@ export default function GlobalChatPage() {
                     >
                       {!isMe && !grouped && (
                         <div className="mb-0.5 text-xs font-bold text-teal-700 dark:text-teal-300">
-                          {msg.users?.username || "Unknown"}
+                          {msg.users?.username || t("unknownUser")}
                         </div>
                       )}
                       {parentMsg && (
                         <div className={`mb-1 rounded-md border-l-4 px-2 py-1 text-xs ${isMe ? "border-teal-600 bg-black/5 dark:bg-black/20" : "border-teal-600 bg-zinc-100 dark:bg-black/25"}`}>
-                          <div className="font-bold text-teal-700 dark:text-teal-300">{parentMsg.users?.username}</div>
+                          <div className="font-bold text-teal-700 dark:text-teal-300">{parentMsg.users?.username || (parentMsg.user_id === currentUserId ? myUsername ?? t("you") : t("unknownUser"))}</div>
                           <div className="truncate opacity-80">{parentMsg.message}</div>
                         </div>
                       )}
@@ -398,12 +424,12 @@ export default function GlobalChatPage() {
                     </div>
 
                     {hasReactions && (
-                      <div className={`absolute -bottom-3 ${isMe ? "right-1" : "left-1"} flex gap-1`}>
+                      <div className="absolute -bottom-3 left-1 flex gap-1">
                         {Object.entries(groupedReactions).map(([emoji, count]) => (
                           <button
                             key={emoji}
                             onClick={() => toggleReaction(msg.id, msg.reactions || null, emoji)}
-                            aria-label={`React with ${emoji}`}
+                            aria-label={t("chatReactionBadge").replace("{emoji}", emoji)}
                             className={`inline-flex min-h-0 items-center gap-0.5 rounded-full px-1.5 py-0.5 text-xs shadow dark:bg-[#202c33] dark:text-zinc-100 ${
                               msg.reactions?.[currentUserId!] === emoji
                                 ? "bg-teal-100 ring-1 ring-teal-600 dark:bg-teal-900"
@@ -420,13 +446,15 @@ export default function GlobalChatPage() {
                     {activePopoverMsgId === msg.id && currentUserId && (
                       <div
                         data-chat-actions
+                        role="toolbar"
+                        aria-label={t("chatMessageActions")}
                         className={`absolute -top-12 z-30 flex items-center rounded-full bg-white p-0.5 shadow-lg ring-1 ring-black/10 dark:bg-[#233138] dark:ring-white/10 ${isMe ? "right-0" : "left-0"}`}
                       >
                         {EMOJIS.map((emoji) => (
                           <button
                             key={emoji}
                             onClick={() => toggleReaction(msg.id, msg.reactions || null, emoji)}
-                            aria-label={`React with ${emoji}`}
+                            aria-label={t("chatReactWith").replace("{emoji}", emoji)}
                             className="flex h-11 w-11 items-center justify-center rounded-full text-xl hover:bg-zinc-100 dark:hover:bg-white/10"
                           >
                             {emoji}
@@ -448,6 +476,23 @@ export default function GlobalChatPage() {
                         >
                           <Copy className="h-5 w-5" aria-hidden="true" />
                         </button>
+                        {isMe && (
+                          <button
+                            onClick={() => { setConfirmDeleteId(msg.id); setActivePopoverMsgId(null); }}
+                            aria-label={t("chatDelete")}
+                            title={t("chatDelete")}
+                            className="flex h-11 w-11 items-center justify-center rounded-full text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-white/10"
+                          >
+                            <Trash2 className="h-5 w-5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {confirmDeleteId === msg.id && (
+                      <div className="mt-1 flex items-center justify-end gap-2 rounded-lg bg-white px-2.5 py-1.5 text-xs font-bold shadow dark:bg-[#202c33] dark:text-zinc-50">
+                        <span>{t("chatDeleteConfirm")}</span>
+                        <button onClick={() => handleDelete(msg.id)} className="min-h-[44px] rounded-md px-2 text-red-600 dark:text-red-400">{t("chatDelete")}</button>
+                        <button onClick={() => setConfirmDeleteId(null)} className="min-h-[44px] rounded-md px-2">{t("cancel")}</button>
                       </div>
                     )}
                   </div>
@@ -462,7 +507,7 @@ export default function GlobalChatPage() {
         <button
           onClick={scrollToBottom}
           className="absolute bottom-20 right-3 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-white text-zinc-700 shadow-md ring-1 ring-black/10 dark:bg-[#202c33] dark:text-zinc-100"
-          aria-label="Scroll to bottom"
+          aria-label={t("scrollToBottom")}
         >
           <ArrowDown className="h-5 w-5" />
         </button>
@@ -473,10 +518,10 @@ export default function GlobalChatPage() {
         {replyingTo && (
           <div className="mb-1 flex items-center justify-between rounded-lg border-l-4 border-teal-600 bg-white px-2.5 py-1.5 text-xs dark:bg-[#202c33]">
             <span className="min-w-0 truncate">
-              <span className="font-bold text-teal-700 dark:text-teal-300">{t("chatReplyingTo")} {replyingTo.users?.username}</span>
+              <span className="font-bold text-teal-700 dark:text-teal-300">{t("chatReplyingTo")} {replyingTo.users?.username || (replyingTo.user_id === currentUserId ? myUsername ?? t("you") : t("unknownUser"))}</span>
               <span className="block truncate opacity-75">{replyingTo.message}</span>
             </span>
-            <button onClick={() => setReplyingTo(null)} aria-label="Cancel reply" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-zinc-100 dark:hover:bg-white/10">
+            <button onClick={() => setReplyingTo(null)} aria-label={t("cancelReply")} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full hover:bg-zinc-100 dark:hover:bg-white/10">
               <X className="h-4 w-4" />
             </button>
           </div>
@@ -507,7 +552,7 @@ export default function GlobalChatPage() {
             type="submit"
             disabled={!currentUserId || !newMessage.trim()}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#00a884] text-white shadow-sm disabled:opacity-40"
-            aria-label="Send message"
+            aria-label={t("sendMessage")}
           >
             <Send className="h-5 w-5" strokeWidth={2.5} />
           </button>

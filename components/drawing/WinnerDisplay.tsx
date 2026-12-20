@@ -177,7 +177,7 @@ export function WinnerDisplay({ room, winners, currentUserId, isHost, disqualifi
           <p className="font-bold mt-3">{(room.drawingParticipantCount ?? 0) > 0 ? t("noWinnersLeft") : t("noParticipantsNoWinners")}</p>
         </div>
       ) : (
-        <ol className="space-y-3" aria-label="Winners list">
+        <ol className="space-y-3" aria-label={t("winnersList")}>
           {sortedWinners.map((winner) => {
             const isCurrentUser = winner.userId === currentUserId;
             return (

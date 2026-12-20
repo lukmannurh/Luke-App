@@ -24,8 +24,8 @@ export function ShareRoomButton({ shareCode }: { shareCode: string }) {
     setTimeout(() => setState("idle"), 2000);
   }
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      <button type="button" className="brutal-press-sm inline-flex min-h-[44px] items-center gap-1.5 rounded-lg bg-lime px-3 py-1.5 text-sm font-bold text-lime-foreground"
+    <span className="inline-flex flex-wrap items-center gap-2" aria-live="polite">
+      <button type="button" className="brutal-press-sm inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-lime px-3 py-1.5 text-sm font-bold text-lime-foreground"
         onClick={async () => {
           if (navigator.share) {
             try { await navigator.share({ title: t("joinMyGiveaway"), url }); return; }

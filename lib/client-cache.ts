@@ -15,12 +15,37 @@ function notify(key: string) {
   listeners.get(key)?.forEach((fn) => fn());
 }
 
+const PERSIST_PREFIXES = ["chat-messages", "rooms-list", "history-"];
+function persistable(key: string) {
+  return PERSIST_PREFIXES.some((p) => key.startsWith(p));
+}
+
 export function cacheGet<T>(key: string): T | undefined {
-  return store.get(key)?.data as T | undefined;
+  const hit = store.get(key);
+  if (hit) return hit.data as T;
+  // Restore last session's list data so a reload paints content instead
+  // of a long skeleton; at=0 forces a background revalidate.
+  if (typeof window !== "undefined" && persistable(key)) {
+    try {
+      const raw = window.sessionStorage.getItem(`luke-cache:${key}`);
+      if (raw) {
+        const data = JSON.parse(raw) as T;
+        store.set(key, { data, at: 0 });
+        return data;
+      }
+    } catch { /* storage unavailable */ }
+  }
+  return undefined;
 }
 
 export function cacheSet<T>(key: string, data: T) {
   store.set(key, { data, at: Date.now() });
+  if (typeof window !== "undefined" && persistable(key)) {
+    try {
+      const raw = JSON.stringify(data);
+      if (raw.length < 200_000) window.sessionStorage.setItem(`luke-cache:${key}`, raw);
+    } catch { /* storage unavailable */ }
+  }
   notify(key);
 }
 

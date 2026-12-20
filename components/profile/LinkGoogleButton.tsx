@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { useTranslation } from "@/components/i18n/LanguageContext";
+import { toast } from "sonner";
 
 /** Optional: link a Google account to secure a guest/email account. */
 export function LinkGoogleButton() {
@@ -15,7 +16,7 @@ export function LinkGoogleButton() {
       provider: "google",
       options: { redirectTo: `${window.location.origin}/profile` },
     });
-    if (error) { alert(error.message); setBusy(false); }
+    if (error) { toast.error(t("linkGoogleFailed")); setBusy(false); }
   }
   return (
     <div className="neo-card p-4">

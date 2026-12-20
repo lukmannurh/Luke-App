@@ -8,7 +8,7 @@ import { getVerifiedUser } from "@/lib/supabase/request";
 import { redirect } from "next/navigation";
 
 export const metadata: Metadata = {
-  title: "Create room: Luke App",
+  title: { absolute: "Buat room: Luke App" },
   description: "Create a new giveaway room. Set the number range, deadline, and number of winners.",
 };
 

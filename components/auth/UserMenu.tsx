@@ -46,7 +46,7 @@ export function UserMenu({ user }: UserMenuProps) {
       <DropdownMenuTrigger asChild>
         <button
           id="user-menu-trigger"
-          aria-label={`User menu for ${user.username}`}
+          aria-label={t("userMenuFor").replace("{username}", user.username)} title={user.username}
           className="flex items-center gap-2 neo-btn neo-btn-outline neo-btn-sm"
         >
           {/* Avatar */}
@@ -71,7 +71,7 @@ export function UserMenu({ user }: UserMenuProps) {
           </span>
 
           {/* Username — hidden on very small screens */}
-          <span className="hidden sm:block font-bold text-sm max-w-[120px] truncate">
+          <span className="hidden sm:block font-bold text-sm max-w-[160px] truncate" title={user.username}>
             {user.username}
           </span>
 
@@ -86,7 +86,7 @@ export function UserMenu({ user }: UserMenuProps) {
       >
         {/* User info header */}
         <div className="px-3 py-2">
-          <p className="font-black text-sm truncate" style={{ fontFamily: "var(--font-display)" }}>
+          <p className="font-black text-sm break-all" style={{ fontFamily: "var(--font-display)" }} title={user.username}>
             {user.username}
           </p>
           <p className="text-xs truncate" style={{ color: "var(--color-muted-foreground)" }}>
@@ -148,7 +148,7 @@ export function UserMenu({ user }: UserMenuProps) {
           ) : (
             <LogOut className="h-4 w-4 shrink-0" strokeWidth={2.5} aria-hidden="true" />
           )}
-          {isSigningOut ? "Signing out…" : t("signOut")}
+          {isSigningOut ? t("signingOut") : t("signOut")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

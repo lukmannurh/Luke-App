@@ -132,7 +132,7 @@ export function NumberInput({
             checkResult === "error"
           }
           className="neo-btn neo-btn-primary mt-6"
-          aria-label="Confirm number selection"
+          aria-label={t("confirmNumberSelection")}
         >
           {isChecking ? (
             <span

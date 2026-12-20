@@ -103,7 +103,7 @@ export function ProfileClient() {
           )}
         </div>
         <div>
-          <p className="font-display text-xl leading-none">{p?.username ?? "Anonymous"}</p>
+          <p className="font-display text-xl leading-none">{p?.username ?? t("anonymous")}</p>
           <p className="mt-1 text-sm font-medium">{isGuest ? t("guestAccount") : user.email}</p>
           <span className="brutal-press-sm mt-2 inline-flex items-center gap-1.5 rounded-lg bg-coin px-2.5 py-0.5 font-display text-sm text-coin-foreground">
             <Coins className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />

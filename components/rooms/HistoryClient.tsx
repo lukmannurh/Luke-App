@@ -172,7 +172,7 @@ export function HistoryClient() {
       )}
 
       {totalPages > 1 && (
-        <nav className="mt-8 flex items-center justify-center gap-3" aria-label="History pagination">
+        <nav className="mt-8 flex items-center justify-center gap-3" aria-label={t("historyPagination")}>
           {page > 1 && (
             <Link href={`/rooms/history?page=${page - 1}`} id="history-prev" className="brutal-press-sm inline-flex min-h-[44px] items-center gap-1 rounded-xl bg-card px-4 py-2 font-display text-card-foreground" aria-label="Previous page">
               <ArrowLeft className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" /> {t("prev")}

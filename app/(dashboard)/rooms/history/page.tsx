@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { HistoryClient } from "@/components/rooms/HistoryClient";
 
 export const metadata: Metadata = {
-  title: "Draw history: Luke App",
+  title: { absolute: "Riwayat undian: Luke App" },
   description: "Completed rooms and their winners.",
 };
 

@@ -69,7 +69,7 @@ export function MobileNav() {
   return (
     <nav
       className="fixed bottom-0 left-0 right-0 w-full z-50 border-t-[3px] border-border bg-background pb-safe"
-      aria-label="Mobile navigation"
+      aria-label={t("mobileNav")}
     >
       <div className="relative mx-auto flex max-w-md items-stretch justify-between gap-1 px-1.5 py-1.5">
         <NavTab onNavigate={setPendingHref}
@@ -132,6 +132,7 @@ function NavTab({
   badge?: boolean;
   onNavigate: (href: string) => void;
 }) {
+  const { t } = useTranslation();
   return (
     <Link
       href={href}
@@ -150,7 +151,7 @@ function NavTab({
       <Icon className="pointer-events-none h-[26px] w-[26px] shrink-0" strokeWidth={active ? 2.5 : 2} />
       <span className="pointer-events-none max-w-full truncate">{label}</span>
       {badge && (
-        <span aria-label="Unread messages" className="absolute top-1 right-2 h-3 w-3 rounded-full bg-[#FF4500] border-2 border-black"></span>
+        <span aria-label={t("unreadMessages")} className="absolute top-1 right-2 h-3 w-3 rounded-full bg-[#FF4500] border-2 border-black"></span>
       )}
     </Link>
   );

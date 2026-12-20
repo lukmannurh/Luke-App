@@ -14,7 +14,7 @@ const LanguageContext = createContext<LanguageContextType | undefined>(undefined
 
 export function LanguageProvider({
   children,
-  initialLanguage = "en",
+  initialLanguage = "id",
 }: {
   children: React.ReactNode;
   initialLanguage?: Language;
@@ -22,7 +22,15 @@ export function LanguageProvider({
   // Read locale cookie client-side so the root layout stays static (CDN).
   const [language, setLangState] = useState<Language>(() => {
     if (typeof document === "undefined") return initialLanguage;
-    return document.cookie.includes("NEXT_LOCALE=id") ? "id" : initialLanguage;
+    if (document.cookie.includes("NEXT_LOCALE=id")) return "id";
+    if (document.cookie.includes("NEXT_LOCALE=en")) return "en";
+    // First visit: follow the browser language; Indonesian is the default
+    // for anything else. SSR renders Indonesian, so Indonesian browsers
+    // never see an English flash.
+    const nav = (navigator.language || "").toLowerCase();
+    if (nav.startsWith("id")) return "id";
+    if (nav.startsWith("en")) return "en";
+    return initialLanguage;
   });
 
   const setLanguage = (lang: Language) => {
@@ -47,7 +55,11 @@ export function LanguageProvider({
       "/terms": ["Terms of Service: Luke App", "Ketentuan Layanan: Luke App"],
       "/privacy": ["Privacy Policy: Luke App", "Kebijakan Privasi: Luke App"],
     };
-    const pair = pathname ? titles[pathname] : undefined;
+    document.documentElement.lang = language;
+    let pair = pathname ? titles[pathname] : undefined;
+    if (!pair && pathname?.startsWith("/rooms/")) pair = titles["/rooms"];
+    if (!pair && pathname?.startsWith("/room/")) pair = titles["/rooms"];
+    if (!pair && pathname?.startsWith("/admin")) pair = ["Admin: Luke App", "Admin: Luke App"];
     if (pair) document.title = language === "id" ? pair[1] : pair[0];
   }, [language, pathname]);
 

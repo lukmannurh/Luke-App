@@ -82,7 +82,7 @@ export function ParticipantList({
         {participants.length} {participants.length !== 1 ? t("participantsCount") : t("participantCount")}
       </p>
 
-      <ul className="space-y-2" aria-label="Participant list">
+      <ul className="space-y-2" aria-label={t("participantList")}>
         {visible.map((p) => {
           const isCurrentUser = p.user_id === currentUserId;
           return (

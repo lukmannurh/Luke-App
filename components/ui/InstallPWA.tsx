@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Download, Share } from "lucide-react";
+import { useTranslation } from "@/components/i18n/LanguageContext";
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -9,6 +10,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export function InstallPWA({ variant = "compact" }: { variant?: "compact" | "large" }) {
+  const { t } = useTranslation();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const isStandalone = useSyncExternalStore(
@@ -49,7 +51,7 @@ export function InstallPWA({ variant = "compact" }: { variant?: "compact" | "lar
     return (
       <p className="flex min-h-[44px] items-center justify-center gap-2 text-sm font-medium">
         <Share className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
-        Install: tap Share, then Add to Home Screen.
+        {t("installIosHint")}
       </p>
     );
   }
@@ -67,10 +69,10 @@ export function InstallPWA({ variant = "compact" }: { variant?: "compact" | "lar
           : "brutal-press-sm flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm font-bold"
       }
       style={large ? undefined : { background: "var(--color-lime)", color: "var(--color-lime-foreground)", fontFamily: "var(--font-display)" }}
-      aria-label="Install Luke App"
+      aria-label={t("installAppAria")}
     >
       <Download className={large ? "h-6 w-6" : "h-4 w-4"} strokeWidth={2.5} aria-hidden="true" />
-      Install app
+      {t("downloadApk")}
     </button>
   );
 }

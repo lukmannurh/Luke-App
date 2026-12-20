@@ -77,7 +77,7 @@ export function NumberDropdown({
         className="neo-input min-h-[44px] text-left flex items-center justify-between gap-2"
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        aria-label="Select your number"
+        aria-label={t("selectNumber")}
       >
         <span className={`flex items-center gap-1.5 ${selectedNumber ? "font-bold" : ""}`} style={{ color: selectedNumber ? "var(--color-primary)" : "var(--color-muted-foreground)" }}>
           {selectedNumber ? (
@@ -102,7 +102,7 @@ export function NumberDropdown({
           className="absolute left-0 right-0 z-30 mt-1 neo-card"
           style={{ boxShadow: "var(--shadow-neo-lg)" }}
           role="dialog"
-          aria-label="Number selection"
+          aria-label={t("numberSelection")}
         >
           {/* Search input */}
           <div
@@ -117,14 +117,14 @@ export function NumberDropdown({
               placeholder={`Search ${minNumber}–${maxNumber}…`}
               className="neo-input min-h-[44px] text-base"
               autoFocus
-              aria-label="Search for a number"
+              aria-label={t("searchNumber")}
             />
           </div>
 
           {/* Scrollable list */}
           <ul
             role="listbox"
-            aria-label="Available numbers"
+            aria-label={t("availableNumbers")}
             className="overflow-y-auto"
             style={{ maxHeight: "240px" }}
           >
