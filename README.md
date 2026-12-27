@@ -10,10 +10,6 @@ username, choose a number, and the draw runs automatically. It is built for
 e-wallet prize giveaways where joining must stay easy but paying the prize must
 stay fair.
 
-*Ringkasan: klik link room, langsung masuk guest, tentukan username, pilih
-nomor. Satu perangkat satu peserta. Hadiah hanya cair ke identitas e-wallet
-yang unik.*
-
 ## How a giveaway runs
 
 1. The host creates a room and taps **Share room link**.
